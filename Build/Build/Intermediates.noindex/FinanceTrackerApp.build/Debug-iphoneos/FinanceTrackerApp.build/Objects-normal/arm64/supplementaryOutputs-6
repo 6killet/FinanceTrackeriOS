@@ -1,0 +1,51 @@
+{
+  "/Users/roman/Documents/Projects/CACTUS STUDIO/FINANCE TRACKER/FinanceTrackerApp/Data/Local/SQLiteDatabase.swift" : {
+    "const-values" : "/Users/roman/Documents/Projects/CACTUS STUDIO/FINANCE TRACKER/Build/Build/Intermediates.noindex/FinanceTrackerApp.build/Debug-iphoneos/FinanceTrackerApp.build/Objects-normal/arm64/SQLiteDatabase.swiftconstvalues",
+    "dependencies" : "/Users/roman/Documents/Projects/CACTUS STUDIO/FINANCE TRACKER/Build/Build/Intermediates.noindex/FinanceTrackerApp.build/Debug-iphoneos/FinanceTrackerApp.build/Objects-normal/arm64/SQLiteDatabase.d",
+    "diagnostics" : "/Users/roman/Documents/Projects/CACTUS STUDIO/FINANCE TRACKER/Build/Build/Intermediates.noindex/FinanceTrackerApp.build/Debug-iphoneos/FinanceTrackerApp.build/Objects-normal/arm64/SQLiteDatabase.dia",
+    "object" : "/Users/roman/Documents/Projects/CACTUS STUDIO/FINANCE TRACKER/Build/Build/Intermediates.noindex/FinanceTrackerApp.build/Debug-iphoneos/FinanceTrackerApp.build/Objects-normal/arm64/SQLiteDatabase.o",
+    "swift-dependencies" : "/Users/roman/Documents/Projects/CACTUS STUDIO/FINANCE TRACKER/Build/Build/Intermediates.noindex/FinanceTrackerApp.build/Debug-iphoneos/FinanceTrackerApp.build/Objects-normal/arm64/SQLiteDatabase.swiftdeps"
+  },
+  "/Users/roman/Documents/Projects/CACTUS STUDIO/FINANCE TRACKER/FinanceTrackerApp/Data/Repositories/InMemoryStreakRepository.swift" : {
+    "const-values" : "/Users/roman/Documents/Projects/CACTUS STUDIO/FINANCE TRACKER/Build/Build/Intermediates.noindex/FinanceTrackerApp.build/Debug-iphoneos/FinanceTrackerApp.build/Objects-normal/arm64/InMemoryStreakRepository.swiftconstvalues",
+    "dependencies" : "/Users/roman/Documents/Projects/CACTUS STUDIO/FINANCE TRACKER/Build/Build/Intermediates.noindex/FinanceTrackerApp.build/Debug-iphoneos/FinanceTrackerApp.build/Objects-normal/arm64/InMemoryStreakRepository.d",
+    "diagnostics" : "/Users/roman/Documents/Projects/CACTUS STUDIO/FINANCE TRACKER/Build/Build/Intermediates.noindex/FinanceTrackerApp.build/Debug-iphoneos/FinanceTrackerApp.build/Objects-normal/arm64/InMemoryStreakRepository.dia",
+    "object" : "/Users/roman/Documents/Projects/CACTUS STUDIO/FINANCE TRACKER/Build/Build/Intermediates.noindex/FinanceTrackerApp.build/Debug-iphoneos/FinanceTrackerApp.build/Objects-normal/arm64/InMemoryStreakRepository.o",
+    "swift-dependencies" : "/Users/roman/Documents/Projects/CACTUS STUDIO/FINANCE TRACKER/Build/Build/Intermediates.noindex/FinanceTrackerApp.build/Debug-iphoneos/FinanceTrackerApp.build/Objects-normal/arm64/InMemoryStreakRepository.swiftdeps"
+  },
+  "/Users/roman/Documents/Projects/CACTUS STUDIO/FINANCE TRACKER/FinanceTrackerApp/Data/Repositories/SQLiteStreakRepository.swift" : {
+    "const-values" : "/Users/roman/Documents/Projects/CACTUS STUDIO/FINANCE TRACKER/Build/Build/Intermediates.noindex/FinanceTrackerApp.build/Debug-iphoneos/FinanceTrackerApp.build/Objects-normal/arm64/SQLiteStreakRepository.swiftconstvalues",
+    "dependencies" : "/Users/roman/Documents/Projects/CACTUS STUDIO/FINANCE TRACKER/Build/Build/Intermediates.noindex/FinanceTrackerApp.build/Debug-iphoneos/FinanceTrackerApp.build/Objects-normal/arm64/SQLiteStreakRepository.d",
+    "diagnostics" : "/Users/roman/Documents/Projects/CACTUS STUDIO/FINANCE TRACKER/Build/Build/Intermediates.noindex/FinanceTrackerApp.build/Debug-iphoneos/FinanceTrackerApp.build/Objects-normal/arm64/SQLiteStreakRepository.dia",
+    "object" : "/Users/roman/Documents/Projects/CACTUS STUDIO/FINANCE TRACKER/Build/Build/Intermediates.noindex/FinanceTrackerApp.build/Debug-iphoneos/FinanceTrackerApp.build/Objects-normal/arm64/SQLiteStreakRepository.o",
+    "swift-dependencies" : "/Users/roman/Documents/Projects/CACTUS STUDIO/FINANCE TRACKER/Build/Build/Intermediates.noindex/FinanceTrackerApp.build/Debug-iphoneos/FinanceTrackerApp.build/Objects-normal/arm64/SQLiteStreakRepository.swiftdeps"
+  },
+  "/Users/roman/Documents/Projects/CACTUS STUDIO/FINANCE TRACKER/FinanceTrackerApp/Data/Repositories/SQLiteTransactionRepository.swift" : {
+    "const-values" : "/Users/roman/Documents/Projects/CACTUS STUDIO/FINANCE TRACKER/Build/Build/Intermediates.noindex/FinanceTrackerApp.build/Debug-iphoneos/FinanceTrackerApp.build/Objects-normal/arm64/SQLiteTransactionRepository.swiftconstvalues",
+    "dependencies" : "/Users/roman/Documents/Projects/CACTUS STUDIO/FINANCE TRACKER/Build/Build/Intermediates.noindex/FinanceTrackerApp.build/Debug-iphoneos/FinanceTrackerApp.build/Objects-normal/arm64/SQLiteTransactionRepository.d",
+    "diagnostics" : "/Users/roman/Documents/Projects/CACTUS STUDIO/FINANCE TRACKER/Build/Build/Intermediates.noindex/FinanceTrackerApp.build/Debug-iphoneos/FinanceTrackerApp.build/Objects-normal/arm64/SQLiteTransactionRepository.dia",
+    "object" : "/Users/roman/Documents/Projects/CACTUS STUDIO/FINANCE TRACKER/Build/Build/Intermediates.noindex/FinanceTrackerApp.build/Debug-iphoneos/FinanceTrackerApp.build/Objects-normal/arm64/SQLiteTransactionRepository.o",
+    "swift-dependencies" : "/Users/roman/Documents/Projects/CACTUS STUDIO/FINANCE TRACKER/Build/Build/Intermediates.noindex/FinanceTrackerApp.build/Debug-iphoneos/FinanceTrackerApp.build/Objects-normal/arm64/SQLiteTransactionRepository.swiftdeps"
+  },
+  "/Users/roman/Documents/Projects/CACTUS STUDIO/FINANCE TRACKER/FinanceTrackerApp/Domain/Entities/PersistedAppSettings.swift" : {
+    "const-values" : "/Users/roman/Documents/Projects/CACTUS STUDIO/FINANCE TRACKER/Build/Build/Intermediates.noindex/FinanceTrackerApp.build/Debug-iphoneos/FinanceTrackerApp.build/Objects-normal/arm64/PersistedAppSettings.swiftconstvalues",
+    "dependencies" : "/Users/roman/Documents/Projects/CACTUS STUDIO/FINANCE TRACKER/Build/Build/Intermediates.noindex/FinanceTrackerApp.build/Debug-iphoneos/FinanceTrackerApp.build/Objects-normal/arm64/PersistedAppSettings.d",
+    "diagnostics" : "/Users/roman/Documents/Projects/CACTUS STUDIO/FINANCE TRACKER/Build/Build/Intermediates.noindex/FinanceTrackerApp.build/Debug-iphoneos/FinanceTrackerApp.build/Objects-normal/arm64/PersistedAppSettings.dia",
+    "object" : "/Users/roman/Documents/Projects/CACTUS STUDIO/FINANCE TRACKER/Build/Build/Intermediates.noindex/FinanceTrackerApp.build/Debug-iphoneos/FinanceTrackerApp.build/Objects-normal/arm64/PersistedAppSettings.o",
+    "swift-dependencies" : "/Users/roman/Documents/Projects/CACTUS STUDIO/FINANCE TRACKER/Build/Build/Intermediates.noindex/FinanceTrackerApp.build/Debug-iphoneos/FinanceTrackerApp.build/Objects-normal/arm64/PersistedAppSettings.swiftdeps"
+  },
+  "/Users/roman/Documents/Projects/CACTUS STUDIO/FINANCE TRACKER/FinanceTrackerApp/Domain/Repositories/AppSettingsRepository.swift" : {
+    "const-values" : "/Users/roman/Documents/Projects/CACTUS STUDIO/FINANCE TRACKER/Build/Build/Intermediates.noindex/FinanceTrackerApp.build/Debug-iphoneos/FinanceTrackerApp.build/Objects-normal/arm64/AppSettingsRepository.swiftconstvalues",
+    "dependencies" : "/Users/roman/Documents/Projects/CACTUS STUDIO/FINANCE TRACKER/Build/Build/Intermediates.noindex/FinanceTrackerApp.build/Debug-iphoneos/FinanceTrackerApp.build/Objects-normal/arm64/AppSettingsRepository.d",
+    "diagnostics" : "/Users/roman/Documents/Projects/CACTUS STUDIO/FINANCE TRACKER/Build/Build/Intermediates.noindex/FinanceTrackerApp.build/Debug-iphoneos/FinanceTrackerApp.build/Objects-normal/arm64/AppSettingsRepository.dia",
+    "object" : "/Users/roman/Documents/Projects/CACTUS STUDIO/FINANCE TRACKER/Build/Build/Intermediates.noindex/FinanceTrackerApp.build/Debug-iphoneos/FinanceTrackerApp.build/Objects-normal/arm64/AppSettingsRepository.o",
+    "swift-dependencies" : "/Users/roman/Documents/Projects/CACTUS STUDIO/FINANCE TRACKER/Build/Build/Intermediates.noindex/FinanceTrackerApp.build/Debug-iphoneos/FinanceTrackerApp.build/Objects-normal/arm64/AppSettingsRepository.swiftdeps"
+  },
+  "/Users/roman/Documents/Projects/CACTUS STUDIO/FINANCE TRACKER/FinanceTrackerApp/Domain/Repositories/UserProfileRepository.swift" : {
+    "const-values" : "/Users/roman/Documents/Projects/CACTUS STUDIO/FINANCE TRACKER/Build/Build/Intermediates.noindex/FinanceTrackerApp.build/Debug-iphoneos/FinanceTrackerApp.build/Objects-normal/arm64/UserProfileRepository.swiftconstvalues",
+    "dependencies" : "/Users/roman/Documents/Projects/CACTUS STUDIO/FINANCE TRACKER/Build/Build/Intermediates.noindex/FinanceTrackerApp.build/Debug-iphoneos/FinanceTrackerApp.build/Objects-normal/arm64/UserProfileRepository.d",
+    "diagnostics" : "/Users/roman/Documents/Projects/CACTUS STUDIO/FINANCE TRACKER/Build/Build/Intermediates.noindex/FinanceTrackerApp.build/Debug-iphoneos/FinanceTrackerApp.build/Objects-normal/arm64/UserProfileRepository.dia",
+    "object" : "/Users/roman/Documents/Projects/CACTUS STUDIO/FINANCE TRACKER/Build/Build/Intermediates.noindex/FinanceTrackerApp.build/Debug-iphoneos/FinanceTrackerApp.build/Objects-normal/arm64/UserProfileRepository.o",
+    "swift-dependencies" : "/Users/roman/Documents/Projects/CACTUS STUDIO/FINANCE TRACKER/Build/Build/Intermediates.noindex/FinanceTrackerApp.build/Debug-iphoneos/FinanceTrackerApp.build/Objects-normal/arm64/UserProfileRepository.swiftdeps"
+  }
+}

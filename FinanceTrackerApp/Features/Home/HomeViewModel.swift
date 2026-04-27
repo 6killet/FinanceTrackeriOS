@@ -1,0 +1,564 @@
+import Combine
+import Foundation
+
+enum QuickTransactionKind: String, CaseIterable, Identifiable {
+    case expense
+    case income
+
+    var id: String { rawValue }
+
+    var title: String {
+        switch self {
+        case .expense: return AppLanguage.english.copy.expense
+        case .income: return AppLanguage.english.copy.income
+        }
+    }
+
+    var accentAmountPrefix: String {
+        switch self {
+        case .expense: return "-"
+        case .income: return "+"
+        }
+    }
+}
+
+struct HomeParserPreview: Equatable {
+    let transactionTitle: String
+    let categoryTitle: String
+    let amountText: String
+    let currencyCode: String
+    let noteText: String
+}
+
+struct SuggestedCategoryDraft: Equatable {
+    let name: String
+    let icon: String
+    let colorHex: String
+}
+
+private enum PreviewRefreshSource {
+    case textInput
+    case directionSelection
+    case stateReload
+}
+
+final class HomeViewModel: ObservableObject {
+    let dailyEntryGoal = 5
+
+    @Published var transactions: [Transaction] = []
+    @Published var latestTransactions: [Transaction] = []
+    @Published var todaySummary = DailySummary(date: Date())
+    @Published var streak = Streak()
+    @Published var previewTransaction: Transaction?
+    @Published var feedbackMessage: String = ""
+    @Published var suggestedCategoryDraft: SuggestedCategoryDraft?
+    @Published var rawInput: String = "" {
+        didSet {
+            guard oldValue != rawInput else { return }
+            hasManualCategoryOverride = false
+            schedulePreviewRefresh(source: .textInput, debounceNanoseconds: 120_000_000)
+        }
+    }
+    @Published var selectedType: TransactionType = .expense {
+        didSet {
+            let mappedKind = quickKind(for: selectedType)
+            guard selectedKind != mappedKind else { return }
+            selectedKind = mappedKind
+            hasManualCategoryOverride = false
+            guard isApplyingParserSuggestedType == false else { return }
+            schedulePreviewRefresh(source: .directionSelection)
+        }
+    }
+
+    @Published var insightText: String
+    var inputText: String {
+        get { rawInput }
+        set {
+            guard rawInput != newValue else { return }
+            rawInput = newValue
+        }
+    }
+    @Published var selectedKind: QuickTransactionKind = .expense {
+        didSet {
+            let mappedType = transactionType(for: selectedKind)
+            guard selectedType != mappedType else { return }
+            selectedType = mappedType
+            hasManualCategoryOverride = false
+            guard isApplyingParserSuggestedType == false else { return }
+            schedulePreviewRefresh(source: .directionSelection)
+        }
+    }
+    @Published var selectedCurrency: String
+    @Published var selectedCategoryID: UUID?
+    @Published var isRecentCategoriesExpanded = false
+    @Published private(set) var availableCurrencies: [String]
+    @Published private(set) var recentCategories: [Category] = []
+
+    private let repository: TransactionRepository
+    private let store: TransactionStore
+    private let appSettingsRepository: AppSettingsRepository
+    private let categoryAliasRepository: CategoryAliasRepository
+    private let userCreatedAt: Date
+    private var allCategories: [Category]
+    private let parser = TransactionParser()
+    private var cancellables: Set<AnyCancellable> = []
+    private var hasManualCategoryOverride = false
+    private var parserMatchedCategoryID: UUID?
+    private var currentAliasCandidates: [String] = []
+    private var learnedAliases: [CategoryAlias]
+    private var isApplyingParserSuggestedType = false
+    private var isApplyingParserSuggestedCurrency = false
+    private var previewRefreshTask: Task<Void, Never>?
+    private var previewRefreshRevision: UInt64 = 0
+
+    init(container: DependencyContainer) {
+        let user = container.userProfileRepository.get()
+        self.repository = container.transactionRepository
+        self.store = container.transactionStore
+        self.appSettingsRepository = container.appSettingsRepository
+        self.categoryAliasRepository = container.categoryAliasRepository
+        self.userCreatedAt = user.createdAt
+        self.allCategories = container.transactionStore.categories
+        self.insightText = container.localStore.motivationalMessage
+        self.selectedCurrency = user.baseCurrency
+        self.availableCurrencies = container.appSettingsRepository.get().activeCurrencies
+        self.selectedCategoryID = container.transactionStore.categories.first?.id
+        self.learnedAliases = container.categoryAliasRepository.getAll()
+
+        store.$transactions
+            .receive(on: RunLoop.main)
+            .sink { [weak self] _ in
+                self?.load()
+            }
+            .store(in: &cancellables)
+
+        store.$categories
+            .receive(on: RunLoop.main)
+            .sink { [weak self] categories in
+                self?.allCategories = categories
+                self?.load()
+            }
+            .store(in: &cancellables)
+
+        load()
+    }
+
+    var characterReply: String {
+        feedbackMessage.isEmpty ? insightText : feedbackMessage
+    }
+
+    var igguDailyMessage: String {
+        currentCopy.igguDailyMessage(
+            dayNumber: appDayNumber(),
+            totalTransactions: transactions.count,
+            todayEntriesCount: todayEntriesCount
+        )
+    }
+
+    var isQuickGestureTutorialActive: Bool {
+        appDayNumber() == 11 && todayEntriesCount > 0
+    }
+
+    var canSave: Bool {
+        previewTransaction != nil && suggestedCategoryDraft == nil
+    }
+
+    var streakCount: Int {
+        streak.currentCount
+    }
+
+    var todayEntriesCount: Int {
+        todaySummary.transactionsCount
+    }
+
+    var remainingEntriesToGoal: Int {
+        max(dailyEntryGoal - todayEntriesCount, 0)
+    }
+
+    var hasTransactionsToday: Bool {
+        todayEntriesCount > 0
+    }
+
+    var earnedToday: Bool {
+        streak.isEarnedToday
+    }
+
+    var primaryCTAKey: String {
+        if hasTransactionsToday {
+            return earnedToday ? "Keep going today" : "Add today and keep streak"
+        }
+
+        return "Tap to add your first entry"
+    }
+
+    var secondaryHintKey: String {
+        if hasTransactionsToday {
+            return earnedToday ? "You already earned today" : "One more entry secures today"
+        }
+
+        return "Track the first move today"
+    }
+
+    var primaryCategoriesForSelectedKind: [Category] {
+        let recent = recentCategories
+        let fallback = allCategories.filter { category in
+            recent.contains(where: { $0.id == category.id }) == false
+        }
+
+        return Array((recent + fallback).prefix(3))
+    }
+
+    var overflowCategoriesForSelectedKind: [Category] {
+        let primaryIDs = Set(primaryCategoriesForSelectedKind.map(\.id))
+        return allCategories.filter { primaryIDs.contains($0.id) == false }
+    }
+
+    var selectedCategory: Category? {
+        allCategories.first(where: { $0.id == selectedCategoryID })
+    }
+
+    var parserPreview: HomeParserPreview? {
+        guard let previewTransaction else {
+            return nil
+        }
+
+        return HomeParserPreview(
+            transactionTitle: currentCopy.transactionKind(previewTransaction.type == .income ? .income : .expense),
+            categoryTitle: previewTransaction.category.name,
+            amountText: decimalText(previewTransaction.amount),
+            currencyCode: previewTransaction.currencyCode,
+            noteText: previewTransaction.note
+        )
+    }
+
+    func load() {
+        transactions = store.transactions
+        latestTransactions = Array(store.transactions.prefix(5))
+        todaySummary = store.todaySummary()
+        streak = store.streak()
+        recentCategories = makeRecentCategories(from: transactions)
+        syncAvailableCurrencies(
+            with: appSettingsRepository.get().activeCurrencies,
+            preferredCurrency: selectedCurrency
+        )
+
+        if selectedCategoryID == nil {
+            selectedCategoryID = recentCategories.first?.id ?? allCategories.first?.id
+        }
+
+        schedulePreviewRefresh(source: .stateReload)
+    }
+
+    func addTransaction() {
+        guard let transaction = previewTransaction else {
+            insightText = currentCopy.typeAmountFirstMessage
+            return
+        }
+
+        store.add(transaction)
+        learnAliasIfNeeded(for: transaction)
+        pushRecentCategory(transaction.category)
+        selectedCategoryID = transaction.category.id
+        let updatedTodayCount = todayEntriesCount + 1
+        feedbackMessage = feedbackMessage(for: updatedTodayCount)
+        insightText = feedbackMessage
+        inputText = ""
+        previewTransaction = nil
+        suggestedCategoryDraft = nil
+        parserMatchedCategoryID = nil
+        currentAliasCandidates = []
+        hasManualCategoryOverride = false
+        isRecentCategoriesExpanded = false
+    }
+
+    func selectKindAndContinue(_ kind: QuickTransactionKind) {
+        selectedKind = kind
+    }
+
+    func saveQuickTransaction(as kind: QuickTransactionKind) {
+        selectedKind = kind
+        schedulePreviewRefresh(source: .directionSelection)
+    }
+
+    func saveQuickTransaction() {
+        schedulePreviewRefresh(source: .stateReload)
+    }
+
+    func confirmPreview() {
+        addTransaction()
+    }
+
+    func selectCategory(_ category: Category) {
+        selectedCategoryID = category.id
+        hasManualCategoryOverride = true
+        isRecentCategoriesExpanded = false
+        schedulePreviewRefresh(source: .stateReload)
+    }
+
+    func addSuggestedCategory() {
+        guard let suggestedCategoryDraft else { return }
+
+        store.addCategory(
+            Category(
+                name: suggestedCategoryDraft.name,
+                icon: suggestedCategoryDraft.icon,
+                colorHex: suggestedCategoryDraft.colorHex
+            )
+        )
+
+        if let newCategory = store.categories.first(where: { $0.name == suggestedCategoryDraft.name }) {
+            selectedCategoryID = newCategory.id
+            hasManualCategoryOverride = true
+        }
+
+        schedulePreviewRefresh(source: .stateReload)
+    }
+
+    func setCurrency(_ currency: String) {
+        selectedCurrency = currency
+    }
+
+    func syncAvailableCurrencies(with currencies: [String], preferredCurrency: String) {
+        let normalizedCurrencies = currencies.isEmpty ? [preferredCurrency] : currencies
+        availableCurrencies = normalizedCurrencies
+
+        if normalizedCurrencies.contains(selectedCurrency) {
+            return
+        }
+
+        if normalizedCurrencies.contains(preferredCurrency) {
+            selectedCurrency = preferredCurrency
+        } else if let firstCurrency = normalizedCurrencies.first {
+            selectedCurrency = firstCurrency
+        }
+    }
+
+    func dismissComposer() {
+        isRecentCategoriesExpanded = false
+    }
+
+    private func pushRecentCategory(_ category: Category) {
+        recentCategories.removeAll { $0.id == category.id }
+        recentCategories.insert(category, at: 0)
+        recentCategories = Array(recentCategories.prefix(6))
+    }
+
+    private func makeRecentCategories(from transactions: [Transaction]) -> [Category] {
+        var orderedCategories: [Category] = []
+
+        for transaction in transactions {
+            guard orderedCategories.contains(where: { $0.id == transaction.category.id }) == false else { continue }
+            orderedCategories.append(transaction.category)
+        }
+
+        return Array(orderedCategories.prefix(6))
+    }
+
+    private func schedulePreviewRefresh(
+        source: PreviewRefreshSource,
+        debounceNanoseconds: UInt64 = 0
+    ) {
+        previewRefreshTask?.cancel()
+        previewRefreshRevision &+= 1
+        let revision = previewRefreshRevision
+
+        let input = inputText
+        let selectedType = selectedType
+        let selectedCurrency = selectedCurrency
+        let categories = allCategories
+        let learnedAliases = learnedAliases
+        let availableCurrencies = availableCurrencies
+
+        previewRefreshTask = Task(priority: .userInitiated) { [weak self] in
+            if debounceNanoseconds > 0 {
+                try? await Task.sleep(nanoseconds: debounceNanoseconds)
+            }
+
+            guard Task.isCancelled == false else { return }
+
+            let trimmedInput = input.trimmingCharacters(in: .whitespacesAndNewlines)
+            let parsingResult = trimmedInput.isEmpty
+                ? nil
+                : self?.parser.parse(
+                    input: trimmedInput,
+                    type: selectedType,
+                    categories: categories,
+                    learnedAliases: learnedAliases
+                )
+
+            await MainActor.run { [weak self] in
+                self?.applyPreviewRefresh(
+                    parsingResult: parsingResult,
+                    source: source,
+                    revision: revision,
+                    input: input,
+                    selectedType: selectedType,
+                    selectedCurrency: selectedCurrency,
+                    availableCurrencies: availableCurrencies
+                )
+            }
+        }
+    }
+
+    private func applyPreviewRefresh(
+        parsingResult: TransactionParsingResult?,
+        source: PreviewRefreshSource,
+        revision: UInt64,
+        input: String,
+        selectedType: TransactionType,
+        selectedCurrency: String,
+        availableCurrencies: [String]
+    ) {
+        guard previewRefreshRevision == revision, rawInput == input else { return }
+
+        guard let parsingResult else {
+            previewTransaction = nil
+            suggestedCategoryDraft = nil
+            parserMatchedCategoryID = nil
+            currentAliasCandidates = []
+            return
+        }
+
+        if source == .textInput, parsingResult.type != selectedType {
+            applyParserSuggestedType(parsingResult.type)
+        }
+
+        let effectiveCurrencyCode: String
+        if source == .textInput,
+           let detectedCurrencyCode = parsingResult.detectedCurrencyCode,
+           availableCurrencies.contains(detectedCurrencyCode) {
+            applyParserSuggestedCurrency(detectedCurrencyCode)
+            effectiveCurrencyCode = detectedCurrencyCode
+        } else {
+            effectiveCurrencyCode = selectedCurrency
+        }
+
+        parserMatchedCategoryID = parsingResult.matchedCategory?.id
+        currentAliasCandidates = parsingResult.learnedAliasCandidates
+        suggestedCategoryDraft = parsingResult.suggestedCategory.map {
+            SuggestedCategoryDraft(name: $0.name, icon: $0.icon, colorHex: $0.colorHex)
+        }
+
+        let resolvedCategory: Category?
+        if hasManualCategoryOverride, let selectedCategory {
+            resolvedCategory = selectedCategory
+        } else {
+            resolvedCategory = parsingResult.matchedCategory
+            selectedCategoryID = parsingResult.matchedCategory?.id
+        }
+
+        guard let previewCategory = resolvedCategory ?? parsingResult.suggestedCategory else {
+            previewTransaction = nil
+            return
+        }
+
+        let effectiveType: TransactionType
+        switch source {
+        case .textInput, .stateReload:
+            effectiveType = parsingResult.type
+        case .directionSelection:
+            effectiveType = selectedType
+        }
+
+        previewTransaction = Transaction(
+            type: effectiveType,
+            amount: parsingResult.amount,
+            currencyCode: effectiveCurrencyCode,
+            category: previewCategory,
+            note: parsingResult.note,
+            createdAt: Date()
+        )
+    }
+
+    private func applyParserSuggestedType(_ type: TransactionType) {
+        guard selectedType != type else { return }
+        DispatchQueue.main.async { [weak self] in
+            guard let self, self.selectedType != type else { return }
+            self.isApplyingParserSuggestedType = true
+            self.selectedType = type
+            self.selectedKind = self.quickKind(for: type)
+            self.isApplyingParserSuggestedType = false
+        }
+    }
+
+    private func applyParserSuggestedCurrency(_ currencyCode: String) {
+        guard selectedCurrency != currencyCode, isApplyingParserSuggestedCurrency == false else { return }
+
+        DispatchQueue.main.async { [weak self] in
+            guard let self, self.selectedCurrency != currencyCode else { return }
+            self.isApplyingParserSuggestedCurrency = true
+            self.selectedCurrency = currencyCode
+            self.isApplyingParserSuggestedCurrency = false
+        }
+    }
+
+    private func learnAliasIfNeeded(for transaction: Transaction) {
+        guard parserMatchedCategoryID != transaction.category.id else { return }
+
+        for aliasCandidate in currentAliasCandidates where aliasCandidate.isEmpty == false {
+            let normalizedCandidate = aliasCandidate.normalizedAliasPhrase()
+            guard learnedAliases.contains(where: { $0.phrase.normalizedAliasPhrase() == normalizedCandidate }) == false else {
+                continue
+            }
+
+            let alias = CategoryAlias(
+                phrase: aliasCandidate,
+                categoryID: transaction.category.id
+            )
+            categoryAliasRepository.save(alias)
+            learnedAliases.append(alias)
+        }
+    }
+
+    private func feedbackMessage(for todayCount: Int) -> String {
+        currentCopy.homeFeedbackMessage(
+            todayCount: todayCount,
+            earnedToday: earnedToday,
+            streakCount: streak.currentCount
+        )
+    }
+
+    private func transactionType(for kind: QuickTransactionKind) -> TransactionType {
+        kind == .expense ? .expense : .income
+    }
+
+    private func quickKind(for type: TransactionType) -> QuickTransactionKind {
+        type == .expense ? .expense : .income
+    }
+
+    private func decimalText(_ value: Decimal) -> String {
+        NSDecimalNumber(decimal: value).stringValue
+    }
+
+    private var igguDailyState: IgguDailyState {
+        switch todayEntriesCount {
+        case 0:
+            return .none
+        case 1:
+            return .first
+        case 2...4:
+            return .few
+        default:
+            return .many
+        }
+    }
+
+    private func appDayNumber(today: Date = Date()) -> Int {
+        let calendar = Calendar.current
+        let startDay = calendar.startOfDay(for: userCreatedAt)
+        let currentDay = calendar.startOfDay(for: today)
+        let days = calendar.dateComponents([.day], from: startDay, to: currentDay).day ?? 0
+        return max(days + 1, 1)
+    }
+
+    private var currentCopy: AppCopy {
+        AppLanguage.make(rawValue: appSettingsRepository.get().appLanguageRawValue).copy
+    }
+}
+
+private enum IgguDailyState {
+    case none
+    case first
+    case few
+    case many
+}

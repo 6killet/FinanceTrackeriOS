@@ -1,0 +1,40 @@
+{
+  "source": "/Users/roman/Documents/Projects/CACTUS STUDIO/FINANCE TRACKER/FinanceTrackerApp/Features/Home/HomeView.swift",
+  "tables": {
+    "Localizable": [
+      {
+        "comment": "",
+        "key": "",
+        "location": {
+          "startingColumn": 27,
+          "startingLine": 539
+        }
+      },
+      {
+        "comment": "",
+        "key": " - ",
+        "location": {
+          "startingColumn": 24,
+          "startingLine": 765
+        }
+      },
+      {
+        "comment": "",
+        "key": " - ",
+        "location": {
+          "startingColumn": 24,
+          "startingLine": 769
+        }
+      },
+      {
+        "comment": "",
+        "key": "%@ %@",
+        "location": {
+          "startingColumn": 24,
+          "startingLine": 771
+        }
+      }
+    ]
+  },
+  "version": 1
+}

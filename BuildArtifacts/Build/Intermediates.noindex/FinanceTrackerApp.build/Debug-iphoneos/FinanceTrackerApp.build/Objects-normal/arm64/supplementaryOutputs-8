@@ -1,0 +1,44 @@
+{
+  "/Users/roman/Documents/Projects/CACTUS STUDIO/FINANCE TRACKER/BuildArtifacts/Build/Intermediates.noindex/FinanceTrackerApp.build/Debug-iphoneos/FinanceTrackerApp.build/DerivedSources/GeneratedAssetSymbols.swift" : {
+    "const-values" : "/Users/roman/Documents/Projects/CACTUS STUDIO/FINANCE TRACKER/BuildArtifacts/Build/Intermediates.noindex/FinanceTrackerApp.build/Debug-iphoneos/FinanceTrackerApp.build/Objects-normal/arm64/GeneratedAssetSymbols.swiftconstvalues",
+    "dependencies" : "/Users/roman/Documents/Projects/CACTUS STUDIO/FINANCE TRACKER/BuildArtifacts/Build/Intermediates.noindex/FinanceTrackerApp.build/Debug-iphoneos/FinanceTrackerApp.build/Objects-normal/arm64/GeneratedAssetSymbols.d",
+    "diagnostics" : "/Users/roman/Documents/Projects/CACTUS STUDIO/FINANCE TRACKER/BuildArtifacts/Build/Intermediates.noindex/FinanceTrackerApp.build/Debug-iphoneos/FinanceTrackerApp.build/Objects-normal/arm64/GeneratedAssetSymbols.dia",
+    "object" : "/Users/roman/Documents/Projects/CACTUS STUDIO/FINANCE TRACKER/BuildArtifacts/Build/Intermediates.noindex/FinanceTrackerApp.build/Debug-iphoneos/FinanceTrackerApp.build/Objects-normal/arm64/GeneratedAssetSymbols.o",
+    "swift-dependencies" : "/Users/roman/Documents/Projects/CACTUS STUDIO/FINANCE TRACKER/BuildArtifacts/Build/Intermediates.noindex/FinanceTrackerApp.build/Debug-iphoneos/FinanceTrackerApp.build/Objects-normal/arm64/GeneratedAssetSymbols.swiftdeps"
+  },
+  "/Users/roman/Documents/Projects/CACTUS STUDIO/FINANCE TRACKER/FinanceTrackerApp/App/NotificationService.swift" : {
+    "const-values" : "/Users/roman/Documents/Projects/CACTUS STUDIO/FINANCE TRACKER/BuildArtifacts/Build/Intermediates.noindex/FinanceTrackerApp.build/Debug-iphoneos/FinanceTrackerApp.build/Objects-normal/arm64/NotificationService.swiftconstvalues",
+    "dependencies" : "/Users/roman/Documents/Projects/CACTUS STUDIO/FINANCE TRACKER/BuildArtifacts/Build/Intermediates.noindex/FinanceTrackerApp.build/Debug-iphoneos/FinanceTrackerApp.build/Objects-normal/arm64/NotificationService.d",
+    "diagnostics" : "/Users/roman/Documents/Projects/CACTUS STUDIO/FINANCE TRACKER/BuildArtifacts/Build/Intermediates.noindex/FinanceTrackerApp.build/Debug-iphoneos/FinanceTrackerApp.build/Objects-normal/arm64/NotificationService.dia",
+    "object" : "/Users/roman/Documents/Projects/CACTUS STUDIO/FINANCE TRACKER/BuildArtifacts/Build/Intermediates.noindex/FinanceTrackerApp.build/Debug-iphoneos/FinanceTrackerApp.build/Objects-normal/arm64/NotificationService.o",
+    "swift-dependencies" : "/Users/roman/Documents/Projects/CACTUS STUDIO/FINANCE TRACKER/BuildArtifacts/Build/Intermediates.noindex/FinanceTrackerApp.build/Debug-iphoneos/FinanceTrackerApp.build/Objects-normal/arm64/NotificationService.swiftdeps"
+  },
+  "/Users/roman/Documents/Projects/CACTUS STUDIO/FINANCE TRACKER/FinanceTrackerApp/Core/Utils/AliasNormalization.swift" : {
+    "const-values" : "/Users/roman/Documents/Projects/CACTUS STUDIO/FINANCE TRACKER/BuildArtifacts/Build/Intermediates.noindex/FinanceTrackerApp.build/Debug-iphoneos/FinanceTrackerApp.build/Objects-normal/arm64/AliasNormalization.swiftconstvalues",
+    "dependencies" : "/Users/roman/Documents/Projects/CACTUS STUDIO/FINANCE TRACKER/BuildArtifacts/Build/Intermediates.noindex/FinanceTrackerApp.build/Debug-iphoneos/FinanceTrackerApp.build/Objects-normal/arm64/AliasNormalization.d",
+    "diagnostics" : "/Users/roman/Documents/Projects/CACTUS STUDIO/FINANCE TRACKER/BuildArtifacts/Build/Intermediates.noindex/FinanceTrackerApp.build/Debug-iphoneos/FinanceTrackerApp.build/Objects-normal/arm64/AliasNormalization.dia",
+    "object" : "/Users/roman/Documents/Projects/CACTUS STUDIO/FINANCE TRACKER/BuildArtifacts/Build/Intermediates.noindex/FinanceTrackerApp.build/Debug-iphoneos/FinanceTrackerApp.build/Objects-normal/arm64/AliasNormalization.o",
+    "swift-dependencies" : "/Users/roman/Documents/Projects/CACTUS STUDIO/FINANCE TRACKER/BuildArtifacts/Build/Intermediates.noindex/FinanceTrackerApp.build/Debug-iphoneos/FinanceTrackerApp.build/Objects-normal/arm64/AliasNormalization.swiftdeps"
+  },
+  "/Users/roman/Documents/Projects/CACTUS STUDIO/FINANCE TRACKER/FinanceTrackerApp/Core/Utils/ColorHex.swift" : {
+    "const-values" : "/Users/roman/Documents/Projects/CACTUS STUDIO/FINANCE TRACKER/BuildArtifacts/Build/Intermediates.noindex/FinanceTrackerApp.build/Debug-iphoneos/FinanceTrackerApp.build/Objects-normal/arm64/ColorHex.swiftconstvalues",
+    "dependencies" : "/Users/roman/Documents/Projects/CACTUS STUDIO/FINANCE TRACKER/BuildArtifacts/Build/Intermediates.noindex/FinanceTrackerApp.build/Debug-iphoneos/FinanceTrackerApp.build/Objects-normal/arm64/ColorHex.d",
+    "diagnostics" : "/Users/roman/Documents/Projects/CACTUS STUDIO/FINANCE TRACKER/BuildArtifacts/Build/Intermediates.noindex/FinanceTrackerApp.build/Debug-iphoneos/FinanceTrackerApp.build/Objects-normal/arm64/ColorHex.dia",
+    "object" : "/Users/roman/Documents/Projects/CACTUS STUDIO/FINANCE TRACKER/BuildArtifacts/Build/Intermediates.noindex/FinanceTrackerApp.build/Debug-iphoneos/FinanceTrackerApp.build/Objects-normal/arm64/ColorHex.o",
+    "swift-dependencies" : "/Users/roman/Documents/Projects/CACTUS STUDIO/FINANCE TRACKER/BuildArtifacts/Build/Intermediates.noindex/FinanceTrackerApp.build/Debug-iphoneos/FinanceTrackerApp.build/Objects-normal/arm64/ColorHex.swiftdeps"
+  },
+  "/Users/roman/Documents/Projects/CACTUS STUDIO/FINANCE TRACKER/FinanceTrackerApp/Data/Repositories/InMemoryCategoryAliasRepository.swift" : {
+    "const-values" : "/Users/roman/Documents/Projects/CACTUS STUDIO/FINANCE TRACKER/BuildArtifacts/Build/Intermediates.noindex/FinanceTrackerApp.build/Debug-iphoneos/FinanceTrackerApp.build/Objects-normal/arm64/InMemoryCategoryAliasRepository.swiftconstvalues",
+    "dependencies" : "/Users/roman/Documents/Projects/CACTUS STUDIO/FINANCE TRACKER/BuildArtifacts/Build/Intermediates.noindex/FinanceTrackerApp.build/Debug-iphoneos/FinanceTrackerApp.build/Objects-normal/arm64/InMemoryCategoryAliasRepository.d",
+    "diagnostics" : "/Users/roman/Documents/Projects/CACTUS STUDIO/FINANCE TRACKER/BuildArtifacts/Build/Intermediates.noindex/FinanceTrackerApp.build/Debug-iphoneos/FinanceTrackerApp.build/Objects-normal/arm64/InMemoryCategoryAliasRepository.dia",
+    "object" : "/Users/roman/Documents/Projects/CACTUS STUDIO/FINANCE TRACKER/BuildArtifacts/Build/Intermediates.noindex/FinanceTrackerApp.build/Debug-iphoneos/FinanceTrackerApp.build/Objects-normal/arm64/InMemoryCategoryAliasRepository.o",
+    "swift-dependencies" : "/Users/roman/Documents/Projects/CACTUS STUDIO/FINANCE TRACKER/BuildArtifacts/Build/Intermediates.noindex/FinanceTrackerApp.build/Debug-iphoneos/FinanceTrackerApp.build/Objects-normal/arm64/InMemoryCategoryAliasRepository.swiftdeps"
+  },
+  "/Users/roman/Documents/Projects/CACTUS STUDIO/FINANCE TRACKER/FinanceTrackerApp/Data/Repositories/SQLiteCategoryAliasRepository.swift" : {
+    "const-values" : "/Users/roman/Documents/Projects/CACTUS STUDIO/FINANCE TRACKER/BuildArtifacts/Build/Intermediates.noindex/FinanceTrackerApp.build/Debug-iphoneos/FinanceTrackerApp.build/Objects-normal/arm64/SQLiteCategoryAliasRepository.swiftconstvalues",
+    "dependencies" : "/Users/roman/Documents/Projects/CACTUS STUDIO/FINANCE TRACKER/BuildArtifacts/Build/Intermediates.noindex/FinanceTrackerApp.build/Debug-iphoneos/FinanceTrackerApp.build/Objects-normal/arm64/SQLiteCategoryAliasRepository.d",
+    "diagnostics" : "/Users/roman/Documents/Projects/CACTUS STUDIO/FINANCE TRACKER/BuildArtifacts/Build/Intermediates.noindex/FinanceTrackerApp.build/Debug-iphoneos/FinanceTrackerApp.build/Objects-normal/arm64/SQLiteCategoryAliasRepository.dia",
+    "object" : "/Users/roman/Documents/Projects/CACTUS STUDIO/FINANCE TRACKER/BuildArtifacts/Build/Intermediates.noindex/FinanceTrackerApp.build/Debug-iphoneos/FinanceTrackerApp.build/Objects-normal/arm64/SQLiteCategoryAliasRepository.o",
+    "swift-dependencies" : "/Users/roman/Documents/Projects/CACTUS STUDIO/FINANCE TRACKER/BuildArtifacts/Build/Intermediates.noindex/FinanceTrackerApp.build/Debug-iphoneos/FinanceTrackerApp.build/Objects-normal/arm64/SQLiteCategoryAliasRepository.swiftdeps"
+  }
+}

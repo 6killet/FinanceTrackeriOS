@@ -1,0 +1,1376 @@
+import SwiftUI
+import UIKit
+
+struct HomeView: View {
+    @EnvironmentObject private var environment: AppEnvironment
+    @Environment(\.colorScheme) private var colorScheme
+    @StateObject private var viewModel: HomeViewModel
+    @State private var isComposerPresented = false
+    @State private var quickAddCTA = ""
+    @State private var streakCardMessage = ""
+    @State private var igguMessageAnimationTrigger = 0
+    @State private var keyboardHeight: CGFloat = 0
+    @State private var usesSelectionMode = false
+    @State private var promptShimmerOffset: CGFloat = -220
+    @State private var onboardingCTAAccentOpacity: CGFloat = 0.2
+    @State private var onboardingCTAUnderlineScale: CGFloat = 0.88
+    @State private var composerShakeTrigger = 0
+    @State private var validationBannerText: String?
+    @State private var validationBannerStyle: ComposerBannerStyle = .warning
+    @State private var isValidationBannerVisible = false
+    @State private var focusComposerWorkItem: DispatchWorkItem?
+    @State private var onboardingGlowTask: Task<Void, Never>?
+    @State private var inputWarmupTrigger = 0
+    @State private var hasScheduledInputWarmup = false
+    @FocusState private var isQuickInputFocused: Bool
+
+    init(viewModel: HomeViewModel) {
+        _viewModel = StateObject(wrappedValue: viewModel)
+    }
+
+    var body: some View {
+        ZStack {
+            backgroundLayer
+
+            mainContent
+                .compositingGroup()
+                .blur(radius: isComposerPresented && environment.scenePhase == .active ? 8 : 0)
+                .animation(.easeOut(duration: 0.14), value: isComposerPresented)
+
+            Color.white.opacity(isComposerPresented ? 0.14 : 0)
+                .ignoresSafeArea()
+                .contentShape(Rectangle())
+                .allowsHitTesting(isComposerPresented)
+                .onTapGesture {
+                    closeComposer()
+                }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .overlay {
+            HiddenKeyboardWarmupView(
+                trigger: inputWarmupTrigger,
+                isEnabled: shouldRunInputWarmup
+            )
+            .frame(width: 0, height: 0)
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
+        }
+        .overlay(alignment: .bottom) {
+            GeometryReader { proxy in
+                composerPanel
+                    .modifier(HomeShakeEffect(trigger: CGFloat(composerShakeTrigger)))
+                    .padding(.horizontal, 18)
+                    .padding(.bottom, composerBottomPadding(safeAreaBottom: proxy.safeAreaInsets.bottom))
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
+                    .offset(y: isComposerPresented ? 0 : 420)
+                    .opacity(isComposerPresented ? 1 : 0)
+                    .allowsHitTesting(isComposerPresented)
+                    .animation(.spring(response: 0.2, dampingFraction: 0.92), value: isComposerPresented)
+            }
+        }
+        .onReceive(environment.router.$homeQuickAddTrigger.dropFirst()) { _ in
+            triggerIgguMessageAnimation()
+            openComposer(selectionMode: false)
+        }
+        .onReceive(environment.router.$homeQuickAddKindRequest.compactMap { $0 }) { request in
+            viewModel.selectKindAndContinue(request.kind)
+            triggerIgguMessageAnimation()
+            openComposer(selectionMode: request.source == .holdAndDrag)
+        }
+        .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillShowNotification)) { notification in
+            guard
+                let frame = notification.userInfo?[UIResponder.keyboardFrameEndUserInfoKey] as? CGRect
+            else { return }
+
+            keyboardHeight = frame.height
+        }
+        .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillHideNotification)) { _ in
+            keyboardHeight = 0
+        }
+        .onChange(of: environment.scenePhase) { _, newPhase in
+            guard newPhase != .active else { return }
+            enterHibernationMode()
+        }
+        .onAppear {
+            viewModel.syncAvailableCurrencies(
+                with: environment.activeCurrencies,
+                preferredCurrency: environment.userProfile.baseCurrency
+            )
+            refreshQuickAddCTAIfNeeded()
+            refreshStreakCardMessageIfNeeded()
+            if isInitialOnboardingActive == false {
+                triggerIgguMessageAnimation()
+            }
+            startOnboardingCTAGlowIfNeeded()
+            scheduleInputWarmupIfNeeded()
+        }
+        .onChange(of: environment.activeCurrencies) { _, newCurrencies in
+            viewModel.syncAvailableCurrencies(
+                with: newCurrencies,
+                preferredCurrency: environment.userProfile.baseCurrency
+            )
+        }
+        .onChange(of: environment.userProfile.baseCurrency) { _, newBaseCurrency in
+            viewModel.syncAvailableCurrencies(
+                with: environment.activeCurrencies,
+                preferredCurrency: newBaseCurrency
+            )
+        }
+        .onChange(of: environment.appLanguage) { _, _ in
+            refreshQuickAddCTA()
+            refreshStreakCardMessage()
+            triggerIgguMessageAnimation()
+        }
+        .onChange(of: viewModel.streakCount) { _, _ in
+            refreshStreakCardMessage()
+            triggerIgguMessageAnimation()
+        }
+        .onChange(of: viewModel.hasTransactionsToday) { _, _ in
+            refreshStreakCardMessage()
+        }
+        .onChange(of: viewModel.todayEntriesCount) { _, _ in
+            triggerIgguMessageAnimation()
+        }
+        .onChange(of: environment.initialOnboardingStep) { _, newValue in
+            startOnboardingCTAGlowIfNeeded()
+            if newValue == nil {
+                triggerIgguMessageAnimation()
+            }
+        }
+        .onChange(of: environment.router.selectedScreen) { _, _ in
+            startOnboardingCTAGlowIfNeeded()
+            scheduleInputWarmupIfNeeded()
+        }
+    }
+
+    private var mainContent: some View {
+            GeometryReader { proxy in
+                VStack(spacing: 0) {
+                    Spacer(minLength: max(proxy.size.height * 0.04, 20))
+
+                igguHeroTile(screenHeight: proxy.size.height)
+
+                homeStatsRow
+
+                Spacer(minLength: max(proxy.size.height * 0.04, 18))
+
+                quickInputLauncher(screenHeight: proxy.size.height)
+
+                Spacer(minLength: 18)
+
+                incomeExpenseRow(screenHeight: proxy.size.height)
+                    .padding(.bottom, max(proxy.safeAreaInsets.bottom + 98, 110))
+            }
+            .padding(.horizontal, 22)
+            .frame(width: proxy.size.width, height: proxy.size.height)
+        }
+    }
+
+    private func igguHeroTile(screenHeight: CGFloat) -> some View {
+        VStack(alignment: .leading, spacing: 10) {
+            VStack(alignment: .leading, spacing: 10) {
+                Text(environment.copy.igguLabel)
+                    .font(.system(size: 11, weight: .black, design: .rounded))
+                    .foregroundStyle(AppPalette.orange.opacity(0.78))
+                    .tracking(1.2)
+
+                if isInitialOnboardingActive == false {
+                    AnimatedIgguMessageText(
+                        text: igguDailyMessage,
+                        animationTrigger: igguMessageAnimationTrigger,
+                        fontSize: igguMessageFontSize(screenHeight: screenHeight, text: igguDailyMessage),
+                        isActive: isHomeScreenActive
+                    )
+                    .layoutPriority(1)
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.trailing, 38)
+        }
+        .fixedSize(horizontal: false, vertical: true)
+        .padding(.horizontal, 18)
+        .padding(.vertical, 22)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(
+            RoundedRectangle(cornerRadius: 30, style: .continuous)
+                .fill(Color.white.opacity(0.70))
+        )
+        .overlay(
+            ZStack(alignment: .bottomTrailing) {
+                RoundedRectangle(cornerRadius: 30, style: .continuous)
+                    .stroke(Color.white.opacity(0.72), lineWidth: 1)
+
+                IguanaReplyMark()
+                    .frame(width: 30, height: 30)
+                    .padding(.trailing, 20)
+                    .padding(.bottom, 18)
+            }
+        )
+        .shadow(color: AppPalette.orange.opacity(0.10), radius: 22, x: 0, y: 12)
+    }
+
+    private var homeStatsRow: some View {
+        EqualHeightHStackLayout(spacing: 12) {
+            homeStatTile(
+                title: environment.copy.streakCardTitle,
+                value: "\(viewModel.streakCount)",
+                subtitle: streakCardMessage.isEmpty
+                    ? environment.copy.randomStreakCardMessage(streakCount: viewModel.streakCount, hasTodayEntry: viewModel.hasTransactionsToday)
+                    : streakCardMessage,
+                tint: streakCardTint,
+                style: .streak
+            )
+
+            homeStatTile(
+                title: environment.copy.activityTitle,
+                value: "\(viewModel.todayEntriesCount)",
+                subtitle: environment.copy.entriesToday(viewModel.todayEntriesCount, goal: viewModel.dailyEntryGoal),
+                tint: activityCardTint,
+                style: .default
+            )
+        }
+        .padding(.top, 10)
+    }
+
+    private var igguDailyMessage: String {
+        viewModel.igguDailyMessage
+    }
+
+    private var streakCardTint: Color {
+        viewModel.streakCount <= 2 ? AppPalette.teal : AppPalette.orange
+    }
+
+    private var activityCardTint: Color {
+        viewModel.todayEntriesCount >= 5 ? AppPalette.orange : AppPalette.teal
+    }
+
+    private func homeStatTile(
+        title: String,
+        value: String,
+        subtitle: String,
+        tint: Color,
+        style: HomeStatTileStyle
+    ) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            HStack(spacing: 6) {
+                Text(title.uppercased())
+                    .font(.system(size: 10, weight: .black, design: .rounded))
+                    .foregroundStyle(style.captionColor(tint: tint))
+                    .tracking(0.8)
+
+                if style == .streak {
+                    Image(systemName: "flame.fill")
+                        .font(.system(size: 11, weight: .black))
+                        .foregroundStyle(
+                            LinearGradient(
+                                colors: [
+                                    Color.white.opacity(0.98),
+                                    Color(red: 1.0, green: 0.94, blue: 0.72)
+                                ],
+                                startPoint: .top,
+                                endPoint: .bottom
+                            )
+                        )
+                        .shadow(color: Color.white.opacity(0.45), radius: 6)
+                }
+            }
+
+            Text(value)
+                .font(.system(size: style.valueFontSize, weight: .black, design: .rounded))
+                .foregroundStyle(style.valueColor)
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
+                .shadow(color: style.valueGlowColor.opacity(style == .streak ? 0.55 : 0), radius: style == .streak ? 16 : 0)
+                .shadow(color: style.valueGlowColor.opacity(style == .streak ? 0.28 : 0), radius: style == .streak ? 6 : 0)
+
+            Text(subtitle)
+                .font(.system(size: 12, weight: .semibold, design: .rounded))
+                .foregroundStyle(style.subtitleColor(colorScheme: colorScheme))
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.horizontal, 16)
+        .padding(.vertical, 16)
+        .background(
+            RoundedRectangle(cornerRadius: 24, style: .continuous)
+                .fill(style.backgroundFill(tint: tint))
+        )
+        .overlay(
+            RoundedRectangle(cornerRadius: 24, style: .continuous)
+                .stroke(style.borderColor, lineWidth: 1)
+        )
+        .shadow(color: style.shadowColor(tint: tint), radius: 14, x: 0, y: 8)
+    }
+
+    private var backgroundLayer: some View {
+        ZStack {
+            LinearGradient(
+                colors: [
+                    AppPalette.softBackgroundTop,
+                    AppPalette.softBackgroundMid,
+                    AppPalette.softBackgroundBottom
+                ],
+                startPoint: .top,
+                endPoint: .bottom
+            )
+
+            Circle()
+                .fill(AppPalette.backgroundBlueSpot.opacity(0.10))
+                .frame(width: 320, height: 320)
+                .blur(radius: 38)
+                .offset(x: -150, y: -240)
+
+            Circle()
+                .fill(AppPalette.backgroundPurpleSpot.opacity(0.10))
+                .frame(width: 340, height: 340)
+                .blur(radius: 42)
+                .offset(x: 160, y: 300)
+        }
+        .ignoresSafeArea()
+    }
+
+    private func quickInputLauncher(screenHeight: CGFloat) -> some View {
+        Button {
+            openComposer(selectionMode: false)
+        } label: {
+            Group {
+                if viewModel.rawInput.isEmpty {
+                    if onboardingCTAActive {
+                        onboardingPromptText(
+                            environment.copy.initialHomeCTA,
+                            fontSize: inputFontSize(for: screenHeight) - 2
+                        )
+                    } else {
+                        shimmeringPromptText(
+                            quickAddCTA.isEmpty
+                                ? environment.copy.randomQuickAddCTA(totalEntries: viewModel.transactions.count, hasTodayEntry: viewModel.hasTransactionsToday)
+                                : quickAddCTA,
+                            fontSize: inputFontSize(for: screenHeight) - 2
+                        )
+                    }
+                } else {
+                    Text(viewModel.rawInput)
+                        .font(.system(size: inputFontSize(for: screenHeight), weight: .bold, design: .rounded))
+                        .foregroundStyle(homeLauncherTextColor)
+                }
+            }
+            .frame(maxWidth: .infinity)
+            .frame(minHeight: 84)
+            .multilineTextAlignment(.center)
+            .shadow(color: onboardingCTAActive ? AppPalette.orange.opacity(0.18 + (0.10 * onboardingCTAAccentOpacity)) : .clear, radius: onboardingCTAActive ? 18 : 0)
+            .shadow(color: onboardingCTAActive ? AppPalette.orange.opacity(0.08 + (0.06 * onboardingCTAAccentOpacity)) : .clear, radius: onboardingCTAActive ? 30 : 0)
+        }
+        .buttonStyle(.plain)
+    }
+
+    private func onboardingPromptText(_ text: String, fontSize: CGFloat) -> some View {
+        VStack(spacing: 10) {
+            ZStack {
+                Text(text)
+                    .font(.system(size: fontSize, weight: .black, design: .rounded))
+                    .foregroundStyle(homeLauncherPlaceholderColor.opacity(0.92))
+                    .tracking(0.8)
+
+                Text(text)
+                    .font(.system(size: fontSize, weight: .black, design: .rounded))
+                    .foregroundStyle(
+                        LinearGradient(
+                            colors: [
+                                AppPalette.orange.opacity(0.66),
+                                AppPalette.green.opacity(0.54)
+                            ],
+                            startPoint: .leading,
+                            endPoint: .trailing
+                        )
+                    )
+                    .tracking(0.8)
+                    .opacity(onboardingCTAAccentOpacity)
+            }
+
+            Capsule(style: .continuous)
+                .fill(
+                    LinearGradient(
+                        colors: [
+                            AppPalette.orange.opacity(0.22),
+                            AppPalette.orange.opacity(0.72),
+                            AppPalette.green.opacity(0.32)
+                        ],
+                        startPoint: .leading,
+                        endPoint: .trailing
+                    )
+                )
+                .frame(width: 108, height: 5)
+                .scaleEffect(x: onboardingCTAUnderlineScale, y: 1, anchor: .center)
+                .shadow(color: AppPalette.orange.opacity(0.18), radius: 10, y: 2)
+        }
+    }
+
+    private func shimmeringPromptText(_ text: String, fontSize: CGFloat) -> some View {
+        Text(text)
+            .font(.system(size: fontSize, weight: .black, design: .rounded))
+            .foregroundStyle(homeLauncherPlaceholderColor)
+            .tracking(0.8)
+            .overlay {
+                Text(text)
+                    .font(.system(size: fontSize, weight: .black, design: .rounded))
+                    .foregroundStyle(
+                        LinearGradient(
+                            colors: [
+                                Color(red: 0.50, green: 0.78, blue: 0.58).opacity(0.0),
+                                Color(red: 0.72, green: 0.90, blue: 0.76).opacity(0.18),
+                                Color(red: 0.88, green: 0.98, blue: 0.90).opacity(0.32),
+                                Color(red: 0.72, green: 0.90, blue: 0.76).opacity(0.18),
+                                Color(red: 0.50, green: 0.78, blue: 0.58).opacity(0.0)
+                            ],
+                            startPoint: .leading,
+                            endPoint: .trailing
+                        )
+                    )
+                    .tracking(0.8)
+                    .mask(
+                        Rectangle()
+                            .fill(.white)
+                            .frame(width: 140)
+                            .blur(radius: 18)
+                            .offset(x: promptShimmerOffset)
+                    )
+            }
+            .task(id: "\(isHomeScreenActive)-\(isComposerPresented)") {
+                guard isHomeScreenActive, isComposerPresented == false else {
+                    promptShimmerOffset = -220
+                    return
+                }
+
+                while !Task.isCancelled {
+                    promptShimmerOffset = -220
+                    withAnimation(.linear(duration: 3.8)) {
+                        promptShimmerOffset = 220
+                    }
+                    try? await Task.sleep(for: .milliseconds(3_800))
+                }
+            }
+    }
+
+    private func incomeExpenseRow(screenHeight: CGFloat) -> some View {
+        HStack(spacing: 14) {
+            transactionActionButton(
+                title: environment.copy.income,
+                systemImage: "arrow.down.left",
+                tint: AppPalette.green,
+                kind: .income,
+                screenHeight: screenHeight
+            )
+
+            transactionActionButton(
+                title: environment.copy.expense,
+                systemImage: "arrow.up.right",
+                tint: AppPalette.red,
+                kind: .expense,
+                screenHeight: screenHeight
+            )
+        }
+    }
+
+    private func transactionActionButton(
+        title: String,
+        systemImage: String,
+        tint: Color,
+        kind: QuickTransactionKind,
+        screenHeight: CGFloat
+    ) -> some View {
+        Button {
+            viewModel.selectKindAndContinue(kind)
+            openComposer(selectionMode: true)
+        } label: {
+            HStack(spacing: 10) {
+                Image(systemName: systemImage)
+                    .font(.title3.weight(.bold))
+
+                Text(title)
+                    .font(.title2.weight(.bold))
+            }
+            .foregroundStyle(.white)
+            .frame(maxWidth: .infinity)
+            .frame(height: actionButtonHeight(for: screenHeight))
+            .background(
+                RoundedRectangle(cornerRadius: 34, style: .continuous)
+                    .fill(tint)
+            )
+            .overlay(
+                RoundedRectangle(cornerRadius: 34, style: .continuous)
+                    .stroke(Color.white.opacity(0.72), lineWidth: 1)
+            )
+            .shadow(color: tint.opacity(0.10), radius: 22, y: 12)
+        }
+        .buttonStyle(.plain)
+    }
+
+    private func inputFontSize(for height: CGFloat) -> CGFloat {
+        min(max(height * 0.043, 28), 34)
+    }
+
+    private func actionButtonHeight(for height: CGFloat) -> CGFloat {
+        min(max(height * 0.16, 128), 164)
+    }
+
+    private var composerPanel: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            if isValidationBannerVisible, let validationBannerText {
+                validationBanner(text: validationBannerText)
+                    .transition(.move(edge: .top).combined(with: .opacity))
+            }
+
+            Button {
+                closeComposer()
+            } label: {
+                Text(environment.copy.cancel)
+                    .font(.subheadline.weight(.bold))
+                    .foregroundStyle(composerSecondaryTextColor)
+            }
+            .buttonStyle(.plain)
+
+            composerInputRow
+
+            if let parserPreview = viewModel.parserPreview {
+                liveParserLine(for: parserPreview)
+                    .frame(maxWidth: .infinity)
+            }
+
+            composerCategorySection
+
+            if let suggestedCategoryDraft = viewModel.suggestedCategoryDraft {
+                suggestedCategoryBanner(for: suggestedCategoryDraft)
+            }
+
+            HStack(spacing: 10) {
+                composerKindButton(
+                    title: environment.copy.income,
+                    kind: .income,
+                    tint: AppPalette.green
+                )
+
+                composerKindButton(
+                    title: environment.copy.expense,
+                    kind: .expense,
+                    tint: AppPalette.red
+                )
+            }
+
+            if viewModel.previewTransaction != nil {
+                previewActionRow
+            }
+        }
+        .padding(18)
+        .background(
+            ZStack {
+                Ellipse()
+                    .fill(Color.white.opacity(0.42))
+                    .frame(height: 290)
+                    .blur(radius: 34)
+
+                Ellipse()
+                    .fill(
+                        LinearGradient(
+                            colors: [
+                                AppPalette.teal.opacity(0.10),
+                                AppPalette.redEnd.opacity(0.08)
+                            ],
+                            startPoint: .leading,
+                            endPoint: .trailing
+                        )
+                    )
+                    .frame(height: 250)
+                    .blur(radius: 42)
+            }
+            .allowsHitTesting(false)
+        )
+    }
+
+    private var composerInputRow: some View {
+        HStack(spacing: 12) {
+            ZStack(alignment: .leading) {
+                if viewModel.rawInput.isEmpty {
+                    AnimatedComposerPlaceholder(
+                        isActive: isHomeScreenActive && isComposerPresented,
+                        phrases: environment.copy.composerPlaceholderExamples
+                    )
+                }
+
+                TextField("", text: $viewModel.rawInput)
+                    .textInputAutocapitalization(.never)
+                    .autocorrectionDisabled()
+                    .keyboardType(.default)
+                    .font(.system(size: 28, weight: .bold, design: .rounded))
+                    .foregroundStyle(composerPrimaryTextColor)
+                    .focused($isQuickInputFocused)
+                    .submitLabel(.done)
+                    .onSubmit {
+                        handleKeyboardSubmit()
+                    }
+            }
+
+            Menu {
+                ForEach(viewModel.availableCurrencies, id: \.self) { currency in
+                    Button(currency) {
+                        viewModel.setCurrency(currency)
+                    }
+                }
+            } label: {
+                HStack(spacing: 6) {
+                    Text(viewModel.selectedCurrency)
+                        .font(.headline.weight(.bold))
+                    Image(systemName: "chevron.down")
+                        .font(.caption.weight(.bold))
+                }
+                .foregroundStyle(composerPrimaryTextColor)
+                .padding(.horizontal, 12)
+                .padding(.vertical, 10)
+                .background(
+                    Capsule(style: .continuous)
+                        .fill(Color.white.opacity(0.72))
+                )
+            }
+        }
+        .padding(.horizontal, 18)
+        .padding(.vertical, 12)
+        .overlay(alignment: .bottom) {
+            Capsule(style: .continuous)
+                .fill(composerDividerColor)
+                .frame(height: 2)
+                .padding(.horizontal, 2)
+        }
+    }
+
+    private var composerCategorySection: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(spacing: 10) {
+                ForEach(viewModel.primaryCategoriesForSelectedKind) { category in
+                    composerCategoryButton(for: category)
+                }
+
+                composerOverflowCategoriesButton
+            }
+
+            if viewModel.isRecentCategoriesExpanded, viewModel.overflowCategoriesForSelectedKind.isEmpty == false {
+                composerOverflowCategoriesPanel
+                    .transition(.move(edge: .top).combined(with: .opacity))
+            }
+        }
+    }
+
+    private func suggestedCategoryBanner(for draft: SuggestedCategoryDraft) -> some View {
+        Button {
+            viewModel.addSuggestedCategory()
+        } label: {
+            HStack(spacing: 10) {
+                Image(systemName: "plus.circle.fill")
+                    .font(.headline.weight(.bold))
+                    .foregroundStyle(Color(hex: draft.colorHex))
+
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(environment.copy.addCategory)
+                        .font(.caption.weight(.bold))
+                        .foregroundStyle(composerSecondaryTextColor)
+
+                    HStack(spacing: 6) {
+                        Image(systemName: draft.icon)
+                            .font(.caption.weight(.bold))
+                            .foregroundStyle(Color(hex: draft.colorHex))
+
+                        Text(environment.copy.localizedCategoryName(draft.name))
+                            .font(.headline.weight(.bold))
+                            .foregroundStyle(composerPrimaryTextColor)
+                    }
+                }
+
+                Spacer(minLength: 0)
+            }
+            .padding(.horizontal, 14)
+            .padding(.vertical, 12)
+            .background(
+                RoundedRectangle(cornerRadius: 20, style: .continuous)
+                    .fill(Color.white.opacity(0.68))
+            )
+        }
+        .buttonStyle(.plain)
+    }
+
+    private func composerCategoryButton(for category: Category) -> some View {
+        let isSelected = viewModel.selectedCategoryID == category.id
+
+        return Button {
+            viewModel.selectCategory(category)
+        } label: {
+            VStack(spacing: 6) {
+                Image(systemName: category.icon)
+                    .font(.headline.weight(.bold))
+
+                Text(environment.copy.localizedCategoryName(category.name))
+                    .font(.caption.weight(.semibold))
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.8)
+            }
+            .foregroundStyle(isSelected ? composerSelectedForegroundColor : composerPrimaryTextColor)
+            .frame(maxWidth: .infinity)
+            .frame(height: 62)
+            .background(
+                RoundedRectangle(cornerRadius: 20, style: .continuous)
+                    .fill(isSelected ? AppPalette.teal : Color.white.opacity(0.68))
+            )
+        }
+        .buttonStyle(.plain)
+    }
+
+    private var composerOverflowCategoriesButton: some View {
+        Button {
+            guard viewModel.overflowCategoriesForSelectedKind.isEmpty == false else { return }
+            withAnimation(.spring(response: 0.24, dampingFraction: 0.9)) {
+                viewModel.isRecentCategoriesExpanded.toggle()
+            }
+        } label: {
+            VStack(spacing: 6) {
+                Image(systemName: "square.grid.2x2")
+                    .font(.headline.weight(.bold))
+
+                Text(environment.copy.more)
+                    .font(.caption.weight(.semibold))
+                    .lineLimit(1)
+            }
+            .foregroundStyle(composerPrimaryTextColor)
+            .frame(maxWidth: .infinity)
+            .frame(height: 62)
+            .background(
+                RoundedRectangle(cornerRadius: 20, style: .continuous)
+                    .fill(Color.white.opacity(0.68))
+            )
+        }
+        .buttonStyle(.plain)
+        .disabled(viewModel.overflowCategoriesForSelectedKind.isEmpty)
+        .opacity(viewModel.overflowCategoriesForSelectedKind.isEmpty ? 0.45 : 1)
+    }
+
+    private var composerOverflowCategoriesPanel: some View {
+        let columns = Array(repeating: GridItem(.flexible(), spacing: 10), count: 2)
+
+        return LazyVGrid(columns: columns, spacing: 10) {
+            ForEach(viewModel.overflowCategoriesForSelectedKind) { category in
+                Button {
+                    viewModel.selectCategory(category)
+                } label: {
+                    HStack(spacing: 10) {
+                        Image(systemName: category.icon)
+                            .font(.headline.weight(.bold))
+                            .frame(width: 24, height: 24)
+
+                        Text(environment.copy.localizedCategoryName(category.name))
+                            .font(.subheadline.weight(.bold))
+                            .lineLimit(1)
+
+                        Spacer(minLength: 0)
+                    }
+                    .foregroundStyle(composerPrimaryTextColor)
+                    .padding(.horizontal, 14)
+                    .frame(height: 48)
+                    .background(
+                        RoundedRectangle(cornerRadius: 18, style: .continuous)
+                            .fill(Color.white.opacity(0.72))
+                    )
+                }
+                .buttonStyle(.plain)
+            }
+        }
+    }
+
+    private func composerKindButton(title: String, kind: QuickTransactionKind, tint: Color) -> some View {
+        let isSelected = viewModel.selectedKind == kind
+
+        return Button {
+            viewModel.selectKindAndContinue(kind)
+        } label: {
+            HStack {
+                Text(title)
+                    .font(.headline.weight(.bold))
+
+                Spacer(minLength: 0)
+
+                Image(systemName: isSelected ? "checkmark.circle.fill" : "circle")
+                    .font(.title3.weight(.bold))
+            }
+            .foregroundStyle(isSelected ? .white : tint)
+            .padding(.horizontal, 16)
+            .padding(.vertical, 14)
+            .background(
+                RoundedRectangle(cornerRadius: 20, style: .continuous)
+                    .fill(isSelected ? tint : Color.white.opacity(0.68))
+            )
+        }
+        .buttonStyle(.plain)
+    }
+
+    private func liveParserLine(for preview: HomeParserPreview) -> some View {
+        let categoryTitle = environment.copy.localizedCategoryName(
+            preview.categoryTitle == "General" ? environment.copy.generalCategory : preview.categoryTitle
+        )
+        let kindColor = viewModel.selectedKind == .income
+            ? AppPalette.green
+            : AppPalette.red
+        let categoryColor = viewModel.selectedKind == .income
+            ? AppPalette.teal
+            : AppPalette.purple
+
+        return VStack(spacing: 4) {
+            (
+                Text(environment.copy.transactionKind(viewModel.selectedKind))
+                    .foregroundStyle(kindColor)
+                + Text(" - ")
+                    .foregroundStyle(composerSecondaryTextColor)
+                + Text(categoryTitle)
+                    .foregroundStyle(categoryColor)
+                + Text(" - ")
+                    .foregroundStyle(composerSecondaryTextColor)
+                + Text("\(preview.amountText) \(preview.currencyCode)")
+                    .foregroundStyle(composerPrimaryTextColor)
+            )
+            .font(.subheadline.weight(.bold))
+
+            if preview.noteText.isEmpty == false {
+                Text(preview.noteText)
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(composerSecondaryTextColor)
+                    .lineLimit(2)
+            }
+        }
+        .multilineTextAlignment(.center)
+    }
+
+    private var previewActionRow: some View {
+        Button {
+            viewModel.confirmPreview()
+            closeComposer()
+        } label: {
+            Text(environment.copy.previewConfirm)
+                .font(.headline.weight(.bold))
+                .foregroundStyle(.white)
+                .frame(maxWidth: .infinity)
+                .padding(.vertical, 14)
+                .background(
+                    RoundedRectangle(cornerRadius: 20, style: .continuous)
+                        .fill(viewModel.selectedKind == .income ? AppPalette.green : AppPalette.red)
+                )
+        }
+        .buttonStyle(.plain)
+        .disabled(viewModel.canSave == false)
+        .opacity(viewModel.canSave ? 1 : 0.5)
+    }
+
+    private func composerBottomPadding(safeAreaBottom: CGFloat) -> CGFloat {
+        let keyboardLift = max(keyboardHeight - safeAreaBottom, 0)
+        return keyboardLift + 12
+    }
+
+    private func handleKeyboardSubmit() {
+        if viewModel.canSave {
+            isQuickInputFocused = false
+            viewModel.confirmPreview()
+            closeComposer()
+            return
+        }
+
+        showValidationFeedback()
+    }
+
+    private func openComposer(selectionMode: Bool) {
+        focusComposerWorkItem?.cancel()
+        refreshQuickAddCTA()
+        usesSelectionMode = selectionMode
+        withAnimation(.spring(response: 0.2, dampingFraction: 0.92)) {
+            isComposerPresented = true
+        }
+
+        if onboardingCTAActive {
+            showComposerBanner(text: environment.copy.initialComposerHint, style: .tutorial)
+            environment.consumeInitialHomeCTA()
+        }
+
+        if selectionMode, viewModel.isQuickGestureTutorialActive {
+            showComposerBanner(text: environment.copy.quickGestureDiscoveryHint, style: .tutorial)
+        }
+
+        let focusWorkItem = DispatchWorkItem {
+            guard isComposerPresented else { return }
+            isQuickInputFocused = true
+        }
+        focusComposerWorkItem = focusWorkItem
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.12, execute: focusWorkItem)
+    }
+
+    private func closeComposer() {
+        focusComposerWorkItem?.cancel()
+        focusComposerWorkItem = nil
+        viewModel.dismissComposer()
+        isQuickInputFocused = false
+        withAnimation(.spring(response: 0.2, dampingFraction: 0.92)) {
+            isComposerPresented = false
+        }
+        usesSelectionMode = false
+        isValidationBannerVisible = false
+        validationBannerText = nil
+    }
+
+    private func enterHibernationMode() {
+        onboardingGlowTask?.cancel()
+        onboardingGlowTask = nil
+        focusComposerWorkItem?.cancel()
+        focusComposerWorkItem = nil
+        keyboardHeight = 0
+        isQuickInputFocused = false
+        isComposerPresented = false
+        usesSelectionMode = false
+        isValidationBannerVisible = false
+        validationBannerText = nil
+        viewModel.dismissComposer()
+    }
+
+    private func showValidationFeedback() {
+        composerShakeTrigger += 1
+        isQuickInputFocused = true
+        showComposerBanner(text: environment.copy.incompleteEntryWarning, style: .warning)
+    }
+
+    private func showComposerBanner(text: String, style: ComposerBannerStyle) {
+        validationBannerText = text
+        validationBannerStyle = style
+
+        withAnimation(.spring(response: 0.28, dampingFraction: 0.82)) {
+            isValidationBannerVisible = true
+        }
+
+        DispatchQueue.main.asyncAfter(deadline: .now() + 5.0) {
+            guard validationBannerText == text else { return }
+            withAnimation(.spring(response: 0.28, dampingFraction: 0.9)) {
+                isValidationBannerVisible = false
+            }
+        }
+    }
+
+    private func validationBanner(text: String) -> some View {
+        HStack(spacing: 10) {
+            Image(systemName: validationBannerStyle.icon)
+                .font(.system(size: 16, weight: .black))
+                .foregroundStyle(Color.white)
+
+            Text(text)
+                .font(.system(size: 14, weight: .bold, design: .rounded))
+                .foregroundStyle(Color.white)
+                .multilineTextAlignment(.leading)
+
+            Spacer(minLength: 0)
+        }
+        .padding(.horizontal, 16)
+        .padding(.vertical, 14)
+        .background(
+            RoundedRectangle(cornerRadius: 22, style: .continuous)
+                .fill(
+                    LinearGradient(
+                        colors: validationBannerStyle.gradientColors,
+                        startPoint: .leading,
+                        endPoint: .trailing
+                    )
+                )
+        )
+        .overlay(
+            RoundedRectangle(cornerRadius: 22, style: .continuous)
+                .stroke(Color.white.opacity(0.24), lineWidth: 1)
+        )
+        .shadow(color: validationBannerStyle.shadowColor.opacity(0.18), radius: 18, y: 8)
+    }
+
+    private func refreshQuickAddCTAIfNeeded() {
+        guard quickAddCTA.isEmpty else { return }
+        refreshQuickAddCTA()
+    }
+
+    private func refreshQuickAddCTA() {
+        quickAddCTA = environment.copy.randomQuickAddCTA(
+            totalEntries: viewModel.transactions.count,
+            hasTodayEntry: viewModel.hasTransactionsToday
+        )
+    }
+
+    private var onboardingCTAActive: Bool {
+        environment.initialOnboardingStep == .homeCTA
+    }
+
+    private var isInitialOnboardingActive: Bool {
+        environment.initialOnboardingStep != nil
+    }
+
+    private var isHomeScreenActive: Bool {
+        environment.scenePhase == .active && environment.router.selectedScreen == .home
+    }
+
+    private var shouldRunInputWarmup: Bool {
+        isHomeScreenActive && hasScheduledInputWarmup
+    }
+
+    private var composerPrimaryTextColor: Color {
+        colorScheme == .dark ? Color.black.opacity(0.84) : Color.primary.opacity(0.88)
+    }
+
+    private var homeLauncherTextColor: Color {
+        colorScheme == .dark ? Color.black.opacity(0.84) : Color.primary.opacity(0.82)
+    }
+
+    private var homeLauncherPlaceholderColor: Color {
+        colorScheme == .dark ? Color.black.opacity(0.24) : Color.primary.opacity(0.22)
+    }
+
+    private var composerSecondaryTextColor: Color {
+        colorScheme == .dark ? Color.black.opacity(0.56) : Color.primary.opacity(0.58)
+    }
+
+    private var composerDividerColor: Color {
+        colorScheme == .dark ? Color.black.opacity(0.18) : Color.white.opacity(0.68)
+    }
+
+    private var composerSelectedForegroundColor: Color {
+        colorScheme == .dark ? Color.black.opacity(0.84) : .white
+    }
+
+    private func startOnboardingCTAGlowIfNeeded() {
+        onboardingGlowTask?.cancel()
+        onboardingGlowTask = nil
+
+        guard onboardingCTAActive else {
+            onboardingCTAAccentOpacity = 0.2
+            onboardingCTAUnderlineScale = 0.88
+            return
+        }
+
+        onboardingCTAAccentOpacity = 0.28
+        onboardingCTAUnderlineScale = 0.84
+        guard isHomeScreenActive else { return }
+
+        onboardingGlowTask = Task {
+            while !Task.isCancelled {
+                await MainActor.run {
+                    onboardingCTAAccentOpacity = 0.28
+                    onboardingCTAUnderlineScale = 0.84
+                    withAnimation(.easeInOut(duration: 1.05)) {
+                        onboardingCTAAccentOpacity = 1
+                        onboardingCTAUnderlineScale = 1.02
+                    }
+                }
+
+                try? await Task.sleep(for: .milliseconds(1_050))
+
+                guard Task.isCancelled == false else { return }
+
+                await MainActor.run {
+                    withAnimation(.easeInOut(duration: 1.15)) {
+                        onboardingCTAAccentOpacity = 0.36
+                        onboardingCTAUnderlineScale = 0.9
+                    }
+                }
+
+                try? await Task.sleep(for: .milliseconds(1_150))
+            }
+        }
+    }
+
+    private func refreshStreakCardMessageIfNeeded() {
+        guard streakCardMessage.isEmpty else { return }
+        refreshStreakCardMessage()
+    }
+
+    private func refreshStreakCardMessage() {
+        streakCardMessage = environment.copy.randomStreakCardMessage(
+            streakCount: viewModel.streakCount,
+            hasTodayEntry: viewModel.hasTransactionsToday
+        )
+    }
+
+    private func triggerIgguMessageAnimation() {
+        igguMessageAnimationTrigger += 1
+    }
+
+    private func scheduleInputWarmupIfNeeded() {
+        guard hasScheduledInputWarmup == false else { return }
+        guard isHomeScreenActive else { return }
+
+        hasScheduledInputWarmup = true
+
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) {
+            guard hasScheduledInputWarmup, isHomeScreenActive else { return }
+            inputWarmupTrigger += 1
+        }
+    }
+
+    private func igguMessageFontSize(screenHeight: CGFloat, text: String) -> CGFloat {
+        let baseSize = min(max(screenHeight * 0.024, 14), 19)
+
+        switch text.count {
+        case 0...90:
+            return baseSize
+        case 91...140:
+            return max(baseSize - 2, 13)
+        case 141...190:
+            return max(baseSize - 4, 12)
+        default:
+            return max(baseSize - 5, 11)
+        }
+    }
+}
+
+private struct HiddenKeyboardWarmupView: UIViewRepresentable {
+    let trigger: Int
+    let isEnabled: Bool
+
+    func makeCoordinator() -> Coordinator {
+        Coordinator()
+    }
+
+    func makeUIView(context: Context) -> UIView {
+        let view = UIView(frame: .zero)
+        view.isUserInteractionEnabled = false
+
+        let textField = context.coordinator.textField
+        textField.alpha = 0.001
+        textField.tintColor = .clear
+        textField.textColor = .clear
+        textField.backgroundColor = .clear
+        textField.autocorrectionType = .no
+        textField.spellCheckingType = .no
+        textField.autocapitalizationType = .none
+        textField.keyboardType = .default
+        textField.returnKeyType = .done
+        textField.isAccessibilityElement = false
+        view.addSubview(textField)
+
+        return view
+    }
+
+    func updateUIView(_ uiView: UIView, context: Context) {
+        guard isEnabled else { return }
+        guard context.coordinator.lastTrigger != trigger else { return }
+
+        context.coordinator.lastTrigger = trigger
+        context.coordinator.runWarmup()
+    }
+
+    final class Coordinator {
+        let textField = UITextField(frame: .zero)
+        let dummyInputView = UIView(frame: CGRect(x: 0, y: 0, width: 1, height: 1))
+        var lastTrigger = 0
+        private var isRunning = false
+
+        init() {
+            dummyInputView.backgroundColor = .clear
+            textField.inputView = dummyInputView
+        }
+
+        func runWarmup() {
+            guard isRunning == false else { return }
+            isRunning = true
+
+            DispatchQueue.main.async { [weak self] in
+                guard let self else { return }
+                self.textField.becomeFirstResponder()
+
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.08) { [weak self] in
+                    guard let self else { return }
+                    self.textField.resignFirstResponder()
+                    self.isRunning = false
+                }
+            }
+        }
+    }
+}
+
+private enum ComposerBannerStyle {
+    case warning
+    case tutorial
+
+    var icon: String {
+        switch self {
+        case .warning:
+            return "exclamationmark.triangle.fill"
+        case .tutorial:
+            return "sparkles"
+        }
+    }
+
+    var gradientColors: [Color] {
+        switch self {
+        case .warning:
+            return [AppPalette.redStart.opacity(0.96), AppPalette.orangeEnd.opacity(0.92)]
+        case .tutorial:
+            return [AppPalette.greenStart.opacity(0.96), AppPalette.tealEnd.opacity(0.92)]
+        }
+    }
+
+    var shadowColor: Color {
+        switch self {
+        case .warning:
+            return AppPalette.red
+        case .tutorial:
+            return AppPalette.green
+        }
+    }
+}
+
+private struct EqualHeightHStackLayout: Layout {
+    let spacing: CGFloat
+
+    init(spacing: CGFloat = 0) {
+        self.spacing = spacing
+    }
+
+    func sizeThatFits(
+        proposal: ProposedViewSize,
+        subviews: Subviews,
+        cache: inout Void
+    ) -> CGSize {
+        guard subviews.isEmpty == false else { return .zero }
+
+        let availableWidth = proposal.width ?? 0
+        let totalSpacing = spacing * CGFloat(max(subviews.count - 1, 0))
+        let itemWidth = availableWidth > 0
+            ? max((availableWidth - totalSpacing) / CGFloat(subviews.count), 0)
+            : nil
+
+        let sizes = subviews.map { subview in
+            subview.sizeThatFits(
+                ProposedViewSize(
+                    width: itemWidth,
+                    height: proposal.height
+                )
+            )
+        }
+
+        let maxHeight = sizes.map(\.height).max() ?? 0
+        let measuredWidth = sizes.map(\.width).reduce(0, +) + totalSpacing
+        let finalWidth = proposal.width ?? measuredWidth
+
+        return CGSize(width: finalWidth, height: maxHeight)
+    }
+
+    func placeSubviews(
+        in bounds: CGRect,
+        proposal: ProposedViewSize,
+        subviews: Subviews,
+        cache: inout Void
+    ) {
+        guard subviews.isEmpty == false else { return }
+
+        let totalSpacing = spacing * CGFloat(max(subviews.count - 1, 0))
+        let itemWidth = max((bounds.width - totalSpacing) / CGFloat(subviews.count), 0)
+        var currentX = bounds.minX
+
+        for subview in subviews {
+            subview.place(
+                at: CGPoint(x: currentX, y: bounds.minY),
+                proposal: ProposedViewSize(width: itemWidth, height: bounds.height)
+            )
+            currentX += itemWidth + spacing
+        }
+    }
+}
+
+private struct HomeShakeEffect: GeometryEffect {
+    var trigger: CGFloat
+
+    var animatableData: CGFloat {
+        get { trigger }
+        set { trigger = newValue }
+    }
+
+    func effectValue(size: CGSize) -> ProjectionTransform {
+        let translation = sin(trigger * .pi * 4) * 10
+        return ProjectionTransform(CGAffineTransform(translationX: translation, y: 0))
+    }
+}
+
+private enum HomeStatTileStyle {
+    case `default`
+    case streak
+
+    var valueFontSize: CGFloat {
+        switch self {
+        case .default:
+            return 28
+        case .streak:
+            return 36
+        }
+    }
+
+    var valueColor: Color {
+        switch self {
+        case .default:
+            return Color(red: 0.12, green: 0.20, blue: 0.17)
+        case .streak:
+            return .white
+        }
+    }
+
+    func subtitleColor(colorScheme: ColorScheme) -> Color {
+        switch self {
+        case .default:
+            return colorScheme == .dark ? Color.black.opacity(0.56) : Color.primary.opacity(0.46)
+        case .streak:
+            return Color.white.opacity(0.92)
+        }
+    }
+
+    var borderColor: Color {
+        switch self {
+        case .default:
+            return Color.white.opacity(0.72)
+        case .streak:
+            return Color.white.opacity(0.24)
+        }
+    }
+
+    var valueGlowColor: Color {
+        switch self {
+        case .default:
+            return .clear
+        case .streak:
+            return Color.white
+        }
+    }
+
+    func captionColor(tint: Color) -> Color {
+        switch self {
+        case .default:
+            return tint.opacity(0.80)
+        case .streak:
+            return Color.white.opacity(0.80)
+        }
+    }
+
+    func backgroundFill(tint: Color) -> Color {
+        switch self {
+        case .default:
+            return Color.white.opacity(0.62)
+        case .streak:
+            return tint
+        }
+    }
+
+    func shadowColor(tint: Color) -> Color {
+        switch self {
+        case .default:
+            return tint.opacity(0.08)
+        case .streak:
+            return tint.opacity(0.22)
+        }
+    }
+}
+
+struct HomeView_Previews: PreviewProvider {
+    static var previews: some View {
+        HomeView(viewModel: HomeViewModel(container: .makePreview()))
+            .environmentObject(AppEnvironment.bootstrap())
+    }
+}

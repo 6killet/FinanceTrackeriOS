@@ -1,0 +1,677 @@
+import Combine
+import Foundation
+import SwiftUI
+
+enum AppPalette {
+    static let backgroundBase = adaptiveColor(
+        light: UIColor(red: 0.945, green: 0.961, blue: 0.976, alpha: 1),
+        dark: UIColor(red: 0.058, green: 0.074, blue: 0.102, alpha: 1)
+    )
+    static let backgroundOverlay = adaptiveColor(
+        light: UIColor(red: 0.796, green: 0.835, blue: 0.961, alpha: 1),
+        dark: UIColor(red: 0.090, green: 0.121, blue: 0.168, alpha: 1)
+    )
+    static let backgroundBlueSpot = adaptiveColor(
+        light: UIColor(red: 0.227, green: 0.525, blue: 1.0, alpha: 1),
+        dark: UIColor(red: 0.176, green: 0.384, blue: 0.780, alpha: 1)
+    )
+    static let backgroundPurpleSpot = adaptiveColor(
+        light: UIColor(red: 0.482, green: 0.380, blue: 1.0, alpha: 1),
+        dark: UIColor(red: 0.302, green: 0.220, blue: 0.620, alpha: 1)
+    )
+
+    static let greenStart = Color(red: 0.086, green: 0.639, blue: 0.290)
+    static let greenEnd = Color(red: 0.133, green: 0.773, blue: 0.369)
+    static let redStart = Color(red: 0.863, green: 0.149, blue: 0.149)
+    static let redEnd = Color(red: 0.937, green: 0.267, blue: 0.267)
+    static let orangeStart = Color(red: 0.949, green: 0.529, blue: 0.184)
+    static let orangeEnd = Color(red: 0.980, green: 0.651, blue: 0.267)
+    static let tealStart = Color(red: 0.024, green: 0.714, blue: 0.831)
+    static let tealEnd = Color(red: 0.404, green: 0.910, blue: 0.976)
+    static let purpleStart = Color(red: 0.545, green: 0.361, blue: 0.965)
+    static let purpleEnd = Color(red: 0.655, green: 0.545, blue: 0.980)
+
+    static let softBackgroundTop = backgroundBase
+    static let softBackgroundMid = Color(
+        red: (0.945 + 0.796) / 2,
+        green: (0.961 + 0.835) / 2,
+        blue: (0.976 + 0.961) / 2
+    )
+    static let softBackgroundBottom = backgroundOverlay
+
+    static let green = greenStart
+    static let red = redStart
+    static let orange = orangeStart
+    static let teal = tealStart
+    static let purple = purpleStart
+
+    static var orangeGradient: LinearGradient {
+        LinearGradient(colors: [orangeStart, orangeEnd], startPoint: .topLeading, endPoint: .bottomTrailing)
+    }
+
+    static var greenGradient: LinearGradient {
+        LinearGradient(colors: [greenStart, greenEnd], startPoint: .topLeading, endPoint: .bottomTrailing)
+    }
+
+    static var redGradient: LinearGradient {
+        LinearGradient(colors: [redStart, redEnd], startPoint: .topLeading, endPoint: .bottomTrailing)
+    }
+
+    static var tealGradient: LinearGradient {
+        LinearGradient(colors: [tealStart, tealEnd], startPoint: .topLeading, endPoint: .bottomTrailing)
+    }
+
+    static var purpleGradient: LinearGradient {
+        LinearGradient(colors: [purpleStart, purpleEnd], startPoint: .topLeading, endPoint: .bottomTrailing)
+    }
+
+    private static func adaptiveColor(light: UIColor, dark: UIColor) -> Color {
+        Color(
+            UIColor { traits in
+                traits.userInterfaceStyle == .dark ? dark : light
+            }
+        )
+    }
+}
+
+final class AppEnvironment: ObservableObject {
+    struct LaunchFailure: Equatable {
+        let title: String
+        let message: String
+    }
+
+    struct NotificationPermissionPrompt: Identifiable, Equatable {
+        let id = UUID()
+        let title: String
+        let message: String
+        let actionTitle: String
+    }
+
+    enum HistoryCoachPhase: Equatable {
+        case historyIntro
+        case historyPicturePrompt
+        case pictureIntro
+    }
+
+    enum InitialOnboardingStep: Equatable {
+        case intro
+        case homeCTA
+    }
+
+    @Published private(set) var appLanguage: AppLanguage
+    @Published private(set) var homeStreakStyle: HomeStreakStyle
+    @Published private(set) var adminModeEnabled: Bool
+    @Published private(set) var mockDataEnabled: Bool
+    @Published private(set) var activeCurrencies: [String]
+    @Published private(set) var exchangeRateSnapshot: ExchangeRateSnapshot?
+    @Published private(set) var scenePhase: ScenePhase = .active
+    @Published private(set) var userProfile: UserProfile
+    @Published var historyCoachPhase: HistoryCoachPhase?
+    @Published private(set) var initialOnboardingStep: InitialOnboardingStep?
+    @Published private(set) var launchFailure: LaunchFailure?
+    @Published var notificationPermissionPrompt: NotificationPermissionPrompt?
+
+    let container: DependencyContainer
+    let router: AppRouter
+    let analyticsStore: LocalAnalyticsStore
+    private let notificationService: NotificationService
+    private var cancellables: Set<AnyCancellable> = []
+    private var exchangeRateRefreshTask: Task<Void, Never>?
+    private var hasTrackedInitialAppearance = false
+    private var lastAppOpenTrackedAt: Date?
+
+    var copy: AppCopy {
+        appLanguage.copy
+    }
+
+    init(
+        container: DependencyContainer,
+        router: AppRouter,
+        launchFailure: LaunchFailure? = nil
+    ) {
+        self.container = container
+        self.router = router
+        self.analyticsStore = container.analyticsStore
+        self.launchFailure = launchFailure
+        self.notificationService = NotificationService(
+            transactionStore: container.transactionStore,
+            userProfileRepository: container.userProfileRepository,
+            appSettingsRepository: container.appSettingsRepository
+        )
+        self.userProfile = container.userProfileRepository.get()
+        let persistedSettings = container.appSettingsRepository.get()
+        self.appLanguage = AppLanguage.make(rawValue: persistedSettings.appLanguageRawValue)
+        self.homeStreakStyle = HomeStreakStyle.make(rawValue: persistedSettings.homeStreakStyleRawValue)
+        self.adminModeEnabled = persistedSettings.adminModeEnabled
+        self.mockDataEnabled = persistedSettings.mockDataEnabled
+        self.activeCurrencies = persistedSettings.activeCurrencies
+        self.exchangeRateSnapshot = ExchangeRateSnapshotStorage(repository: container.appSettingsRepository).load()
+        let legacyOnboardingCompleted = self.userProfile.onboardingCompleted
+        let initialHomeOnboardingCompleted = container.appSettingsRepository.getValue(for: CoachStorageKeys.initialHomeOnboardingCompleted) == "1"
+
+        if initialHomeOnboardingCompleted == false, legacyOnboardingCompleted {
+            container.appSettingsRepository.saveValue("1", for: CoachStorageKeys.initialHomeOnboardingCompleted)
+        }
+
+        self.initialOnboardingStep = (initialHomeOnboardingCompleted || legacyOnboardingCompleted) ? nil : .intro
+
+        router.objectWillChange
+            .sink { [weak self] _ in
+                self?.objectWillChange.send()
+            }
+            .store(in: &cancellables)
+
+        router.$selectedScreen
+            .dropFirst()
+            .sink { [weak self] screen in
+                self?.trackScreenOpen(screen)
+            }
+            .store(in: &cancellables)
+
+        container.transactionStore.objectWillChange
+            .sink { [weak self] _ in
+                self?.objectWillChange.send()
+            }
+            .store(in: &cancellables)
+
+        container.transactionStore.$transactions
+            .dropFirst()
+            .sink { [weak self] _ in
+                self?.refreshNotificationsAfterTransactionChange()
+            }
+            .store(in: &cancellables)
+
+        guard launchFailure == nil else { return }
+
+        if initialOnboardingStep == .intro {
+            analyticsStore.track("onboarding_started")
+        }
+
+        refreshExchangeRatesIfNeeded()
+        scheduleNotificationRefresh()
+    }
+
+    static func bootstrap() -> AppEnvironment {
+        let router = AppRouter()
+
+        do {
+            let container = try DependencyContainer.makeLiveOrThrow()
+            return AppEnvironment(container: container, router: router)
+        } catch {
+            assertionFailure("Failed to create live container: \(error)")
+            return AppEnvironment(
+                container: DependencyContainer.makePreview(),
+                router: router,
+                launchFailure: LaunchFailure(
+                    title: AppLanguage.english.copy.persistenceFailureTitle,
+                    message: AppLanguage.english.copy.persistenceFailureMessage
+                )
+            )
+        }
+    }
+
+    func applyLanguage(_ language: AppLanguage) {
+        appLanguage = language
+        let userProfile = container.userProfileRepository.get()
+        saveUserProfile(
+            UserProfile(
+                id: userProfile.id,
+                createdAt: userProfile.createdAt,
+                updatedAt: Date(),
+                language: language.rawValue,
+                timezoneIdentifier: userProfile.timezoneIdentifier,
+                baseCurrency: userProfile.baseCurrency,
+                onboardingCompleted: userProfile.onboardingCompleted,
+                remindersEnabled: userProfile.remindersEnabled
+            )
+        )
+        persistSettings()
+        scheduleNotificationRefresh()
+    }
+
+    func applyHomeStreakStyle(_ style: HomeStreakStyle) {
+        homeStreakStyle = style
+        persistSettings()
+    }
+
+    func applyAdminMode(_ isEnabled: Bool) {
+        adminModeEnabled = isEnabled
+        persistSettings()
+    }
+
+    func applyMockDataEnabled(_ isEnabled: Bool) {
+        mockDataEnabled = isEnabled
+        persistSettings()
+        container.transactionStore.setMockDataEnabled(isEnabled)
+    }
+
+    func applyBaseCurrency(_ currencyCode: String) {
+        if activeCurrencies.contains(currencyCode) == false {
+            activeCurrencies.append(currencyCode)
+            persistSettings()
+        }
+
+        let userProfile = userProfile
+        saveUserProfile(
+            UserProfile(
+                id: userProfile.id,
+                createdAt: userProfile.createdAt,
+                updatedAt: Date(),
+                language: userProfile.language,
+                timezoneIdentifier: userProfile.timezoneIdentifier,
+                baseCurrency: currencyCode,
+                onboardingCompleted: userProfile.onboardingCompleted,
+                remindersEnabled: userProfile.remindersEnabled
+            )
+        )
+    }
+
+    func setCurrencyEnabled(_ currencyCode: String, isEnabled: Bool) {
+        let supportedCurrencies = SettingsViewModel.supportedCurrencies
+        guard supportedCurrencies.contains(currencyCode) else { return }
+
+        var updatedCurrencies = activeCurrencies
+
+        if isEnabled {
+            guard updatedCurrencies.contains(currencyCode) == false else { return }
+            updatedCurrencies.append(currencyCode)
+        } else {
+            guard updatedCurrencies.count > 1 else { return }
+            updatedCurrencies.removeAll { $0 == currencyCode }
+        }
+
+        activeCurrencies = supportedCurrencies.filter { updatedCurrencies.contains($0) }
+        persistSettings()
+
+        if activeCurrencies.contains(userProfile.baseCurrency) == false, let fallbackCurrency = activeCurrencies.first {
+            applyBaseCurrency(fallbackCurrency)
+        }
+    }
+
+    func applyRemindersEnabled(_ isEnabled: Bool) {
+        if isEnabled {
+            Task { [weak self] in
+                guard let self else { return }
+                let status = await notificationService.notificationAuthorizationStatus()
+                let granted = await notificationService.requestAuthorizationIfNeeded()
+                await MainActor.run {
+                    self.analyticsStore.track(granted ? "notification_permission_allowed" : "notification_permission_denied")
+                    self.updateRemindersEnabled(granted)
+                    if granted == false, status == .denied || status == .notDetermined {
+                        self.notificationPermissionPrompt = NotificationPermissionPrompt(
+                            title: self.copy.notificationsDisabledTitle,
+                            message: self.copy.notificationsDisabledMessage,
+                            actionTitle: self.copy.openSystemSettings
+                        )
+                    }
+                }
+                await notificationService.refreshScheduledNotifications()
+            }
+            return
+        }
+
+        updateRemindersEnabled(false)
+        scheduleNotificationRefresh()
+    }
+
+    func applyTimezoneIdentifier(_ timezoneIdentifier: String) {
+        let userProfile = userProfile
+        saveUserProfile(
+            UserProfile(
+                id: userProfile.id,
+                createdAt: userProfile.createdAt,
+                updatedAt: Date(),
+                language: userProfile.language,
+                timezoneIdentifier: timezoneIdentifier,
+                baseCurrency: userProfile.baseCurrency,
+                onboardingCompleted: userProfile.onboardingCompleted,
+                remindersEnabled: userProfile.remindersEnabled
+            )
+        )
+        scheduleNotificationRefresh()
+    }
+
+    func addCategory(name: String, icon: String, colorHex: String) {
+        let category = Category(name: name, icon: icon, colorHex: colorHex)
+        container.transactionStore.addCategory(category)
+        saveCategoryAliasIfNeeded(phrase: name, categoryID: category.id)
+    }
+
+    func updateCategory(id: UUID, name: String, icon: String, colorHex: String) {
+        let category = Category(id: id, name: name, icon: icon, colorHex: colorHex)
+        container.transactionStore.updateCategory(category)
+        saveCategoryAliasIfNeeded(phrase: name, categoryID: category.id)
+    }
+
+    func deleteCategory(id: UUID) {
+        container.transactionStore.deleteCategory(id: id)
+    }
+
+    func updateScenePhase(_ phase: ScenePhase) {
+        scenePhase = phase
+
+        guard phase == .active else { return }
+        trackAppOpenIfNeeded()
+        refreshExchangeRatesIfNeeded()
+        scheduleNotificationRefresh()
+    }
+
+    func handleRootViewAppeared() {
+        guard hasTrackedInitialAppearance == false else { return }
+        hasTrackedInitialAppearance = true
+        trackAppOpenIfNeeded()
+    }
+
+    func convertedMinorUnits(_ amountMinorUnits: Int, from sourceCurrencyCode: String, to targetCurrencyCode: String) -> Int {
+        guard sourceCurrencyCode != targetCurrencyCode else { return amountMinorUnits }
+        guard let exchangeRateSnapshot else { return amountMinorUnits }
+
+        let baseCode = exchangeRateSnapshot.baseCurrencyCode
+        guard
+            let sourceToBase = usdRelativeRate(for: sourceCurrencyCode, baseCode: baseCode, rates: exchangeRateSnapshot.rates),
+            let targetToBase = usdRelativeRate(for: targetCurrencyCode, baseCode: baseCode, rates: exchangeRateSnapshot.rates),
+            sourceToBase > 0,
+            targetToBase > 0
+        else {
+            return amountMinorUnits
+        }
+
+        let sourceAmount = Decimal(amountMinorUnits) / 100
+        let baseAmount = sourceAmount / Decimal(sourceToBase)
+        let targetAmount = baseAmount * Decimal(targetToBase)
+        let roundedMinorUnits = (targetAmount * 100).roundedDecimal()
+        return NSDecimalNumber(decimal: roundedMinorUnits).intValue
+    }
+
+    private func saveCategoryAliasIfNeeded(phrase: String, categoryID: UUID) {
+        let normalizedPhrase = phrase.normalizedAliasPhrase()
+        guard normalizedPhrase.isEmpty == false else { return }
+
+        let existingAliases = container.categoryAliasRepository.getAll()
+        guard existingAliases.contains(where: {
+            $0.phrase.normalizedAliasPhrase() == normalizedPhrase && $0.categoryID == categoryID
+        }) == false else {
+            return
+        }
+
+        container.categoryAliasRepository.save(
+            CategoryAlias(phrase: phrase, categoryID: categoryID)
+        )
+    }
+
+    func refreshExchangeRatesIfNeeded(force: Bool = false) {
+        if force == false, let exchangeRateSnapshot, exchangeRateSnapshot.shouldRefresh == false {
+            return
+        }
+
+        exchangeRateRefreshTask?.cancel()
+        exchangeRateRefreshTask = Task { [weak self] in
+            await self?.refreshExchangeRates(force: force)
+        }
+    }
+
+    var shouldHighlightOverviewInAnalyzeHeader: Bool {
+        historyCoachPhase == .historyPicturePrompt
+    }
+
+    func startHistoryCoachIfNeeded() {
+        guard historyCoachPhase == nil else { return }
+        guard container.appSettingsRepository.getValue(for: CoachStorageKeys.historyFirstVisitCompleted) != "1" else { return }
+        historyCoachPhase = .historyIntro
+    }
+
+    func completeInitialOnboardingIntro() {
+        guard initialOnboardingStep == .intro else { return }
+
+        container.appSettingsRepository.saveValue("1", for: CoachStorageKeys.initialHomeOnboardingCompleted)
+
+        let profile = userProfile
+        saveUserProfile(
+            UserProfile(
+                id: profile.id,
+                createdAt: profile.createdAt,
+                updatedAt: Date(),
+                language: profile.language,
+                timezoneIdentifier: profile.timezoneIdentifier,
+                baseCurrency: profile.baseCurrency,
+                onboardingCompleted: true,
+                remindersEnabled: profile.remindersEnabled
+            )
+        )
+
+        router.open(.home)
+        initialOnboardingStep = .homeCTA
+        analyticsStore.track("onboarding_completed")
+    }
+
+    func consumeInitialHomeCTA() {
+        guard initialOnboardingStep == .homeCTA else { return }
+        initialOnboardingStep = nil
+    }
+
+    func advanceHistoryCoachToPicturePrompt() {
+        guard historyCoachPhase == .historyIntro else { return }
+        historyCoachPhase = .historyPicturePrompt
+    }
+
+    func advanceHistoryCoachToPicture() {
+        guard historyCoachPhase == .historyPicturePrompt else { return }
+        router.open(.overview)
+        historyCoachPhase = .pictureIntro
+    }
+
+    func finishHistoryCoach() {
+        historyCoachPhase = nil
+        container.appSettingsRepository.saveValue("1", for: CoachStorageKeys.historyFirstVisitCompleted)
+    }
+
+    func resetOnboardingProgress() {
+        historyCoachPhase = nil
+        initialOnboardingStep = .intro
+        analyticsStore.track("onboarding_started", metadata: ["source": "settings_reset"])
+        container.appSettingsRepository.saveValue(nil, for: CoachStorageKeys.initialHomeOnboardingCompleted)
+        container.appSettingsRepository.saveValue(nil, for: CoachStorageKeys.historyFirstVisitCompleted)
+
+        let profile = userProfile
+        saveUserProfile(
+            UserProfile(
+                id: profile.id,
+                createdAt: profile.createdAt,
+                updatedAt: Date(),
+                language: profile.language,
+                timezoneIdentifier: profile.timezoneIdentifier,
+                baseCurrency: profile.baseCurrency,
+                onboardingCompleted: false,
+                remindersEnabled: profile.remindersEnabled
+            )
+        )
+    }
+
+    func dismissNotificationPermissionPrompt() {
+        notificationPermissionPrompt = nil
+    }
+
+    @MainActor
+    private func refreshExchangeRates(force: Bool) async {
+        if force == false, let exchangeRateSnapshot, exchangeRateSnapshot.shouldRefresh == false {
+            return
+        }
+
+        do {
+            let snapshot = try await OpenExchangeRateClient().fetchLatest(baseCurrencyCode: "USD")
+            exchangeRateSnapshot = snapshot
+            ExchangeRateSnapshotStorage(repository: container.appSettingsRepository).save(snapshot)
+        } catch {
+            if exchangeRateSnapshot == nil {
+                exchangeRateSnapshot = ExchangeRateSnapshotStorage(repository: container.appSettingsRepository).load()
+            }
+        }
+    }
+
+    private func persistSettings() {
+        container.appSettingsRepository.save(
+            PersistedAppSettings(
+                appLanguageRawValue: appLanguage.rawValue,
+                homeStreakStyleRawValue: homeStreakStyle.rawValue,
+                adminModeEnabled: adminModeEnabled,
+                mockDataEnabled: mockDataEnabled,
+                activeCurrencies: activeCurrencies
+            )
+        )
+    }
+
+    private func saveUserProfile(_ userProfile: UserProfile) {
+        container.userProfileRepository.save(userProfile)
+        self.userProfile = userProfile
+    }
+
+    private func updateRemindersEnabled(_ isEnabled: Bool) {
+        let userProfile = userProfile
+        saveUserProfile(
+            UserProfile(
+                id: userProfile.id,
+                createdAt: userProfile.createdAt,
+                updatedAt: Date(),
+                language: userProfile.language,
+                timezoneIdentifier: userProfile.timezoneIdentifier,
+                baseCurrency: userProfile.baseCurrency,
+                onboardingCompleted: userProfile.onboardingCompleted,
+                remindersEnabled: isEnabled
+            )
+        )
+    }
+
+    private func scheduleNotificationRefresh() {
+        Task { [notificationService] in
+            await notificationService.refreshScheduledNotifications()
+        }
+    }
+
+    private func refreshNotificationsAfterTransactionChange() {
+        Task { [notificationService] in
+            await notificationService.syncAfterTransactionsChanged()
+        }
+    }
+
+    private func usdRelativeRate(for currencyCode: String, baseCode: String, rates: [String: Double]) -> Double? {
+        if currencyCode == baseCode {
+            return 1
+        }
+
+        return rates[currencyCode]
+    }
+
+    private func trackScreenOpen(_ screen: AppScreen) {
+        switch screen {
+        case .settings:
+            analyticsStore.track("settings_opened")
+        case .history:
+            analyticsStore.track("history_opened")
+        case .overview:
+            analyticsStore.track("picture_opened")
+        default:
+            break
+        }
+    }
+
+    private func trackAppOpenIfNeeded(now: Date = Date()) {
+        if let lastAppOpenTrackedAt, now.timeIntervalSince(lastAppOpenTrackedAt) < 5 {
+            return
+        }
+
+        lastAppOpenTrackedAt = now
+        analyticsStore.track("app_open")
+    }
+}
+
+struct ExchangeRateSnapshot: Codable, Equatable {
+    let baseCurrencyCode: String
+    let rates: [String: Double]
+    let fetchedAt: Date
+    let nextRefreshAt: Date
+
+    var shouldRefresh: Bool {
+        Date() >= nextRefreshAt
+    }
+}
+
+struct ExchangeRateSnapshotStorage {
+    private let repository: AppSettingsRepository
+
+    init(repository: AppSettingsRepository) {
+        self.repository = repository
+    }
+
+    func load() -> ExchangeRateSnapshot? {
+        guard let rawValue = repository.getValue(for: ExchangeRateStorageKeys.snapshot) else {
+            return nil
+        }
+
+        guard let data = rawValue.data(using: .utf8) else { return nil }
+        return try? JSONDecoder().decode(ExchangeRateSnapshot.self, from: data)
+    }
+
+    func save(_ snapshot: ExchangeRateSnapshot) {
+        guard let data = try? JSONEncoder().encode(snapshot),
+              let rawValue = String(data: data, encoding: .utf8) else {
+            return
+        }
+
+        repository.saveValue(rawValue, for: ExchangeRateStorageKeys.snapshot)
+    }
+}
+
+enum ExchangeRateStorageKeys {
+    static let snapshot = "exchange.snapshot"
+}
+
+enum CoachStorageKeys {
+    static let initialHomeOnboardingCompleted = "coach.initialHomeOnboardingCompleted"
+    static let historyFirstVisitCompleted = "coach.historyFirstVisitCompleted"
+}
+
+struct OpenExchangeRateResponse: Decodable {
+    let result: String
+    let time_last_update_unix: TimeInterval
+    let time_next_update_unix: TimeInterval
+    let base_code: String
+    let rates: [String: Double]
+}
+
+struct OpenExchangeRateClient {
+    func fetchLatest(baseCurrencyCode: String) async throws -> ExchangeRateSnapshot {
+        guard let url = URL(string: "https://open.er-api.com/v6/latest/\(baseCurrencyCode)") else {
+            throw URLError(.badURL)
+        }
+
+        let (data, response) = try await URLSession.shared.data(from: url)
+        guard let httpResponse = response as? HTTPURLResponse, (200..<300).contains(httpResponse.statusCode) else {
+            throw URLError(.badServerResponse)
+        }
+
+        let payload = try JSONDecoder().decode(OpenExchangeRateResponse.self, from: data)
+        guard payload.result == "success" else {
+            throw URLError(.cannotParseResponse)
+        }
+
+        let fetchedAt = Date(timeIntervalSince1970: payload.time_last_update_unix)
+        let sourceNextRefreshAt = Date(timeIntervalSince1970: payload.time_next_update_unix)
+        let localNextRefreshAt = Date().addingTimeInterval(60 * 60)
+
+        return ExchangeRateSnapshot(
+            baseCurrencyCode: payload.base_code,
+            rates: payload.rates,
+            fetchedAt: fetchedAt,
+            nextRefreshAt: min(sourceNextRefreshAt, localNextRefreshAt)
+        )
+    }
+}
+
+private extension Decimal {
+    func roundedDecimal() -> Decimal {
+        var value = self
+        var result = Decimal()
+        NSDecimalRound(&result, &value, 0, .plain)
+        return result
+    }
+}

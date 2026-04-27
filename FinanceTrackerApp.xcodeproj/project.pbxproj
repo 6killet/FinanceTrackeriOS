@@ -1,0 +1,701 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 56;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		001 /* FinanceTrackerApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 101 /* FinanceTrackerApp.swift */; };
+		002 /* AppEnvironment.swift in Sources */ = {isa = PBXBuildFile; fileRef = 102 /* AppEnvironment.swift */; };
+		003 /* AppRouter.swift in Sources */ = {isa = PBXBuildFile; fileRef = 103 /* AppRouter.swift */; };
+		004 /* DependencyContainer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 104 /* DependencyContainer.swift */; };
+		005 /* AppTab.swift in Sources */ = {isa = PBXBuildFile; fileRef = 105 /* AppTab.swift */; };
+		006 /* RootTabView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 106 /* RootTabView.swift */; };
+		007 /* CurrencyFormatter.swift in Sources */ = {isa = PBXBuildFile; fileRef = 107 /* CurrencyFormatter.swift */; };
+		008 /* UserProfile.swift in Sources */ = {isa = PBXBuildFile; fileRef = 108 /* UserProfile.swift */; };
+		009 /* Transaction.swift in Sources */ = {isa = PBXBuildFile; fileRef = 109 /* Transaction.swift */; };
+		010 /* Category.swift in Sources */ = {isa = PBXBuildFile; fileRef = 110 /* Category.swift */; };
+		011 /* Streak.swift in Sources */ = {isa = PBXBuildFile; fileRef = 111 /* Streak.swift */; };
+		012 /* DailySummary.swift in Sources */ = {isa = PBXBuildFile; fileRef = 112 /* DailySummary.swift */; };
+		013 /* MockLocalStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 113 /* MockLocalStore.swift */; };
+		014 /* HomeViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 114 /* HomeViewModel.swift */; };
+		015 /* HomeView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 115 /* HomeView.swift */; };
+		016 /* HistoryViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 116 /* HistoryViewModel.swift */; };
+		017 /* HistoryView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 117 /* HistoryView.swift */; };
+		018 /* SettingsViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 118 /* SettingsViewModel.swift */; };
+		019 /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 119 /* SettingsView.swift */; };
+		020 /* HomeSupportingViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = 121 /* HomeSupportingViews.swift */; };
+		021 /* ManagementView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 122 /* ManagementView.swift */; };
+		022 /* BigPictureView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 123 /* BigPictureView.swift */; };
+		023 /* IguanaMark.swift in Sources */ = {isa = PBXBuildFile; fileRef = 124 /* IguanaMark.swift */; };
+		024 /* BigPictureLogic.swift in Sources */ = {isa = PBXBuildFile; fileRef = 125 /* BigPictureLogic.swift */; };
+		025 /* CharacterState.swift in Sources */ = {isa = PBXBuildFile; fileRef = 126 /* CharacterState.swift */; };
+		026 /* ReminderSettings.swift in Sources */ = {isa = PBXBuildFile; fileRef = 127 /* ReminderSettings.swift */; };
+		027 /* TransactionRepository.swift in Sources */ = {isa = PBXBuildFile; fileRef = 128 /* TransactionRepository.swift */; };
+		028 /* DailySummaryBuilder.swift in Sources */ = {isa = PBXBuildFile; fileRef = 129 /* DailySummaryBuilder.swift */; };
+		029 /* StreakCalculator.swift in Sources */ = {isa = PBXBuildFile; fileRef = 130 /* StreakCalculator.swift */; };
+		030 /* TransactionParser.swift in Sources */ = {isa = PBXBuildFile; fileRef = 131 /* TransactionParser.swift */; };
+		031 /* InMemoryTransactionRepository.swift in Sources */ = {isa = PBXBuildFile; fileRef = 132 /* InMemoryTransactionRepository.swift */; };
+		032 /* TransactionStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 133 /* TransactionStore.swift */; };
+		033 /* CategoryRepository.swift in Sources */ = {isa = PBXBuildFile; fileRef = 134 /* CategoryRepository.swift */; };
+		034 /* StreakRepository.swift in Sources */ = {isa = PBXBuildFile; fileRef = 135 /* StreakRepository.swift */; };
+		035 /* InMemoryCategoryRepository.swift in Sources */ = {isa = PBXBuildFile; fileRef = 136 /* InMemoryCategoryRepository.swift */; };
+		036 /* InMemoryStreakRepository.swift in Sources */ = {isa = PBXBuildFile; fileRef = 137 /* InMemoryStreakRepository.swift */; };
+		037 /* PersistedAppSettings.swift in Sources */ = {isa = PBXBuildFile; fileRef = 138 /* PersistedAppSettings.swift */; };
+		038 /* AppSettingsRepository.swift in Sources */ = {isa = PBXBuildFile; fileRef = 139 /* AppSettingsRepository.swift */; };
+		039 /* UserProfileRepository.swift in Sources */ = {isa = PBXBuildFile; fileRef = 140 /* UserProfileRepository.swift */; };
+		040 /* SQLiteDatabase.swift in Sources */ = {isa = PBXBuildFile; fileRef = 141 /* SQLiteDatabase.swift */; };
+		041 /* SQLiteTransactionRepository.swift in Sources */ = {isa = PBXBuildFile; fileRef = 142 /* SQLiteTransactionRepository.swift */; };
+		042 /* SQLiteStreakRepository.swift in Sources */ = {isa = PBXBuildFile; fileRef = 143 /* SQLiteStreakRepository.swift */; };
+		043 /* SQLiteUserProfileRepository.swift in Sources */ = {isa = PBXBuildFile; fileRef = 144 /* SQLiteUserProfileRepository.swift */; };
+		044 /* SQLiteAppSettingsRepository.swift in Sources */ = {isa = PBXBuildFile; fileRef = 145 /* SQLiteAppSettingsRepository.swift */; };
+		045 /* InMemoryUserProfileRepository.swift in Sources */ = {isa = PBXBuildFile; fileRef = 146 /* InMemoryUserProfileRepository.swift */; };
+		046 /* InMemoryAppSettingsRepository.swift in Sources */ = {isa = PBXBuildFile; fileRef = 147 /* InMemoryAppSettingsRepository.swift */; };
+		047 /* libsqlite3.tbd in Frameworks */ = {isa = PBXBuildFile; fileRef = 202 /* libsqlite3.tbd */; };
+		048 /* SQLiteCategoryRepository.swift in Sources */ = {isa = PBXBuildFile; fileRef = 148 /* SQLiteCategoryRepository.swift */; };
+		049 /* CategoryAlias.swift in Sources */ = {isa = PBXBuildFile; fileRef = 149 /* CategoryAlias.swift */; };
+		050 /* CategoryAliasRepository.swift in Sources */ = {isa = PBXBuildFile; fileRef = 150 /* CategoryAliasRepository.swift */; };
+		051 /* InMemoryCategoryAliasRepository.swift in Sources */ = {isa = PBXBuildFile; fileRef = 151 /* InMemoryCategoryAliasRepository.swift */; };
+		052 /* SQLiteCategoryAliasRepository.swift in Sources */ = {isa = PBXBuildFile; fileRef = 152 /* SQLiteCategoryAliasRepository.swift */; };
+		053 /* ColorHex.swift in Sources */ = {isa = PBXBuildFile; fileRef = 153 /* ColorHex.swift */; };
+		054 /* AliasNormalization.swift in Sources */ = {isa = PBXBuildFile; fileRef = 154 /* AliasNormalization.swift */; };
+		055 /* NotificationService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 155 /* NotificationService.swift */; };
+		056 /* InfoPlist.strings in Resources */ = {isa = PBXBuildFile; fileRef = 159 /* InfoPlist.strings */; };
+		057 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 120 /* Assets.xcassets */; };
+		058 /* AnalyticsEvent.swift in Sources */ = {isa = PBXBuildFile; fileRef = 160 /* AnalyticsEvent.swift */; };
+		059 /* LocalAnalyticsStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 161 /* LocalAnalyticsStore.swift */; };
+		060 /* DebugStatsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 162 /* DebugStatsView.swift */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXFileReference section */
+		101 /* FinanceTrackerApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FinanceTrackerApp.swift; sourceTree = "<group>"; };
+		102 /* AppEnvironment.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppEnvironment.swift; sourceTree = "<group>"; };
+		103 /* AppRouter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppRouter.swift; sourceTree = "<group>"; };
+		104 /* DependencyContainer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DependencyContainer.swift; sourceTree = "<group>"; };
+		105 /* AppTab.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppTab.swift; sourceTree = "<group>"; };
+		106 /* RootTabView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RootTabView.swift; sourceTree = "<group>"; };
+		107 /* CurrencyFormatter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CurrencyFormatter.swift; sourceTree = "<group>"; };
+		108 /* UserProfile.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UserProfile.swift; sourceTree = "<group>"; };
+		109 /* Transaction.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Transaction.swift; sourceTree = "<group>"; };
+		110 /* Category.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Category.swift; sourceTree = "<group>"; };
+		111 /* Streak.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Streak.swift; sourceTree = "<group>"; };
+		112 /* DailySummary.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DailySummary.swift; sourceTree = "<group>"; };
+		113 /* MockLocalStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MockLocalStore.swift; sourceTree = "<group>"; };
+		114 /* HomeViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HomeViewModel.swift; sourceTree = "<group>"; };
+		115 /* HomeView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HomeView.swift; sourceTree = "<group>"; };
+		116 /* HistoryViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HistoryViewModel.swift; sourceTree = "<group>"; };
+		117 /* HistoryView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HistoryView.swift; sourceTree = "<group>"; };
+		118 /* SettingsViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsViewModel.swift; sourceTree = "<group>"; };
+		119 /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsView.swift; sourceTree = "<group>"; };
+		120 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		121 /* HomeSupportingViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HomeSupportingViews.swift; sourceTree = "<group>"; };
+		122 /* ManagementView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ManagementView.swift; sourceTree = "<group>"; };
+		123 /* BigPictureView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BigPictureView.swift; sourceTree = "<group>"; };
+		124 /* IguanaMark.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IguanaMark.swift; sourceTree = "<group>"; };
+		125 /* BigPictureLogic.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BigPictureLogic.swift; sourceTree = "<group>"; };
+		126 /* CharacterState.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CharacterState.swift; sourceTree = "<group>"; };
+		127 /* ReminderSettings.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReminderSettings.swift; sourceTree = "<group>"; };
+		128 /* TransactionRepository.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TransactionRepository.swift; sourceTree = "<group>"; };
+		129 /* DailySummaryBuilder.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DailySummaryBuilder.swift; sourceTree = "<group>"; };
+		130 /* StreakCalculator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StreakCalculator.swift; sourceTree = "<group>"; };
+		131 /* TransactionParser.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TransactionParser.swift; sourceTree = "<group>"; };
+		132 /* InMemoryTransactionRepository.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InMemoryTransactionRepository.swift; sourceTree = "<group>"; };
+		133 /* TransactionStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TransactionStore.swift; sourceTree = "<group>"; };
+		134 /* CategoryRepository.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CategoryRepository.swift; sourceTree = "<group>"; };
+		135 /* StreakRepository.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StreakRepository.swift; sourceTree = "<group>"; };
+		136 /* InMemoryCategoryRepository.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InMemoryCategoryRepository.swift; sourceTree = "<group>"; };
+		137 /* InMemoryStreakRepository.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InMemoryStreakRepository.swift; sourceTree = "<group>"; };
+		138 /* PersistedAppSettings.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PersistedAppSettings.swift; sourceTree = "<group>"; };
+		139 /* AppSettingsRepository.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppSettingsRepository.swift; sourceTree = "<group>"; };
+		140 /* UserProfileRepository.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UserProfileRepository.swift; sourceTree = "<group>"; };
+		141 /* SQLiteDatabase.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SQLiteDatabase.swift; sourceTree = "<group>"; };
+		142 /* SQLiteTransactionRepository.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SQLiteTransactionRepository.swift; sourceTree = "<group>"; };
+		143 /* SQLiteStreakRepository.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SQLiteStreakRepository.swift; sourceTree = "<group>"; };
+		144 /* SQLiteUserProfileRepository.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SQLiteUserProfileRepository.swift; sourceTree = "<group>"; };
+		145 /* SQLiteAppSettingsRepository.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SQLiteAppSettingsRepository.swift; sourceTree = "<group>"; };
+		146 /* InMemoryUserProfileRepository.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InMemoryUserProfileRepository.swift; sourceTree = "<group>"; };
+		147 /* InMemoryAppSettingsRepository.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InMemoryAppSettingsRepository.swift; sourceTree = "<group>"; };
+		148 /* SQLiteCategoryRepository.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SQLiteCategoryRepository.swift; sourceTree = "<group>"; };
+		149 /* CategoryAlias.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CategoryAlias.swift; sourceTree = "<group>"; };
+		150 /* CategoryAliasRepository.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CategoryAliasRepository.swift; sourceTree = "<group>"; };
+		151 /* InMemoryCategoryAliasRepository.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InMemoryCategoryAliasRepository.swift; sourceTree = "<group>"; };
+		152 /* SQLiteCategoryAliasRepository.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SQLiteCategoryAliasRepository.swift; sourceTree = "<group>"; };
+		153 /* ColorHex.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ColorHex.swift; sourceTree = "<group>"; };
+		154 /* AliasNormalization.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AliasNormalization.swift; sourceTree = "<group>"; };
+		155 /* NotificationService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NotificationService.swift; sourceTree = "<group>"; };
+		156 /* en */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = en; path = en.lproj/InfoPlist.strings; sourceTree = "<group>"; };
+		157 /* ru */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = ru; path = ru.lproj/InfoPlist.strings; sourceTree = "<group>"; };
+		158 /* th */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = th; path = th.lproj/InfoPlist.strings; sourceTree = "<group>"; };
+		160 /* AnalyticsEvent.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AnalyticsEvent.swift; sourceTree = "<group>"; };
+		161 /* LocalAnalyticsStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LocalAnalyticsStore.swift; sourceTree = "<group>"; };
+		162 /* DebugStatsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DebugStatsView.swift; sourceTree = "<group>"; };
+		201 /* FinanceTrackerApp.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = FinanceTrackerApp.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		202 /* libsqlite3.tbd */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.text-based-dylib-definition; name = libsqlite3.tbd; path = usr/lib/libsqlite3.tbd; sourceTree = SDKROOT; };
+/* End PBXFileReference section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		301 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				047 /* libsqlite3.tbd in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		401 = {
+			isa = PBXGroup;
+			children = (
+				402 /* FinanceTrackerApp */,
+				499 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		402 /* FinanceTrackerApp */ = {
+			isa = PBXGroup;
+			children = (
+				403 /* App */,
+				410 /* Core */,
+				420 /* Domain */,
+				430 /* Data */,
+				440 /* Features */,
+				450 /* Resources */,
+			);
+			path = FinanceTrackerApp;
+			sourceTree = "<group>";
+		};
+		403 /* App */ = {
+			isa = PBXGroup;
+			children = (
+				101 /* FinanceTrackerApp.swift */,
+				102 /* AppEnvironment.swift */,
+				103 /* AppRouter.swift */,
+				104 /* DependencyContainer.swift */,
+				155 /* NotificationService.swift */,
+			);
+			path = App;
+			sourceTree = "<group>";
+		};
+		410 /* Core */ = {
+			isa = PBXGroup;
+			children = (
+				411 /* UI */,
+				414 /* Utils */,
+			);
+			path = Core;
+			sourceTree = "<group>";
+		};
+		411 /* UI */ = {
+			isa = PBXGroup;
+			children = (
+				105 /* AppTab.swift */,
+				106 /* RootTabView.swift */,
+				122 /* ManagementView.swift */,
+				123 /* BigPictureView.swift */,
+				124 /* IguanaMark.swift */,
+			);
+			path = UI;
+			sourceTree = "<group>";
+		};
+		414 /* Utils */ = {
+			isa = PBXGroup;
+			children = (
+				107 /* CurrencyFormatter.swift */,
+				153 /* ColorHex.swift */,
+				154 /* AliasNormalization.swift */,
+			);
+			path = Utils;
+			sourceTree = "<group>";
+		};
+		420 /* Domain */ = {
+			isa = PBXGroup;
+			children = (
+				421 /* Entities */,
+				422 /* Repositories */,
+				423 /* Services */,
+			);
+			path = Domain;
+			sourceTree = "<group>";
+		};
+		421 /* Entities */ = {
+			isa = PBXGroup;
+			children = (
+				108 /* UserProfile.swift */,
+				109 /* Transaction.swift */,
+				110 /* Category.swift */,
+				111 /* Streak.swift */,
+				112 /* DailySummary.swift */,
+				126 /* CharacterState.swift */,
+				127 /* ReminderSettings.swift */,
+				138 /* PersistedAppSettings.swift */,
+				149 /* CategoryAlias.swift */,
+				160 /* AnalyticsEvent.swift */,
+			);
+			path = Entities;
+			sourceTree = "<group>";
+		};
+		422 /* Repositories */ = {
+			isa = PBXGroup;
+			children = (
+				128 /* TransactionRepository.swift */,
+				134 /* CategoryRepository.swift */,
+				135 /* StreakRepository.swift */,
+				139 /* AppSettingsRepository.swift */,
+				140 /* UserProfileRepository.swift */,
+				150 /* CategoryAliasRepository.swift */,
+			);
+			path = Repositories;
+			sourceTree = "<group>";
+		};
+		423 /* Services */ = {
+			isa = PBXGroup;
+			children = (
+				129 /* DailySummaryBuilder.swift */,
+				130 /* StreakCalculator.swift */,
+				131 /* TransactionParser.swift */,
+			);
+			path = Services;
+			sourceTree = "<group>";
+		};
+		430 /* Data */ = {
+			isa = PBXGroup;
+			children = (
+				431 /* Local */,
+				432 /* Repositories */,
+				433 /* Stores */,
+			);
+			path = Data;
+			sourceTree = "<group>";
+		};
+		431 /* Local */ = {
+			isa = PBXGroup;
+			children = (
+				113 /* MockLocalStore.swift */,
+				141 /* SQLiteDatabase.swift */,
+			);
+			path = Local;
+			sourceTree = "<group>";
+		};
+		432 /* Repositories */ = {
+			isa = PBXGroup;
+			children = (
+				132 /* InMemoryTransactionRepository.swift */,
+				136 /* InMemoryCategoryRepository.swift */,
+				137 /* InMemoryStreakRepository.swift */,
+				146 /* InMemoryUserProfileRepository.swift */,
+				147 /* InMemoryAppSettingsRepository.swift */,
+				151 /* InMemoryCategoryAliasRepository.swift */,
+				142 /* SQLiteTransactionRepository.swift */,
+				143 /* SQLiteStreakRepository.swift */,
+				144 /* SQLiteUserProfileRepository.swift */,
+				145 /* SQLiteAppSettingsRepository.swift */,
+				148 /* SQLiteCategoryRepository.swift */,
+				152 /* SQLiteCategoryAliasRepository.swift */,
+			);
+			path = Repositories;
+			sourceTree = "<group>";
+		};
+		433 /* Stores */ = {
+			isa = PBXGroup;
+			children = (
+				133 /* TransactionStore.swift */,
+				161 /* LocalAnalyticsStore.swift */,
+			);
+			path = Stores;
+			sourceTree = "<group>";
+		};
+		440 /* Features */ = {
+			isa = PBXGroup;
+			children = (
+				448 /* BigPicture */,
+				441 /* Home */,
+				444 /* History */,
+				447 /* Settings */,
+			);
+			path = Features;
+			sourceTree = "<group>";
+		};
+		441 /* Home */ = {
+			isa = PBXGroup;
+			children = (
+				114 /* HomeViewModel.swift */,
+				115 /* HomeView.swift */,
+				121 /* HomeSupportingViews.swift */,
+			);
+			path = Home;
+			sourceTree = "<group>";
+		};
+		444 /* History */ = {
+			isa = PBXGroup;
+			children = (
+				116 /* HistoryViewModel.swift */,
+				117 /* HistoryView.swift */,
+			);
+			path = History;
+			sourceTree = "<group>";
+		};
+		447 /* Settings */ = {
+			isa = PBXGroup;
+			children = (
+				118 /* SettingsViewModel.swift */,
+				119 /* SettingsView.swift */,
+				162 /* DebugStatsView.swift */,
+			);
+			path = Settings;
+			sourceTree = "<group>";
+		};
+		448 /* BigPicture */ = {
+			isa = PBXGroup;
+			children = (
+				125 /* BigPictureLogic.swift */,
+			);
+			path = BigPicture;
+			sourceTree = "<group>";
+		};
+		450 /* Resources */ = {
+			isa = PBXGroup;
+			children = (
+				120 /* Assets.xcassets */,
+				159 /* InfoPlist.strings */,
+			);
+			path = Resources;
+			sourceTree = "<group>";
+		};
+		499 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				201 /* FinanceTrackerApp.app */,
+				202 /* libsqlite3.tbd */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		501 /* FinanceTrackerApp */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 701 /* Build configuration list for PBXNativeTarget "FinanceTrackerApp" */;
+			buildPhases = (
+				601 /* Sources */,
+				301 /* Frameworks */,
+				602 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = FinanceTrackerApp;
+			productName = FinanceTrackerApp;
+			productReference = 201 /* FinanceTrackerApp.app */;
+			productType = "com.apple.product-type.application";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		900 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = 1;
+				LastSwiftUpdateCheck = 2600;
+				LastUpgradeCheck = 2630;
+				TargetAttributes = {
+					501 = {
+						CreatedOnToolsVersion = 26.3;
+					};
+				};
+			};
+			buildConfigurationList = 700 /* Build configuration list for PBXProject "FinanceTrackerApp" */;
+			compatibilityVersion = "Xcode 14.0";
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				en,
+				ru,
+				th,
+				Base,
+			);
+			mainGroup = 401;
+			productRefGroup = 499 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				501 /* FinanceTrackerApp */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		602 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				057 /* Assets.xcassets in Resources */,
+				056 /* InfoPlist.strings in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXVariantGroup section */
+		159 /* InfoPlist.strings */ = {
+			isa = PBXVariantGroup;
+			children = (
+				156 /* en */,
+				157 /* ru */,
+				158 /* th */,
+			);
+			name = InfoPlist.strings;
+			sourceTree = "<group>";
+		};
+/* End PBXVariantGroup section */
+
+/* Begin PBXSourcesBuildPhase section */
+		601 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				001 /* FinanceTrackerApp.swift in Sources */,
+				002 /* AppEnvironment.swift in Sources */,
+				003 /* AppRouter.swift in Sources */,
+				004 /* DependencyContainer.swift in Sources */,
+				005 /* AppTab.swift in Sources */,
+				006 /* RootTabView.swift in Sources */,
+				007 /* CurrencyFormatter.swift in Sources */,
+				008 /* UserProfile.swift in Sources */,
+				009 /* Transaction.swift in Sources */,
+				010 /* Category.swift in Sources */,
+				011 /* Streak.swift in Sources */,
+				012 /* DailySummary.swift in Sources */,
+				013 /* MockLocalStore.swift in Sources */,
+				014 /* HomeViewModel.swift in Sources */,
+				015 /* HomeView.swift in Sources */,
+				016 /* HistoryViewModel.swift in Sources */,
+				017 /* HistoryView.swift in Sources */,
+				018 /* SettingsViewModel.swift in Sources */,
+				019 /* SettingsView.swift in Sources */,
+				020 /* HomeSupportingViews.swift in Sources */,
+				021 /* ManagementView.swift in Sources */,
+				022 /* BigPictureView.swift in Sources */,
+				023 /* IguanaMark.swift in Sources */,
+				024 /* BigPictureLogic.swift in Sources */,
+				025 /* CharacterState.swift in Sources */,
+				026 /* ReminderSettings.swift in Sources */,
+				027 /* TransactionRepository.swift in Sources */,
+				028 /* DailySummaryBuilder.swift in Sources */,
+				029 /* StreakCalculator.swift in Sources */,
+				030 /* TransactionParser.swift in Sources */,
+				031 /* InMemoryTransactionRepository.swift in Sources */,
+				032 /* TransactionStore.swift in Sources */,
+				033 /* CategoryRepository.swift in Sources */,
+				034 /* StreakRepository.swift in Sources */,
+				035 /* InMemoryCategoryRepository.swift in Sources */,
+				036 /* InMemoryStreakRepository.swift in Sources */,
+				037 /* PersistedAppSettings.swift in Sources */,
+				038 /* AppSettingsRepository.swift in Sources */,
+				039 /* UserProfileRepository.swift in Sources */,
+				040 /* SQLiteDatabase.swift in Sources */,
+				041 /* SQLiteTransactionRepository.swift in Sources */,
+				042 /* SQLiteStreakRepository.swift in Sources */,
+				043 /* SQLiteUserProfileRepository.swift in Sources */,
+				044 /* SQLiteAppSettingsRepository.swift in Sources */,
+				045 /* InMemoryUserProfileRepository.swift in Sources */,
+				046 /* InMemoryAppSettingsRepository.swift in Sources */,
+				048 /* SQLiteCategoryRepository.swift in Sources */,
+				049 /* CategoryAlias.swift in Sources */,
+				050 /* CategoryAliasRepository.swift in Sources */,
+				051 /* InMemoryCategoryAliasRepository.swift in Sources */,
+				052 /* SQLiteCategoryAliasRepository.swift in Sources */,
+				053 /* ColorHex.swift in Sources */,
+				054 /* AliasNormalization.swift in Sources */,
+				055 /* NotificationService.swift in Sources */,
+				058 /* AnalyticsEvent.swift in Sources */,
+				059 /* LocalAnalyticsStore.swift in Sources */,
+				060 /* DebugStatsView.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin XCBuildConfiguration section */
+		800 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				DEVELOPMENT_TEAM = GM423YNA9Y;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu17;
+				GCC_DYNAMIC_NO_PIC = NO;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"DEBUG=1",
+					"$(inherited)",
+				);
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				ONLY_ACTIVE_ARCH = YES;
+				SDKROOT = iphoneos;
+				STRING_CATALOG_GENERATE_SYMBOLS = YES;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+			};
+			name = Debug;
+		};
+		801 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				DEVELOPMENT_TEAM = GM423YNA9Y;
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu17;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				SDKROOT = iphoneos;
+				STRING_CATALOG_GENERATE_SYMBOLS = YES;
+				SWIFT_COMPILATION_MODE = wholemodule;
+			};
+			name = Release;
+		};
+		810 /* Debug */ = {
+			isa = XCBuildConfiguration;
+				buildSettings = {
+					ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+					CODE_SIGN_STYLE = Automatic;
+					CURRENT_PROJECT_VERSION = 2;
+				DEVELOPMENT_ASSET_PATHS = "\"FinanceTrackerApp/Preview Content\"";
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_CFBundleDisplayName = Iggu;
+				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = UIInterfaceOrientationPortrait;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.cactusstudio.FinanceTrackerApp;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		811 /* Release */ = {
+			isa = XCBuildConfiguration;
+				buildSettings = {
+					ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+					CODE_SIGN_STYLE = Automatic;
+					CURRENT_PROJECT_VERSION = 2;
+				DEVELOPMENT_ASSET_PATHS = "\"FinanceTrackerApp/Preview Content\"";
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_CFBundleDisplayName = Iggu;
+				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = UIInterfaceOrientationPortrait;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.cactusstudio.FinanceTrackerApp;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		700 /* Build configuration list for PBXProject "FinanceTrackerApp" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				800 /* Debug */,
+				801 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		701 /* Build configuration list for PBXNativeTarget "FinanceTrackerApp" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				810 /* Debug */,
+				811 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+/* End XCConfigurationList section */
+	};
+	rootObject = 900 /* Project object */;
+}

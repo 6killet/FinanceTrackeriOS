@@ -1,0 +1,286 @@
+{
+  "" : {
+    "const-values" : "/Users/roman/Documents/Projects/CACTUS STUDIO/FINANCE TRACKER/Build/Build/Intermediates.noindex/FinanceTrackerApp.build/Release-iphoneos/FinanceTrackerApp.build/Objects-normal/arm64/FinanceTrackerApp-primary.swiftconstvalues",
+    "dependencies" : "/Users/roman/Documents/Projects/CACTUS STUDIO/FINANCE TRACKER/Build/Build/Intermediates.noindex/FinanceTrackerApp.build/Release-iphoneos/FinanceTrackerApp.build/Objects-normal/arm64/FinanceTrackerApp-primary.d",
+    "diagnostics" : "/Users/roman/Documents/Projects/CACTUS STUDIO/FINANCE TRACKER/Build/Build/Intermediates.noindex/FinanceTrackerApp.build/Release-iphoneos/FinanceTrackerApp.build/Objects-normal/arm64/FinanceTrackerApp-primary.dia",
+    "emit-module-dependencies" : "/Users/roman/Documents/Projects/CACTUS STUDIO/FINANCE TRACKER/Build/Build/Intermediates.noindex/FinanceTrackerApp.build/Release-iphoneos/FinanceTrackerApp.build/Objects-normal/arm64/FinanceTrackerApp-primary-emit-module.d",
+    "emit-module-diagnostics" : "/Users/roman/Documents/Projects/CACTUS STUDIO/FINANCE TRACKER/Build/Build/Intermediates.noindex/FinanceTrackerApp.build/Release-iphoneos/FinanceTrackerApp.build/Objects-normal/arm64/FinanceTrackerApp-primary-emit-module.dia",
+    "pch" : "/Users/roman/Documents/Projects/CACTUS STUDIO/FINANCE TRACKER/Build/Build/Intermediates.noindex/FinanceTrackerApp.build/Release-iphoneos/FinanceTrackerApp.build/Objects-normal/arm64/FinanceTrackerApp-primary-Bridging-header.pch",
+    "swift-dependencies" : "/Users/roman/Documents/Projects/CACTUS STUDIO/FINANCE TRACKER/Build/Build/Intermediates.noindex/FinanceTrackerApp.build/Release-iphoneos/FinanceTrackerApp.build/Objects-normal/arm64/FinanceTrackerApp-primary.swiftdeps"
+  },
+  "/Users/roman/Documents/Projects/CACTUS STUDIO/FINANCE TRACKER/Build/Build/Intermediates.noindex/FinanceTrackerApp.build/Release-iphoneos/FinanceTrackerApp.build/DerivedSources/GeneratedAssetSymbols.swift" : {
+    "index-unit-output-path" : "/FinanceTrackerApp.build/Release-iphoneos/FinanceTrackerApp.build/Objects-normal/arm64/GeneratedAssetSymbols.o",
+    "llvm-bc" : "/Users/roman/Documents/Projects/CACTUS STUDIO/FINANCE TRACKER/Build/Build/Intermediates.noindex/FinanceTrackerApp.build/Release-iphoneos/FinanceTrackerApp.build/Objects-normal/arm64/GeneratedAssetSymbols.bc",
+    "object" : "/Users/roman/Documents/Projects/CACTUS STUDIO/FINANCE TRACKER/Build/Build/Intermediates.noindex/FinanceTrackerApp.build/Release-iphoneos/FinanceTrackerApp.build/Objects-normal/arm64/GeneratedAssetSymbols.o"
+  },
+  "/Users/roman/Documents/Projects/CACTUS STUDIO/FINANCE TRACKER/FinanceTrackerApp/App/AppEnvironment.swift" : {
+    "index-unit-output-path" : "/FinanceTrackerApp.build/Release-iphoneos/FinanceTrackerApp.build/Objects-normal/arm64/AppEnvironment.o",
+    "llvm-bc" : "/Users/roman/Documents/Projects/CACTUS STUDIO/FINANCE TRACKER/Build/Build/Intermediates.noindex/FinanceTrackerApp.build/Release-iphoneos/FinanceTrackerApp.build/Objects-normal/arm64/AppEnvironment.bc",
+    "object" : "/Users/roman/Documents/Projects/CACTUS STUDIO/FINANCE TRACKER/Build/Build/Intermediates.noindex/FinanceTrackerApp.build/Release-iphoneos/FinanceTrackerApp.build/Objects-normal/arm64/AppEnvironment.o"
+  },
+  "/Users/roman/Documents/Projects/CACTUS STUDIO/FINANCE TRACKER/FinanceTrackerApp/App/AppRouter.swift" : {
+    "index-unit-output-path" : "/FinanceTrackerApp.build/Release-iphoneos/FinanceTrackerApp.build/Objects-normal/arm64/AppRouter.o",
+    "llvm-bc" : "/Users/roman/Documents/Projects/CACTUS STUDIO/FINANCE TRACKER/Build/Build/Intermediates.noindex/FinanceTrackerApp.build/Release-iphoneos/FinanceTrackerApp.build/Objects-normal/arm64/AppRouter.bc",
+    "object" : "/Users/roman/Documents/Projects/CACTUS STUDIO/FINANCE TRACKER/Build/Build/Intermediates.noindex/FinanceTrackerApp.build/Release-iphoneos/FinanceTrackerApp.build/Objects-normal/arm64/AppRouter.o"
+  },
+  "/Users/roman/Documents/Projects/CACTUS STUDIO/FINANCE TRACKER/FinanceTrackerApp/App/DependencyContainer.swift" : {
+    "index-unit-output-path" : "/FinanceTrackerApp.build/Release-iphoneos/FinanceTrackerApp.build/Objects-normal/arm64/DependencyContainer.o",
+    "llvm-bc" : "/Users/roman/Documents/Projects/CACTUS STUDIO/FINANCE TRACKER/Build/Build/Intermediates.noindex/FinanceTrackerApp.build/Release-iphoneos/FinanceTrackerApp.build/Objects-normal/arm64/DependencyContainer.bc",
+    "object" : "/Users/roman/Documents/Projects/CACTUS STUDIO/FINANCE TRACKER/Build/Build/Intermediates.noindex/FinanceTrackerApp.build/Release-iphoneos/FinanceTrackerApp.build/Objects-normal/arm64/DependencyContainer.o"
+  },
+  "/Users/roman/Documents/Projects/CACTUS STUDIO/FINANCE TRACKER/FinanceTrackerApp/App/FinanceTrackerApp.swift" : {
+    "index-unit-output-path" : "/FinanceTrackerApp.build/Release-iphoneos/FinanceTrackerApp.build/Objects-normal/arm64/FinanceTrackerApp.o",
+    "llvm-bc" : "/Users/roman/Documents/Projects/CACTUS STUDIO/FINANCE TRACKER/Build/Build/Intermediates.noindex/FinanceTrackerApp.build/Release-iphoneos/FinanceTrackerApp.build/Objects-normal/arm64/FinanceTrackerApp.bc",
+    "object" : "/Users/roman/Documents/Projects/CACTUS STUDIO/FINANCE TRACKER/Build/Build/Intermediates.noindex/FinanceTrackerApp.build/Release-iphoneos/FinanceTrackerApp.build/Objects-normal/arm64/FinanceTrackerApp.o"
+  },
+  "/Users/roman/Documents/Projects/CACTUS STUDIO/FINANCE TRACKER/FinanceTrackerApp/App/NotificationService.swift" : {
+    "index-unit-output-path" : "/FinanceTrackerApp.build/Release-iphoneos/FinanceTrackerApp.build/Objects-normal/arm64/NotificationService.o",
+    "llvm-bc" : "/Users/roman/Documents/Projects/CACTUS STUDIO/FINANCE TRACKER/Build/Build/Intermediates.noindex/FinanceTrackerApp.build/Release-iphoneos/FinanceTrackerApp.build/Objects-normal/arm64/NotificationService.bc",
+    "object" : "/Users/roman/Documents/Projects/CACTUS STUDIO/FINANCE TRACKER/Build/Build/Intermediates.noindex/FinanceTrackerApp.build/Release-iphoneos/FinanceTrackerApp.build/Objects-normal/arm64/NotificationService.o"
+  },
+  "/Users/roman/Documents/Projects/CACTUS STUDIO/FINANCE TRACKER/FinanceTrackerApp/Core/UI/AppTab.swift" : {
+    "index-unit-output-path" : "/FinanceTrackerApp.build/Release-iphoneos/FinanceTrackerApp.build/Objects-normal/arm64/AppTab.o",
+    "llvm-bc" : "/Users/roman/Documents/Projects/CACTUS STUDIO/FINANCE TRACKER/Build/Build/Intermediates.noindex/FinanceTrackerApp.build/Release-iphoneos/FinanceTrackerApp.build/Objects-normal/arm64/AppTab.bc",
+    "object" : "/Users/roman/Documents/Projects/CACTUS STUDIO/FINANCE TRACKER/Build/Build/Intermediates.noindex/FinanceTrackerApp.build/Release-iphoneos/FinanceTrackerApp.build/Objects-normal/arm64/AppTab.o"
+  },
+  "/Users/roman/Documents/Projects/CACTUS STUDIO/FINANCE TRACKER/FinanceTrackerApp/Core/UI/BigPictureView.swift" : {
+    "index-unit-output-path" : "/FinanceTrackerApp.build/Release-iphoneos/FinanceTrackerApp.build/Objects-normal/arm64/BigPictureView.o",
+    "llvm-bc" : "/Users/roman/Documents/Projects/CACTUS STUDIO/FINANCE TRACKER/Build/Build/Intermediates.noindex/FinanceTrackerApp.build/Release-iphoneos/FinanceTrackerApp.build/Objects-normal/arm64/BigPictureView.bc",
+    "object" : "/Users/roman/Documents/Projects/CACTUS STUDIO/FINANCE TRACKER/Build/Build/Intermediates.noindex/FinanceTrackerApp.build/Release-iphoneos/FinanceTrackerApp.build/Objects-normal/arm64/BigPictureView.o"
+  },
+  "/Users/roman/Documents/Projects/CACTUS STUDIO/FINANCE TRACKER/FinanceTrackerApp/Core/UI/IguanaMark.swift" : {
+    "index-unit-output-path" : "/FinanceTrackerApp.build/Release-iphoneos/FinanceTrackerApp.build/Objects-normal/arm64/IguanaMark.o",
+    "llvm-bc" : "/Users/roman/Documents/Projects/CACTUS STUDIO/FINANCE TRACKER/Build/Build/Intermediates.noindex/FinanceTrackerApp.build/Release-iphoneos/FinanceTrackerApp.build/Objects-normal/arm64/IguanaMark.bc",
+    "object" : "/Users/roman/Documents/Projects/CACTUS STUDIO/FINANCE TRACKER/Build/Build/Intermediates.noindex/FinanceTrackerApp.build/Release-iphoneos/FinanceTrackerApp.build/Objects-normal/arm64/IguanaMark.o"
+  },
+  "/Users/roman/Documents/Projects/CACTUS STUDIO/FINANCE TRACKER/FinanceTrackerApp/Core/UI/ManagementView.swift" : {
+    "index-unit-output-path" : "/FinanceTrackerApp.build/Release-iphoneos/FinanceTrackerApp.build/Objects-normal/arm64/ManagementView.o",
+    "llvm-bc" : "/Users/roman/Documents/Projects/CACTUS STUDIO/FINANCE TRACKER/Build/Build/Intermediates.noindex/FinanceTrackerApp.build/Release-iphoneos/FinanceTrackerApp.build/Objects-normal/arm64/ManagementView.bc",
+    "object" : "/Users/roman/Documents/Projects/CACTUS STUDIO/FINANCE TRACKER/Build/Build/Intermediates.noindex/FinanceTrackerApp.build/Release-iphoneos/FinanceTrackerApp.build/Objects-normal/arm64/ManagementView.o"
+  },
+  "/Users/roman/Documents/Projects/CACTUS STUDIO/FINANCE TRACKER/FinanceTrackerApp/Core/UI/RootTabView.swift" : {
+    "index-unit-output-path" : "/FinanceTrackerApp.build/Release-iphoneos/FinanceTrackerApp.build/Objects-normal/arm64/RootTabView.o",
+    "llvm-bc" : "/Users/roman/Documents/Projects/CACTUS STUDIO/FINANCE TRACKER/Build/Build/Intermediates.noindex/FinanceTrackerApp.build/Release-iphoneos/FinanceTrackerApp.build/Objects-normal/arm64/RootTabView.bc",
+    "object" : "/Users/roman/Documents/Projects/CACTUS STUDIO/FINANCE TRACKER/Build/Build/Intermediates.noindex/FinanceTrackerApp.build/Release-iphoneos/FinanceTrackerApp.build/Objects-normal/arm64/RootTabView.o"
+  },
+  "/Users/roman/Documents/Projects/CACTUS STUDIO/FINANCE TRACKER/FinanceTrackerApp/Core/Utils/AliasNormalization.swift" : {
+    "index-unit-output-path" : "/FinanceTrackerApp.build/Release-iphoneos/FinanceTrackerApp.build/Objects-normal/arm64/AliasNormalization.o",
+    "llvm-bc" : "/Users/roman/Documents/Projects/CACTUS STUDIO/FINANCE TRACKER/Build/Build/Intermediates.noindex/FinanceTrackerApp.build/Release-iphoneos/FinanceTrackerApp.build/Objects-normal/arm64/AliasNormalization.bc",
+    "object" : "/Users/roman/Documents/Projects/CACTUS STUDIO/FINANCE TRACKER/Build/Build/Intermediates.noindex/FinanceTrackerApp.build/Release-iphoneos/FinanceTrackerApp.build/Objects-normal/arm64/AliasNormalization.o"
+  },
+  "/Users/roman/Documents/Projects/CACTUS STUDIO/FINANCE TRACKER/FinanceTrackerApp/Core/Utils/ColorHex.swift" : {
+    "index-unit-output-path" : "/FinanceTrackerApp.build/Release-iphoneos/FinanceTrackerApp.build/Objects-normal/arm64/ColorHex.o",
+    "llvm-bc" : "/Users/roman/Documents/Projects/CACTUS STUDIO/FINANCE TRACKER/Build/Build/Intermediates.noindex/FinanceTrackerApp.build/Release-iphoneos/FinanceTrackerApp.build/Objects-normal/arm64/ColorHex.bc",
+    "object" : "/Users/roman/Documents/Projects/CACTUS STUDIO/FINANCE TRACKER/Build/Build/Intermediates.noindex/FinanceTrackerApp.build/Release-iphoneos/FinanceTrackerApp.build/Objects-normal/arm64/ColorHex.o"
+  },
+  "/Users/roman/Documents/Projects/CACTUS STUDIO/FINANCE TRACKER/FinanceTrackerApp/Core/Utils/CurrencyFormatter.swift" : {
+    "index-unit-output-path" : "/FinanceTrackerApp.build/Release-iphoneos/FinanceTrackerApp.build/Objects-normal/arm64/CurrencyFormatter.o",
+    "llvm-bc" : "/Users/roman/Documents/Projects/CACTUS STUDIO/FINANCE TRACKER/Build/Build/Intermediates.noindex/FinanceTrackerApp.build/Release-iphoneos/FinanceTrackerApp.build/Objects-normal/arm64/CurrencyFormatter.bc",
+    "object" : "/Users/roman/Documents/Projects/CACTUS STUDIO/FINANCE TRACKER/Build/Build/Intermediates.noindex/FinanceTrackerApp.build/Release-iphoneos/FinanceTrackerApp.build/Objects-normal/arm64/CurrencyFormatter.o"
+  },
+  "/Users/roman/Documents/Projects/CACTUS STUDIO/FINANCE TRACKER/FinanceTrackerApp/Data/Local/MockLocalStore.swift" : {
+    "index-unit-output-path" : "/FinanceTrackerApp.build/Release-iphoneos/FinanceTrackerApp.build/Objects-normal/arm64/MockLocalStore.o",
+    "llvm-bc" : "/Users/roman/Documents/Projects/CACTUS STUDIO/FINANCE TRACKER/Build/Build/Intermediates.noindex/FinanceTrackerApp.build/Release-iphoneos/FinanceTrackerApp.build/Objects-normal/arm64/MockLocalStore.bc",
+    "object" : "/Users/roman/Documents/Projects/CACTUS STUDIO/FINANCE TRACKER/Build/Build/Intermediates.noindex/FinanceTrackerApp.build/Release-iphoneos/FinanceTrackerApp.build/Objects-normal/arm64/MockLocalStore.o"
+  },
+  "/Users/roman/Documents/Projects/CACTUS STUDIO/FINANCE TRACKER/FinanceTrackerApp/Data/Local/SQLiteDatabase.swift" : {
+    "index-unit-output-path" : "/FinanceTrackerApp.build/Release-iphoneos/FinanceTrackerApp.build/Objects-normal/arm64/SQLiteDatabase.o",
+    "llvm-bc" : "/Users/roman/Documents/Projects/CACTUS STUDIO/FINANCE TRACKER/Build/Build/Intermediates.noindex/FinanceTrackerApp.build/Release-iphoneos/FinanceTrackerApp.build/Objects-normal/arm64/SQLiteDatabase.bc",
+    "object" : "/Users/roman/Documents/Projects/CACTUS STUDIO/FINANCE TRACKER/Build/Build/Intermediates.noindex/FinanceTrackerApp.build/Release-iphoneos/FinanceTrackerApp.build/Objects-normal/arm64/SQLiteDatabase.o"
+  },
+  "/Users/roman/Documents/Projects/CACTUS STUDIO/FINANCE TRACKER/FinanceTrackerApp/Data/Repositories/InMemoryAppSettingsRepository.swift" : {
+    "index-unit-output-path" : "/FinanceTrackerApp.build/Release-iphoneos/FinanceTrackerApp.build/Objects-normal/arm64/InMemoryAppSettingsRepository.o",
+    "llvm-bc" : "/Users/roman/Documents/Projects/CACTUS STUDIO/FINANCE TRACKER/Build/Build/Intermediates.noindex/FinanceTrackerApp.build/Release-iphoneos/FinanceTrackerApp.build/Objects-normal/arm64/InMemoryAppSettingsRepository.bc",
+    "object" : "/Users/roman/Documents/Projects/CACTUS STUDIO/FINANCE TRACKER/Build/Build/Intermediates.noindex/FinanceTrackerApp.build/Release-iphoneos/FinanceTrackerApp.build/Objects-normal/arm64/InMemoryAppSettingsRepository.o"
+  },
+  "/Users/roman/Documents/Projects/CACTUS STUDIO/FINANCE TRACKER/FinanceTrackerApp/Data/Repositories/InMemoryCategoryAliasRepository.swift" : {
+    "index-unit-output-path" : "/FinanceTrackerApp.build/Release-iphoneos/FinanceTrackerApp.build/Objects-normal/arm64/InMemoryCategoryAliasRepository.o",
+    "llvm-bc" : "/Users/roman/Documents/Projects/CACTUS STUDIO/FINANCE TRACKER/Build/Build/Intermediates.noindex/FinanceTrackerApp.build/Release-iphoneos/FinanceTrackerApp.build/Objects-normal/arm64/InMemoryCategoryAliasRepository.bc",
+    "object" : "/Users/roman/Documents/Projects/CACTUS STUDIO/FINANCE TRACKER/Build/Build/Intermediates.noindex/FinanceTrackerApp.build/Release-iphoneos/FinanceTrackerApp.build/Objects-normal/arm64/InMemoryCategoryAliasRepository.o"
+  },
+  "/Users/roman/Documents/Projects/CACTUS STUDIO/FINANCE TRACKER/FinanceTrackerApp/Data/Repositories/InMemoryCategoryRepository.swift" : {
+    "index-unit-output-path" : "/FinanceTrackerApp.build/Release-iphoneos/FinanceTrackerApp.build/Objects-normal/arm64/InMemoryCategoryRepository.o",
+    "llvm-bc" : "/Users/roman/Documents/Projects/CACTUS STUDIO/FINANCE TRACKER/Build/Build/Intermediates.noindex/FinanceTrackerApp.build/Release-iphoneos/FinanceTrackerApp.build/Objects-normal/arm64/InMemoryCategoryRepository.bc",
+    "object" : "/Users/roman/Documents/Projects/CACTUS STUDIO/FINANCE TRACKER/Build/Build/Intermediates.noindex/FinanceTrackerApp.build/Release-iphoneos/FinanceTrackerApp.build/Objects-normal/arm64/InMemoryCategoryRepository.o"
+  },
+  "/Users/roman/Documents/Projects/CACTUS STUDIO/FINANCE TRACKER/FinanceTrackerApp/Data/Repositories/InMemoryStreakRepository.swift" : {
+    "index-unit-output-path" : "/FinanceTrackerApp.build/Release-iphoneos/FinanceTrackerApp.build/Objects-normal/arm64/InMemoryStreakRepository.o",
+    "llvm-bc" : "/Users/roman/Documents/Projects/CACTUS STUDIO/FINANCE TRACKER/Build/Build/Intermediates.noindex/FinanceTrackerApp.build/Release-iphoneos/FinanceTrackerApp.build/Objects-normal/arm64/InMemoryStreakRepository.bc",
+    "object" : "/Users/roman/Documents/Projects/CACTUS STUDIO/FINANCE TRACKER/Build/Build/Intermediates.noindex/FinanceTrackerApp.build/Release-iphoneos/FinanceTrackerApp.build/Objects-normal/arm64/InMemoryStreakRepository.o"
+  },
+  "/Users/roman/Documents/Projects/CACTUS STUDIO/FINANCE TRACKER/FinanceTrackerApp/Data/Repositories/InMemoryTransactionRepository.swift" : {
+    "index-unit-output-path" : "/FinanceTrackerApp.build/Release-iphoneos/FinanceTrackerApp.build/Objects-normal/arm64/InMemoryTransactionRepository.o",
+    "llvm-bc" : "/Users/roman/Documents/Projects/CACTUS STUDIO/FINANCE TRACKER/Build/Build/Intermediates.noindex/FinanceTrackerApp.build/Release-iphoneos/FinanceTrackerApp.build/Objects-normal/arm64/InMemoryTransactionRepository.bc",
+    "object" : "/Users/roman/Documents/Projects/CACTUS STUDIO/FINANCE TRACKER/Build/Build/Intermediates.noindex/FinanceTrackerApp.build/Release-iphoneos/FinanceTrackerApp.build/Objects-normal/arm64/InMemoryTransactionRepository.o"
+  },
+  "/Users/roman/Documents/Projects/CACTUS STUDIO/FINANCE TRACKER/FinanceTrackerApp/Data/Repositories/InMemoryUserProfileRepository.swift" : {
+    "index-unit-output-path" : "/FinanceTrackerApp.build/Release-iphoneos/FinanceTrackerApp.build/Objects-normal/arm64/InMemoryUserProfileRepository.o",
+    "llvm-bc" : "/Users/roman/Documents/Projects/CACTUS STUDIO/FINANCE TRACKER/Build/Build/Intermediates.noindex/FinanceTrackerApp.build/Release-iphoneos/FinanceTrackerApp.build/Objects-normal/arm64/InMemoryUserProfileRepository.bc",
+    "object" : "/Users/roman/Documents/Projects/CACTUS STUDIO/FINANCE TRACKER/Build/Build/Intermediates.noindex/FinanceTrackerApp.build/Release-iphoneos/FinanceTrackerApp.build/Objects-normal/arm64/InMemoryUserProfileRepository.o"
+  },
+  "/Users/roman/Documents/Projects/CACTUS STUDIO/FINANCE TRACKER/FinanceTrackerApp/Data/Repositories/SQLiteAppSettingsRepository.swift" : {
+    "index-unit-output-path" : "/FinanceTrackerApp.build/Release-iphoneos/FinanceTrackerApp.build/Objects-normal/arm64/SQLiteAppSettingsRepository.o",
+    "llvm-bc" : "/Users/roman/Documents/Projects/CACTUS STUDIO/FINANCE TRACKER/Build/Build/Intermediates.noindex/FinanceTrackerApp.build/Release-iphoneos/FinanceTrackerApp.build/Objects-normal/arm64/SQLiteAppSettingsRepository.bc",
+    "object" : "/Users/roman/Documents/Projects/CACTUS STUDIO/FINANCE TRACKER/Build/Build/Intermediates.noindex/FinanceTrackerApp.build/Release-iphoneos/FinanceTrackerApp.build/Objects-normal/arm64/SQLiteAppSettingsRepository.o"
+  },
+  "/Users/roman/Documents/Projects/CACTUS STUDIO/FINANCE TRACKER/FinanceTrackerApp/Data/Repositories/SQLiteCategoryAliasRepository.swift" : {
+    "index-unit-output-path" : "/FinanceTrackerApp.build/Release-iphoneos/FinanceTrackerApp.build/Objects-normal/arm64/SQLiteCategoryAliasRepository.o",
+    "llvm-bc" : "/Users/roman/Documents/Projects/CACTUS STUDIO/FINANCE TRACKER/Build/Build/Intermediates.noindex/FinanceTrackerApp.build/Release-iphoneos/FinanceTrackerApp.build/Objects-normal/arm64/SQLiteCategoryAliasRepository.bc",
+    "object" : "/Users/roman/Documents/Projects/CACTUS STUDIO/FINANCE TRACKER/Build/Build/Intermediates.noindex/FinanceTrackerApp.build/Release-iphoneos/FinanceTrackerApp.build/Objects-normal/arm64/SQLiteCategoryAliasRepository.o"
+  },
+  "/Users/roman/Documents/Projects/CACTUS STUDIO/FINANCE TRACKER/FinanceTrackerApp/Data/Repositories/SQLiteCategoryRepository.swift" : {
+    "index-unit-output-path" : "/FinanceTrackerApp.build/Release-iphoneos/FinanceTrackerApp.build/Objects-normal/arm64/SQLiteCategoryRepository.o",
+    "llvm-bc" : "/Users/roman/Documents/Projects/CACTUS STUDIO/FINANCE TRACKER/Build/Build/Intermediates.noindex/FinanceTrackerApp.build/Release-iphoneos/FinanceTrackerApp.build/Objects-normal/arm64/SQLiteCategoryRepository.bc",
+    "object" : "/Users/roman/Documents/Projects/CACTUS STUDIO/FINANCE TRACKER/Build/Build/Intermediates.noindex/FinanceTrackerApp.build/Release-iphoneos/FinanceTrackerApp.build/Objects-normal/arm64/SQLiteCategoryRepository.o"
+  },
+  "/Users/roman/Documents/Projects/CACTUS STUDIO/FINANCE TRACKER/FinanceTrackerApp/Data/Repositories/SQLiteStreakRepository.swift" : {
+    "index-unit-output-path" : "/FinanceTrackerApp.build/Release-iphoneos/FinanceTrackerApp.build/Objects-normal/arm64/SQLiteStreakRepository.o",
+    "llvm-bc" : "/Users/roman/Documents/Projects/CACTUS STUDIO/FINANCE TRACKER/Build/Build/Intermediates.noindex/FinanceTrackerApp.build/Release-iphoneos/FinanceTrackerApp.build/Objects-normal/arm64/SQLiteStreakRepository.bc",
+    "object" : "/Users/roman/Documents/Projects/CACTUS STUDIO/FINANCE TRACKER/Build/Build/Intermediates.noindex/FinanceTrackerApp.build/Release-iphoneos/FinanceTrackerApp.build/Objects-normal/arm64/SQLiteStreakRepository.o"
+  },
+  "/Users/roman/Documents/Projects/CACTUS STUDIO/FINANCE TRACKER/FinanceTrackerApp/Data/Repositories/SQLiteTransactionRepository.swift" : {
+    "index-unit-output-path" : "/FinanceTrackerApp.build/Release-iphoneos/FinanceTrackerApp.build/Objects-normal/arm64/SQLiteTransactionRepository.o",
+    "llvm-bc" : "/Users/roman/Documents/Projects/CACTUS STUDIO/FINANCE TRACKER/Build/Build/Intermediates.noindex/FinanceTrackerApp.build/Release-iphoneos/FinanceTrackerApp.build/Objects-normal/arm64/SQLiteTransactionRepository.bc",
+    "object" : "/Users/roman/Documents/Projects/CACTUS STUDIO/FINANCE TRACKER/Build/Build/Intermediates.noindex/FinanceTrackerApp.build/Release-iphoneos/FinanceTrackerApp.build/Objects-normal/arm64/SQLiteTransactionRepository.o"
+  },
+  "/Users/roman/Documents/Projects/CACTUS STUDIO/FINANCE TRACKER/FinanceTrackerApp/Data/Repositories/SQLiteUserProfileRepository.swift" : {
+    "index-unit-output-path" : "/FinanceTrackerApp.build/Release-iphoneos/FinanceTrackerApp.build/Objects-normal/arm64/SQLiteUserProfileRepository.o",
+    "llvm-bc" : "/Users/roman/Documents/Projects/CACTUS STUDIO/FINANCE TRACKER/Build/Build/Intermediates.noindex/FinanceTrackerApp.build/Release-iphoneos/FinanceTrackerApp.build/Objects-normal/arm64/SQLiteUserProfileRepository.bc",
+    "object" : "/Users/roman/Documents/Projects/CACTUS STUDIO/FINANCE TRACKER/Build/Build/Intermediates.noindex/FinanceTrackerApp.build/Release-iphoneos/FinanceTrackerApp.build/Objects-normal/arm64/SQLiteUserProfileRepository.o"
+  },
+  "/Users/roman/Documents/Projects/CACTUS STUDIO/FINANCE TRACKER/FinanceTrackerApp/Data/Stores/TransactionStore.swift" : {
+    "index-unit-output-path" : "/FinanceTrackerApp.build/Release-iphoneos/FinanceTrackerApp.build/Objects-normal/arm64/TransactionStore.o",
+    "llvm-bc" : "/Users/roman/Documents/Projects/CACTUS STUDIO/FINANCE TRACKER/Build/Build/Intermediates.noindex/FinanceTrackerApp.build/Release-iphoneos/FinanceTrackerApp.build/Objects-normal/arm64/TransactionStore.bc",
+    "object" : "/Users/roman/Documents/Projects/CACTUS STUDIO/FINANCE TRACKER/Build/Build/Intermediates.noindex/FinanceTrackerApp.build/Release-iphoneos/FinanceTrackerApp.build/Objects-normal/arm64/TransactionStore.o"
+  },
+  "/Users/roman/Documents/Projects/CACTUS STUDIO/FINANCE TRACKER/FinanceTrackerApp/Domain/Entities/Category.swift" : {
+    "index-unit-output-path" : "/FinanceTrackerApp.build/Release-iphoneos/FinanceTrackerApp.build/Objects-normal/arm64/Category.o",
+    "llvm-bc" : "/Users/roman/Documents/Projects/CACTUS STUDIO/FINANCE TRACKER/Build/Build/Intermediates.noindex/FinanceTrackerApp.build/Release-iphoneos/FinanceTrackerApp.build/Objects-normal/arm64/Category.bc",
+    "object" : "/Users/roman/Documents/Projects/CACTUS STUDIO/FINANCE TRACKER/Build/Build/Intermediates.noindex/FinanceTrackerApp.build/Release-iphoneos/FinanceTrackerApp.build/Objects-normal/arm64/Category.o"
+  },
+  "/Users/roman/Documents/Projects/CACTUS STUDIO/FINANCE TRACKER/FinanceTrackerApp/Domain/Entities/CategoryAlias.swift" : {
+    "index-unit-output-path" : "/FinanceTrackerApp.build/Release-iphoneos/FinanceTrackerApp.build/Objects-normal/arm64/CategoryAlias.o",
+    "llvm-bc" : "/Users/roman/Documents/Projects/CACTUS STUDIO/FINANCE TRACKER/Build/Build/Intermediates.noindex/FinanceTrackerApp.build/Release-iphoneos/FinanceTrackerApp.build/Objects-normal/arm64/CategoryAlias.bc",
+    "object" : "/Users/roman/Documents/Projects/CACTUS STUDIO/FINANCE TRACKER/Build/Build/Intermediates.noindex/FinanceTrackerApp.build/Release-iphoneos/FinanceTrackerApp.build/Objects-normal/arm64/CategoryAlias.o"
+  },
+  "/Users/roman/Documents/Projects/CACTUS STUDIO/FINANCE TRACKER/FinanceTrackerApp/Domain/Entities/CharacterState.swift" : {
+    "index-unit-output-path" : "/FinanceTrackerApp.build/Release-iphoneos/FinanceTrackerApp.build/Objects-normal/arm64/CharacterState.o",
+    "llvm-bc" : "/Users/roman/Documents/Projects/CACTUS STUDIO/FINANCE TRACKER/Build/Build/Intermediates.noindex/FinanceTrackerApp.build/Release-iphoneos/FinanceTrackerApp.build/Objects-normal/arm64/CharacterState.bc",
+    "object" : "/Users/roman/Documents/Projects/CACTUS STUDIO/FINANCE TRACKER/Build/Build/Intermediates.noindex/FinanceTrackerApp.build/Release-iphoneos/FinanceTrackerApp.build/Objects-normal/arm64/CharacterState.o"
+  },
+  "/Users/roman/Documents/Projects/CACTUS STUDIO/FINANCE TRACKER/FinanceTrackerApp/Domain/Entities/DailySummary.swift" : {
+    "index-unit-output-path" : "/FinanceTrackerApp.build/Release-iphoneos/FinanceTrackerApp.build/Objects-normal/arm64/DailySummary.o",
+    "llvm-bc" : "/Users/roman/Documents/Projects/CACTUS STUDIO/FINANCE TRACKER/Build/Build/Intermediates.noindex/FinanceTrackerApp.build/Release-iphoneos/FinanceTrackerApp.build/Objects-normal/arm64/DailySummary.bc",
+    "object" : "/Users/roman/Documents/Projects/CACTUS STUDIO/FINANCE TRACKER/Build/Build/Intermediates.noindex/FinanceTrackerApp.build/Release-iphoneos/FinanceTrackerApp.build/Objects-normal/arm64/DailySummary.o"
+  },
+  "/Users/roman/Documents/Projects/CACTUS STUDIO/FINANCE TRACKER/FinanceTrackerApp/Domain/Entities/PersistedAppSettings.swift" : {
+    "index-unit-output-path" : "/FinanceTrackerApp.build/Release-iphoneos/FinanceTrackerApp.build/Objects-normal/arm64/PersistedAppSettings.o",
+    "llvm-bc" : "/Users/roman/Documents/Projects/CACTUS STUDIO/FINANCE TRACKER/Build/Build/Intermediates.noindex/FinanceTrackerApp.build/Release-iphoneos/FinanceTrackerApp.build/Objects-normal/arm64/PersistedAppSettings.bc",
+    "object" : "/Users/roman/Documents/Projects/CACTUS STUDIO/FINANCE TRACKER/Build/Build/Intermediates.noindex/FinanceTrackerApp.build/Release-iphoneos/FinanceTrackerApp.build/Objects-normal/arm64/PersistedAppSettings.o"
+  },
+  "/Users/roman/Documents/Projects/CACTUS STUDIO/FINANCE TRACKER/FinanceTrackerApp/Domain/Entities/ReminderSettings.swift" : {
+    "index-unit-output-path" : "/FinanceTrackerApp.build/Release-iphoneos/FinanceTrackerApp.build/Objects-normal/arm64/ReminderSettings.o",
+    "llvm-bc" : "/Users/roman/Documents/Projects/CACTUS STUDIO/FINANCE TRACKER/Build/Build/Intermediates.noindex/FinanceTrackerApp.build/Release-iphoneos/FinanceTrackerApp.build/Objects-normal/arm64/ReminderSettings.bc",
+    "object" : "/Users/roman/Documents/Projects/CACTUS STUDIO/FINANCE TRACKER/Build/Build/Intermediates.noindex/FinanceTrackerApp.build/Release-iphoneos/FinanceTrackerApp.build/Objects-normal/arm64/ReminderSettings.o"
+  },
+  "/Users/roman/Documents/Projects/CACTUS STUDIO/FINANCE TRACKER/FinanceTrackerApp/Domain/Entities/Streak.swift" : {
+    "index-unit-output-path" : "/FinanceTrackerApp.build/Release-iphoneos/FinanceTrackerApp.build/Objects-normal/arm64/Streak.o",
+    "llvm-bc" : "/Users/roman/Documents/Projects/CACTUS STUDIO/FINANCE TRACKER/Build/Build/Intermediates.noindex/FinanceTrackerApp.build/Release-iphoneos/FinanceTrackerApp.build/Objects-normal/arm64/Streak.bc",
+    "object" : "/Users/roman/Documents/Projects/CACTUS STUDIO/FINANCE TRACKER/Build/Build/Intermediates.noindex/FinanceTrackerApp.build/Release-iphoneos/FinanceTrackerApp.build/Objects-normal/arm64/Streak.o"
+  },
+  "/Users/roman/Documents/Projects/CACTUS STUDIO/FINANCE TRACKER/FinanceTrackerApp/Domain/Entities/Transaction.swift" : {
+    "index-unit-output-path" : "/FinanceTrackerApp.build/Release-iphoneos/FinanceTrackerApp.build/Objects-normal/arm64/Transaction.o",
+    "llvm-bc" : "/Users/roman/Documents/Projects/CACTUS STUDIO/FINANCE TRACKER/Build/Build/Intermediates.noindex/FinanceTrackerApp.build/Release-iphoneos/FinanceTrackerApp.build/Objects-normal/arm64/Transaction.bc",
+    "object" : "/Users/roman/Documents/Projects/CACTUS STUDIO/FINANCE TRACKER/Build/Build/Intermediates.noindex/FinanceTrackerApp.build/Release-iphoneos/FinanceTrackerApp.build/Objects-normal/arm64/Transaction.o"
+  },
+  "/Users/roman/Documents/Projects/CACTUS STUDIO/FINANCE TRACKER/FinanceTrackerApp/Domain/Entities/UserProfile.swift" : {
+    "index-unit-output-path" : "/FinanceTrackerApp.build/Release-iphoneos/FinanceTrackerApp.build/Objects-normal/arm64/UserProfile.o",
+    "llvm-bc" : "/Users/roman/Documents/Projects/CACTUS STUDIO/FINANCE TRACKER/Build/Build/Intermediates.noindex/FinanceTrackerApp.build/Release-iphoneos/FinanceTrackerApp.build/Objects-normal/arm64/UserProfile.bc",
+    "object" : "/Users/roman/Documents/Projects/CACTUS STUDIO/FINANCE TRACKER/Build/Build/Intermediates.noindex/FinanceTrackerApp.build/Release-iphoneos/FinanceTrackerApp.build/Objects-normal/arm64/UserProfile.o"
+  },
+  "/Users/roman/Documents/Projects/CACTUS STUDIO/FINANCE TRACKER/FinanceTrackerApp/Domain/Repositories/AppSettingsRepository.swift" : {
+    "index-unit-output-path" : "/FinanceTrackerApp.build/Release-iphoneos/FinanceTrackerApp.build/Objects-normal/arm64/AppSettingsRepository.o",
+    "llvm-bc" : "/Users/roman/Documents/Projects/CACTUS STUDIO/FINANCE TRACKER/Build/Build/Intermediates.noindex/FinanceTrackerApp.build/Release-iphoneos/FinanceTrackerApp.build/Objects-normal/arm64/AppSettingsRepository.bc",
+    "object" : "/Users/roman/Documents/Projects/CACTUS STUDIO/FINANCE TRACKER/Build/Build/Intermediates.noindex/FinanceTrackerApp.build/Release-iphoneos/FinanceTrackerApp.build/Objects-normal/arm64/AppSettingsRepository.o"
+  },
+  "/Users/roman/Documents/Projects/CACTUS STUDIO/FINANCE TRACKER/FinanceTrackerApp/Domain/Repositories/CategoryAliasRepository.swift" : {
+    "index-unit-output-path" : "/FinanceTrackerApp.build/Release-iphoneos/FinanceTrackerApp.build/Objects-normal/arm64/CategoryAliasRepository.o",
+    "llvm-bc" : "/Users/roman/Documents/Projects/CACTUS STUDIO/FINANCE TRACKER/Build/Build/Intermediates.noindex/FinanceTrackerApp.build/Release-iphoneos/FinanceTrackerApp.build/Objects-normal/arm64/CategoryAliasRepository.bc",
+    "object" : "/Users/roman/Documents/Projects/CACTUS STUDIO/FINANCE TRACKER/Build/Build/Intermediates.noindex/FinanceTrackerApp.build/Release-iphoneos/FinanceTrackerApp.build/Objects-normal/arm64/CategoryAliasRepository.o"
+  },
+  "/Users/roman/Documents/Projects/CACTUS STUDIO/FINANCE TRACKER/FinanceTrackerApp/Domain/Repositories/CategoryRepository.swift" : {
+    "index-unit-output-path" : "/FinanceTrackerApp.build/Release-iphoneos/FinanceTrackerApp.build/Objects-normal/arm64/CategoryRepository.o",
+    "llvm-bc" : "/Users/roman/Documents/Projects/CACTUS STUDIO/FINANCE TRACKER/Build/Build/Intermediates.noindex/FinanceTrackerApp.build/Release-iphoneos/FinanceTrackerApp.build/Objects-normal/arm64/CategoryRepository.bc",
+    "object" : "/Users/roman/Documents/Projects/CACTUS STUDIO/FINANCE TRACKER/Build/Build/Intermediates.noindex/FinanceTrackerApp.build/Release-iphoneos/FinanceTrackerApp.build/Objects-normal/arm64/CategoryRepository.o"
+  },
+  "/Users/roman/Documents/Projects/CACTUS STUDIO/FINANCE TRACKER/FinanceTrackerApp/Domain/Repositories/StreakRepository.swift" : {
+    "index-unit-output-path" : "/FinanceTrackerApp.build/Release-iphoneos/FinanceTrackerApp.build/Objects-normal/arm64/StreakRepository.o",
+    "llvm-bc" : "/Users/roman/Documents/Projects/CACTUS STUDIO/FINANCE TRACKER/Build/Build/Intermediates.noindex/FinanceTrackerApp.build/Release-iphoneos/FinanceTrackerApp.build/Objects-normal/arm64/StreakRepository.bc",
+    "object" : "/Users/roman/Documents/Projects/CACTUS STUDIO/FINANCE TRACKER/Build/Build/Intermediates.noindex/FinanceTrackerApp.build/Release-iphoneos/FinanceTrackerApp.build/Objects-normal/arm64/StreakRepository.o"
+  },
+  "/Users/roman/Documents/Projects/CACTUS STUDIO/FINANCE TRACKER/FinanceTrackerApp/Domain/Repositories/TransactionRepository.swift" : {
+    "index-unit-output-path" : "/FinanceTrackerApp.build/Release-iphoneos/FinanceTrackerApp.build/Objects-normal/arm64/TransactionRepository.o",
+    "llvm-bc" : "/Users/roman/Documents/Projects/CACTUS STUDIO/FINANCE TRACKER/Build/Build/Intermediates.noindex/FinanceTrackerApp.build/Release-iphoneos/FinanceTrackerApp.build/Objects-normal/arm64/TransactionRepository.bc",
+    "object" : "/Users/roman/Documents/Projects/CACTUS STUDIO/FINANCE TRACKER/Build/Build/Intermediates.noindex/FinanceTrackerApp.build/Release-iphoneos/FinanceTrackerApp.build/Objects-normal/arm64/TransactionRepository.o"
+  },
+  "/Users/roman/Documents/Projects/CACTUS STUDIO/FINANCE TRACKER/FinanceTrackerApp/Domain/Repositories/UserProfileRepository.swift" : {
+    "index-unit-output-path" : "/FinanceTrackerApp.build/Release-iphoneos/FinanceTrackerApp.build/Objects-normal/arm64/UserProfileRepository.o",
+    "llvm-bc" : "/Users/roman/Documents/Projects/CACTUS STUDIO/FINANCE TRACKER/Build/Build/Intermediates.noindex/FinanceTrackerApp.build/Release-iphoneos/FinanceTrackerApp.build/Objects-normal/arm64/UserProfileRepository.bc",
+    "object" : "/Users/roman/Documents/Projects/CACTUS STUDIO/FINANCE TRACKER/Build/Build/Intermediates.noindex/FinanceTrackerApp.build/Release-iphoneos/FinanceTrackerApp.build/Objects-normal/arm64/UserProfileRepository.o"
+  },
+  "/Users/roman/Documents/Projects/CACTUS STUDIO/FINANCE TRACKER/FinanceTrackerApp/Domain/Services/DailySummaryBuilder.swift" : {
+    "index-unit-output-path" : "/FinanceTrackerApp.build/Release-iphoneos/FinanceTrackerApp.build/Objects-normal/arm64/DailySummaryBuilder.o",
+    "llvm-bc" : "/Users/roman/Documents/Projects/CACTUS STUDIO/FINANCE TRACKER/Build/Build/Intermediates.noindex/FinanceTrackerApp.build/Release-iphoneos/FinanceTrackerApp.build/Objects-normal/arm64/DailySummaryBuilder.bc",
+    "object" : "/Users/roman/Documents/Projects/CACTUS STUDIO/FINANCE TRACKER/Build/Build/Intermediates.noindex/FinanceTrackerApp.build/Release-iphoneos/FinanceTrackerApp.build/Objects-normal/arm64/DailySummaryBuilder.o"
+  },
+  "/Users/roman/Documents/Projects/CACTUS STUDIO/FINANCE TRACKER/FinanceTrackerApp/Domain/Services/StreakCalculator.swift" : {
+    "index-unit-output-path" : "/FinanceTrackerApp.build/Release-iphoneos/FinanceTrackerApp.build/Objects-normal/arm64/StreakCalculator.o",
+    "llvm-bc" : "/Users/roman/Documents/Projects/CACTUS STUDIO/FINANCE TRACKER/Build/Build/Intermediates.noindex/FinanceTrackerApp.build/Release-iphoneos/FinanceTrackerApp.build/Objects-normal/arm64/StreakCalculator.bc",
+    "object" : "/Users/roman/Documents/Projects/CACTUS STUDIO/FINANCE TRACKER/Build/Build/Intermediates.noindex/FinanceTrackerApp.build/Release-iphoneos/FinanceTrackerApp.build/Objects-normal/arm64/StreakCalculator.o"
+  },
+  "/Users/roman/Documents/Projects/CACTUS STUDIO/FINANCE TRACKER/FinanceTrackerApp/Domain/Services/TransactionParser.swift" : {
+    "index-unit-output-path" : "/FinanceTrackerApp.build/Release-iphoneos/FinanceTrackerApp.build/Objects-normal/arm64/TransactionParser.o",
+    "llvm-bc" : "/Users/roman/Documents/Projects/CACTUS STUDIO/FINANCE TRACKER/Build/Build/Intermediates.noindex/FinanceTrackerApp.build/Release-iphoneos/FinanceTrackerApp.build/Objects-normal/arm64/TransactionParser.bc",
+    "object" : "/Users/roman/Documents/Projects/CACTUS STUDIO/FINANCE TRACKER/Build/Build/Intermediates.noindex/FinanceTrackerApp.build/Release-iphoneos/FinanceTrackerApp.build/Objects-normal/arm64/TransactionParser.o"
+  },
+  "/Users/roman/Documents/Projects/CACTUS STUDIO/FINANCE TRACKER/FinanceTrackerApp/Features/BigPicture/BigPictureLogic.swift" : {
+    "index-unit-output-path" : "/FinanceTrackerApp.build/Release-iphoneos/FinanceTrackerApp.build/Objects-normal/arm64/BigPictureLogic.o",
+    "llvm-bc" : "/Users/roman/Documents/Projects/CACTUS STUDIO/FINANCE TRACKER/Build/Build/Intermediates.noindex/FinanceTrackerApp.build/Release-iphoneos/FinanceTrackerApp.build/Objects-normal/arm64/BigPictureLogic.bc",
+    "object" : "/Users/roman/Documents/Projects/CACTUS STUDIO/FINANCE TRACKER/Build/Build/Intermediates.noindex/FinanceTrackerApp.build/Release-iphoneos/FinanceTrackerApp.build/Objects-normal/arm64/BigPictureLogic.o"
+  },
+  "/Users/roman/Documents/Projects/CACTUS STUDIO/FINANCE TRACKER/FinanceTrackerApp/Features/History/HistoryView.swift" : {
+    "index-unit-output-path" : "/FinanceTrackerApp.build/Release-iphoneos/FinanceTrackerApp.build/Objects-normal/arm64/HistoryView.o",
+    "llvm-bc" : "/Users/roman/Documents/Projects/CACTUS STUDIO/FINANCE TRACKER/Build/Build/Intermediates.noindex/FinanceTrackerApp.build/Release-iphoneos/FinanceTrackerApp.build/Objects-normal/arm64/HistoryView.bc",
+    "object" : "/Users/roman/Documents/Projects/CACTUS STUDIO/FINANCE TRACKER/Build/Build/Intermediates.noindex/FinanceTrackerApp.build/Release-iphoneos/FinanceTrackerApp.build/Objects-normal/arm64/HistoryView.o"
+  },
+  "/Users/roman/Documents/Projects/CACTUS STUDIO/FINANCE TRACKER/FinanceTrackerApp/Features/History/HistoryViewModel.swift" : {
+    "index-unit-output-path" : "/FinanceTrackerApp.build/Release-iphoneos/FinanceTrackerApp.build/Objects-normal/arm64/HistoryViewModel.o",
+    "llvm-bc" : "/Users/roman/Documents/Projects/CACTUS STUDIO/FINANCE TRACKER/Build/Build/Intermediates.noindex/FinanceTrackerApp.build/Release-iphoneos/FinanceTrackerApp.build/Objects-normal/arm64/HistoryViewModel.bc",
+    "object" : "/Users/roman/Documents/Projects/CACTUS STUDIO/FINANCE TRACKER/Build/Build/Intermediates.noindex/FinanceTrackerApp.build/Release-iphoneos/FinanceTrackerApp.build/Objects-normal/arm64/HistoryViewModel.o"
+  },
+  "/Users/roman/Documents/Projects/CACTUS STUDIO/FINANCE TRACKER/FinanceTrackerApp/Features/Home/HomeSupportingViews.swift" : {
+    "index-unit-output-path" : "/FinanceTrackerApp.build/Release-iphoneos/FinanceTrackerApp.build/Objects-normal/arm64/HomeSupportingViews.o",
+    "llvm-bc" : "/Users/roman/Documents/Projects/CACTUS STUDIO/FINANCE TRACKER/Build/Build/Intermediates.noindex/FinanceTrackerApp.build/Release-iphoneos/FinanceTrackerApp.build/Objects-normal/arm64/HomeSupportingViews.bc",
+    "object" : "/Users/roman/Documents/Projects/CACTUS STUDIO/FINANCE TRACKER/Build/Build/Intermediates.noindex/FinanceTrackerApp.build/Release-iphoneos/FinanceTrackerApp.build/Objects-normal/arm64/HomeSupportingViews.o"
+  },
+  "/Users/roman/Documents/Projects/CACTUS STUDIO/FINANCE TRACKER/FinanceTrackerApp/Features/Home/HomeView.swift" : {
+    "index-unit-output-path" : "/FinanceTrackerApp.build/Release-iphoneos/FinanceTrackerApp.build/Objects-normal/arm64/HomeView.o",
+    "llvm-bc" : "/Users/roman/Documents/Projects/CACTUS STUDIO/FINANCE TRACKER/Build/Build/Intermediates.noindex/FinanceTrackerApp.build/Release-iphoneos/FinanceTrackerApp.build/Objects-normal/arm64/HomeView.bc",
+    "object" : "/Users/roman/Documents/Projects/CACTUS STUDIO/FINANCE TRACKER/Build/Build/Intermediates.noindex/FinanceTrackerApp.build/Release-iphoneos/FinanceTrackerApp.build/Objects-normal/arm64/HomeView.o"
+  },
+  "/Users/roman/Documents/Projects/CACTUS STUDIO/FINANCE TRACKER/FinanceTrackerApp/Features/Home/HomeViewModel.swift" : {
+    "index-unit-output-path" : "/FinanceTrackerApp.build/Release-iphoneos/FinanceTrackerApp.build/Objects-normal/arm64/HomeViewModel.o",
+    "llvm-bc" : "/Users/roman/Documents/Projects/CACTUS STUDIO/FINANCE TRACKER/Build/Build/Intermediates.noindex/FinanceTrackerApp.build/Release-iphoneos/FinanceTrackerApp.build/Objects-normal/arm64/HomeViewModel.bc",
+    "object" : "/Users/roman/Documents/Projects/CACTUS STUDIO/FINANCE TRACKER/Build/Build/Intermediates.noindex/FinanceTrackerApp.build/Release-iphoneos/FinanceTrackerApp.build/Objects-normal/arm64/HomeViewModel.o"
+  },
+  "/Users/roman/Documents/Projects/CACTUS STUDIO/FINANCE TRACKER/FinanceTrackerApp/Features/Settings/SettingsView.swift" : {
+    "index-unit-output-path" : "/FinanceTrackerApp.build/Release-iphoneos/FinanceTrackerApp.build/Objects-normal/arm64/SettingsView.o",
+    "llvm-bc" : "/Users/roman/Documents/Projects/CACTUS STUDIO/FINANCE TRACKER/Build/Build/Intermediates.noindex/FinanceTrackerApp.build/Release-iphoneos/FinanceTrackerApp.build/Objects-normal/arm64/SettingsView.bc",
+    "object" : "/Users/roman/Documents/Projects/CACTUS STUDIO/FINANCE TRACKER/Build/Build/Intermediates.noindex/FinanceTrackerApp.build/Release-iphoneos/FinanceTrackerApp.build/Objects-normal/arm64/SettingsView.o"
+  },
+  "/Users/roman/Documents/Projects/CACTUS STUDIO/FINANCE TRACKER/FinanceTrackerApp/Features/Settings/SettingsViewModel.swift" : {
+    "index-unit-output-path" : "/FinanceTrackerApp.build/Release-iphoneos/FinanceTrackerApp.build/Objects-normal/arm64/SettingsViewModel.o",
+    "llvm-bc" : "/Users/roman/Documents/Projects/CACTUS STUDIO/FINANCE TRACKER/Build/Build/Intermediates.noindex/FinanceTrackerApp.build/Release-iphoneos/FinanceTrackerApp.build/Objects-normal/arm64/SettingsViewModel.bc",
+    "object" : "/Users/roman/Documents/Projects/CACTUS STUDIO/FINANCE TRACKER/Build/Build/Intermediates.noindex/FinanceTrackerApp.build/Release-iphoneos/FinanceTrackerApp.build/Objects-normal/arm64/SettingsViewModel.o"
+  }
+}

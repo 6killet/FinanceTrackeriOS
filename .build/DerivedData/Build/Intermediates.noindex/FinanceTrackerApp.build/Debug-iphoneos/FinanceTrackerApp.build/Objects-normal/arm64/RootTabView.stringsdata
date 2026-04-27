@@ -1,0 +1,16 @@
+{
+  "source": "/Users/roman/Documents/Projects/CACTUS STUDIO/FINANCE TRACKER/FinanceTrackerApp/Core/UI/RootTabView.swift",
+  "tables": {
+    "Localizable": [
+      {
+        "comment": "",
+        "key": "!",
+        "location": {
+          "startingColumn": 26,
+          "startingLine": 357
+        }
+      }
+    ]
+  },
+  "version": 1
+}

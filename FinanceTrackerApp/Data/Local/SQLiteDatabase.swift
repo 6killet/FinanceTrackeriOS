@@ -1,0 +1,285 @@
+import Foundation
+import SQLite3
+
+final class SQLiteDatabase {
+    private enum SchemaVersion {
+        static let current = 5
+    }
+
+    enum DatabaseError: Error {
+        case openFailed(String)
+        case prepareFailed(String)
+        case stepFailed(String)
+        case bindFailed(String)
+        case transactionFailed(String)
+    }
+
+    private let url: URL
+    private let accessQueue = DispatchQueue(label: "FinanceTrackerApp.SQLiteDatabase")
+    private let queueKey = DispatchSpecificKey<UInt8>()
+    private let queueContext: UInt8 = 1
+    private var handle: OpaquePointer?
+
+    init(url: URL) throws {
+        self.url = url
+        accessQueue.setSpecific(key: queueKey, value: queueContext)
+        try open()
+        try migrate()
+    }
+
+    deinit {
+        accessQueue.sync {
+            sqlite3_close(handle)
+        } as Void
+    }
+
+    static func liveURL(fileManager: FileManager = .default) throws -> URL {
+        let supportDirectory = try fileManager.url(
+            for: .applicationSupportDirectory,
+            in: .userDomainMask,
+            appropriateFor: nil,
+            create: true
+        )
+        let directory = supportDirectory.appendingPathComponent("FinanceTrackerApp", isDirectory: true)
+        try fileManager.createDirectory(at: directory, withIntermediateDirectories: true)
+        return directory.appendingPathComponent("FinanceTracker.sqlite")
+    }
+
+    func execute(_ sql: String) throws {
+        try withLockedAccess {
+            guard sqlite3_exec(handle, sql, nil, nil, nil) == SQLITE_OK else {
+                throw DatabaseError.stepFailed(lastErrorMessage())
+            }
+        }
+    }
+
+    func withStatement<T>(_ sql: String, _ body: (OpaquePointer?) throws -> T) throws -> T {
+        try withLockedAccess {
+            var statement: OpaquePointer?
+            guard sqlite3_prepare_v2(handle, sql, -1, &statement, nil) == SQLITE_OK else {
+                throw DatabaseError.prepareFailed(lastErrorMessage())
+            }
+
+            defer {
+                sqlite3_finalize(statement)
+            }
+
+            return try body(statement)
+        }
+    }
+
+    func inTransaction(_ body: () throws -> Void) throws {
+        do {
+            try execute("BEGIN IMMEDIATE TRANSACTION;")
+            try body()
+            try execute("COMMIT;")
+        } catch {
+            try? execute("ROLLBACK;")
+            throw DatabaseError.transactionFailed(String(describing: error))
+        }
+    }
+
+    func bind(text: String, at index: Int32, in statement: OpaquePointer?) throws {
+        guard sqlite3_bind_text(statement, index, text, -1, sqliteTransient) == SQLITE_OK else {
+            throw DatabaseError.bindFailed(lastErrorMessage())
+        }
+    }
+
+    func bind(optionalText: String?, at index: Int32, in statement: OpaquePointer?) throws {
+        if let optionalText {
+            try bind(text: optionalText, at: index, in: statement)
+        } else {
+            guard sqlite3_bind_null(statement, index) == SQLITE_OK else {
+                throw DatabaseError.bindFailed(lastErrorMessage())
+            }
+        }
+    }
+
+    func bind(double: Double, at index: Int32, in statement: OpaquePointer?) throws {
+        guard sqlite3_bind_double(statement, index, double) == SQLITE_OK else {
+            throw DatabaseError.bindFailed(lastErrorMessage())
+        }
+    }
+
+    func bind(int: Int32, at index: Int32, in statement: OpaquePointer?) throws {
+        guard sqlite3_bind_int(statement, index, int) == SQLITE_OK else {
+            throw DatabaseError.bindFailed(lastErrorMessage())
+        }
+    }
+
+    private func open() throws {
+        try withLockedAccess {
+            let flags = SQLITE_OPEN_CREATE | SQLITE_OPEN_READWRITE | SQLITE_OPEN_FULLMUTEX
+            guard sqlite3_open_v2(url.path, &handle, flags, nil) == SQLITE_OK else {
+                throw DatabaseError.openFailed(lastErrorMessage())
+            }
+        }
+    }
+
+    private func migrate() throws {
+        let currentVersion = try schemaVersion()
+        guard currentVersion < SchemaVersion.current else { return }
+
+        try inTransaction {
+            if currentVersion < 1 {
+                try migrateToV1()
+                try setSchemaVersion(1)
+            }
+
+            if currentVersion < 2 {
+                try migrateToV2()
+                try setSchemaVersion(2)
+            }
+
+            if currentVersion < 3 {
+                try migrateToV3()
+                try setSchemaVersion(3)
+            }
+
+            if currentVersion < 4 {
+                try migrateToV4()
+                try setSchemaVersion(4)
+            }
+
+            if currentVersion < 5 {
+                try migrateToV5()
+                try setSchemaVersion(5)
+            }
+        }
+    }
+
+    private func migrateToV1() throws {
+        try execute(
+            """
+            CREATE TABLE IF NOT EXISTS transactions (
+                id TEXT PRIMARY KEY,
+                type TEXT NOT NULL,
+                amount TEXT NOT NULL,
+                category_id TEXT NOT NULL,
+                category_name TEXT NOT NULL,
+                category_icon TEXT NOT NULL,
+                category_color_hex TEXT NOT NULL DEFAULT '#2A9D8F',
+                note TEXT NOT NULL,
+                created_at REAL NOT NULL
+            );
+            """
+        )
+
+        try execute(
+            """
+            CREATE TABLE IF NOT EXISTS streak_state (
+                id INTEGER PRIMARY KEY CHECK (id = 1),
+                current_count INTEGER NOT NULL,
+                last_activity_date REAL
+            );
+            """
+        )
+
+        try execute(
+            """
+            CREATE TABLE IF NOT EXISTS app_settings (
+                key TEXT PRIMARY KEY,
+                value TEXT NOT NULL
+            );
+            """
+        )
+
+        try execute(
+            """
+            CREATE TABLE IF NOT EXISTS user_profile (
+                id TEXT PRIMARY KEY,
+                created_at REAL NOT NULL,
+                updated_at REAL NOT NULL,
+                language TEXT NOT NULL,
+                timezone_identifier TEXT NOT NULL,
+                base_currency TEXT NOT NULL,
+                onboarding_completed INTEGER NOT NULL,
+                reminders_enabled INTEGER NOT NULL
+            );
+            """
+        )
+    }
+
+    private func migrateToV2() throws {
+        try execute(
+            """
+            CREATE TABLE IF NOT EXISTS categories (
+                id TEXT PRIMARY KEY,
+                name TEXT NOT NULL,
+                icon TEXT NOT NULL
+            );
+            """
+        )
+    }
+
+    private func migrateToV3() throws {
+        try addColumnIfNeeded(table: "categories", column: "color_hex", definition: "TEXT NOT NULL DEFAULT '#2A9D8F'")
+        try addColumnIfNeeded(table: "transactions", column: "category_color_hex", definition: "TEXT NOT NULL DEFAULT '#2A9D8F'")
+    }
+
+    private func migrateToV4() throws {
+        try execute(
+            """
+            CREATE TABLE IF NOT EXISTS category_aliases (
+                id TEXT PRIMARY KEY,
+                phrase TEXT NOT NULL,
+                normalized_phrase TEXT NOT NULL UNIQUE,
+                category_id TEXT NOT NULL
+            );
+            """
+        )
+    }
+
+    private func migrateToV5() throws {
+        try addColumnIfNeeded(table: "transactions", column: "currency_code", definition: "TEXT NOT NULL DEFAULT 'USD'")
+    }
+
+    private func schemaVersion() throws -> Int {
+        try withStatement("PRAGMA user_version;") { statement in
+            guard sqlite3_step(statement) == SQLITE_ROW else { return 0 }
+            return Int(sqlite3_column_int(statement, 0))
+        }
+    }
+
+    private func setSchemaVersion(_ version: Int) throws {
+        try execute("PRAGMA user_version = \(version);")
+    }
+
+    private func addColumnIfNeeded(table: String, column: String, definition: String) throws {
+        let existingColumns = try tableColumns(for: table)
+        guard existingColumns.contains(column) == false else { return }
+        try execute("ALTER TABLE \(table) ADD COLUMN \(column) \(definition);")
+    }
+
+    private func tableColumns(for table: String) throws -> [String] {
+        try withStatement("PRAGMA table_info(\(table));") { statement in
+            var columns: [String] = []
+
+            while sqlite3_step(statement) == SQLITE_ROW {
+                guard let rawValue = sqlite3_column_text(statement, 1) else { continue }
+                columns.append(String(cString: rawValue))
+            }
+
+            return columns
+        }
+    }
+
+    private func lastErrorMessage() -> String {
+        guard let handle, let message = sqlite3_errmsg(handle) else {
+            return "Unknown SQLite error"
+        }
+        return String(cString: message)
+    }
+
+    private func withLockedAccess<T>(_ body: () throws -> T) throws -> T {
+        if DispatchQueue.getSpecific(key: queueKey) == queueContext {
+            return try body()
+        }
+
+        return try accessQueue.sync {
+            try body()
+        }
+    }
+}
+
+private let sqliteTransient = unsafeBitCast(-1, to: sqlite3_destructor_type.self)

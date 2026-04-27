@@ -1,0 +1,1974 @@
+import Charts
+import SwiftUI
+
+struct RootTabView: View {
+    @EnvironmentObject private var environment: AppEnvironment
+    @StateObject private var screenModels = RootScreenModels()
+    @State private var isAnalyzePaletteOpen = false
+    @State private var dragSelectedAnalyzeScreen: AppScreen?
+    @State private var isAnalyzeDragSelecting = false
+    @State private var analyzeToolFrames: [AppScreen: CGRect] = [:]
+    @State private var isManagementPaletteOpen = false
+    @State private var dragSelectedManagementScreen: AppScreen?
+    @State private var isManagementDragSelecting = false
+    @State private var managementToolFrames: [AppScreen: CGRect] = [:]
+    @State private var isAddMenuOpen = false
+    @State private var shouldIgnoreNextAddTap = false
+    @State private var dragSelectedAddKind: QuickTransactionKind?
+    @State private var isAddDragSelecting = false
+    @State private var addMenuItemFrames: [QuickTransactionKind: CGRect] = [:]
+    @State private var onboardingAnimationTrigger = 0
+
+    private let managementTools: [AnalyzeTool] = []
+    private let analyzeTools: [AnalyzeTool] = [
+        AnalyzeTool(screen: .history, systemImage: "clock.arrow.circlepath", tint: AppPalette.teal),
+        AnalyzeTool(screen: .overview, systemImage: "square.grid.2x2.fill", tint: AppPalette.purple)
+    ]
+
+    private var managementCarouselTabs: [AnalyzeTool] { [] }
+
+    var body: some View {
+        GeometryReader { proxy in
+            ZStack {
+                rootBackground
+
+                currentScreen
+                    .frame(width: proxy.size.width, height: proxy.size.height)
+                    .ignoresSafeArea()
+
+                if isAnalyzePaletteOpen || isManagementPaletteOpen || isAddMenuOpen {
+                    dismissBackdrop
+                        .frame(width: proxy.size.width, height: proxy.size.height)
+                        .zIndex(1)
+                }
+
+                if isManagementPaletteOpen {
+                    VStack {
+                        Spacer(minLength: 0)
+
+                        HStack {
+                            Spacer(minLength: 0)
+                            managementPalette
+                        }
+                        .padding(.leading, 22)
+                        .padding(.trailing, 22)
+                        .padding(.bottom, 94)
+                    }
+                    .frame(width: proxy.size.width, height: proxy.size.height)
+                    .transition(.move(edge: .bottom).combined(with: .opacity))
+                    .zIndex(2)
+                }
+
+                if isAnalyzePaletteOpen {
+                    VStack {
+                        Spacer(minLength: 0)
+
+                        HStack {
+                            analyzePalette
+                            Spacer(minLength: 0)
+                        }
+                        .padding(.leading, 22)
+                        .padding(.trailing, 22)
+                        .padding(.bottom, 94)
+                    }
+                    .frame(width: proxy.size.width, height: proxy.size.height)
+                    .transition(.move(edge: .bottom).combined(with: .opacity))
+                    .zIndex(2)
+                }
+
+                if isAddMenuOpen {
+                    VStack {
+                        Spacer(minLength: 0)
+
+                        addKindMenu
+                            .padding(.horizontal, 32)
+                            .padding(.bottom, 94)
+                    }
+                    .frame(width: proxy.size.width, height: proxy.size.height)
+                    .transition(.move(edge: .bottom).combined(with: .opacity))
+                    .zIndex(2)
+                }
+
+                VStack {
+                    Spacer(minLength: 0)
+
+                    bottomNavigation
+                        .padding(.horizontal, 22)
+                        .padding(.bottom, 0)
+                        .offset(y: -6)
+                }
+                .frame(width: proxy.size.width, height: proxy.size.height)
+                .zIndex(3)
+
+                if environment.initialOnboardingStep == .intro {
+                    initialOnboardingOverlay
+                        .frame(width: proxy.size.width, height: proxy.size.height)
+                        .zIndex(20)
+                }
+            }
+            .coordinateSpace(name: "RootTabViewSpace")
+            .onPreferenceChange(ManagementToolFramePreferenceKey.self) { frames in
+                managementToolFrames = frames
+            }
+            .onPreferenceChange(AnalyzeToolFramePreferenceKey.self) { frames in
+                analyzeToolFrames = frames
+            }
+            .onPreferenceChange(AddMenuItemFramePreferenceKey.self) { frames in
+                addMenuItemFrames = frames
+            }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(rootBackground)
+        .ignoresSafeArea()
+        .animation(.spring(response: 0.28, dampingFraction: 0.86), value: isAnalyzePaletteOpen)
+        .animation(.spring(response: 0.28, dampingFraction: 0.86), value: isManagementPaletteOpen)
+        .animation(.spring(response: 0.28, dampingFraction: 0.86), value: isAddMenuOpen)
+        .onChange(of: environment.scenePhase) { _, newPhase in
+            guard newPhase != .active else { return }
+            closeFloatingMenus()
+        }
+        .onAppear {
+            onboardingAnimationTrigger += 1
+        }
+        .onChange(of: environment.initialOnboardingStep) { _, newValue in
+            guard newValue == .intro else { return }
+            onboardingAnimationTrigger += 1
+        }
+    }
+
+    private var initialOnboardingOverlay: some View {
+        ZStack {
+            Color.white
+                .ignoresSafeArea()
+
+            VStack(spacing: 34) {
+                InitialOnboardingTypewriterText(
+                    text: environment.copy.initialOnboardingMessage,
+                    animationTrigger: onboardingAnimationTrigger
+                )
+                .frame(maxWidth: 320)
+
+                Button {
+                    environment.completeInitialOnboardingIntro()
+                } label: {
+                    Text(environment.copy.initialOnboardingOkay)
+                        .font(.system(size: 20, weight: .black, design: .rounded))
+                        .foregroundStyle(Color.white)
+                        .frame(width: 140, height: 56)
+                        .background(
+                            Capsule(style: .continuous)
+                                .fill(AppPalette.orangeGradient)
+                        )
+                        .overlay(
+                            Capsule(style: .continuous)
+                                .stroke(Color.white.opacity(0.72), lineWidth: 1)
+                        )
+                        .shadow(color: AppPalette.orange.opacity(0.18), radius: 18, y: 10)
+                }
+                .buttonStyle(.plain)
+            }
+            .padding(.horizontal, 24)
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .center)
+    }
+
+    private var rootBackground: some View {
+        ZStack {
+            LinearGradient(
+                colors: [
+                    AppPalette.softBackgroundTop,
+                    AppPalette.softBackgroundMid,
+                    AppPalette.softBackgroundBottom
+                ],
+                startPoint: .top,
+                endPoint: .bottom
+            )
+
+            Circle()
+                .fill(AppPalette.backgroundBlueSpot.opacity(0.10))
+                .frame(width: 320, height: 320)
+                .blur(radius: 38)
+                .offset(x: -150, y: -240)
+
+            Circle()
+                .fill(AppPalette.backgroundPurpleSpot.opacity(0.10))
+                .frame(width: 340, height: 340)
+                .blur(radius: 42)
+                .offset(x: 160, y: 300)
+        }
+        .ignoresSafeArea()
+    }
+
+    @ViewBuilder
+    private var currentScreen: some View {
+        ZStack {
+            screenLayer(.home) {
+                HomeView(viewModel: screenModels.home(container: environment.container))
+            }
+
+            screenLayer(.history) {
+                HistoryView(viewModel: screenModels.history(container: environment.container))
+            }
+
+            screenLayer(.overview) {
+                BigPictureView(
+                    copy: environment.copy,
+                    transactions: environment.container.transactionStore.transactions,
+                    categories: environment.container.transactionStore.categories
+                )
+            }
+
+            screenLayer(.proAnalysis) {
+                ProAnalysisView(
+                    copy: environment.copy,
+                    transactions: environment.container.transactionStore.transactions,
+                    categories: environment.container.transactionStore.categories
+                )
+            }
+
+            screenLayer(.settings) {
+                SettingsView(
+                    viewModel: screenModels.settings(
+                        container: environment.container,
+                        currentLanguage: environment.appLanguage
+                    )
+                )
+            }
+        }
+    }
+
+    private func screenLayer<Content: View>(
+        _ screen: AppScreen,
+        @ViewBuilder content: () -> Content
+    ) -> some View {
+        let isVisible = environment.router.selectedScreen == screen
+
+        return content()
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .opacity(isVisible ? 1 : 0.001)
+            .allowsHitTesting(isVisible)
+            .accessibilityHidden(isVisible == false)
+            .zIndex(isVisible ? 1 : 0)
+    }
+
+    private var bottomNavigation: some View {
+        ZStack(alignment: .top) {
+            HStack(spacing: 20) {
+                historyButton
+                Color.clear
+                    .frame(maxWidth: .infinity)
+                accountButton
+            }
+            .padding(.horizontal, 16)
+            .padding(.vertical, 11)
+            .frame(height: 82)
+            .background {
+                Capsule(style: .continuous)
+                    .fill(.ultraThinMaterial)
+            }
+            .overlay {
+                Capsule(style: .continuous)
+                    .stroke(Color.white.opacity(0.66), lineWidth: 1)
+            }
+            .shadow(color: Color.black.opacity(0.08), radius: 16, y: 8)
+
+            primaryActionButton
+                .offset(y: -2)
+                .zIndex(1)
+        }
+        .frame(height: 88)
+    }
+
+    private var primaryActionButton: some View {
+        Button {
+            guard !shouldIgnoreNextAddTap else {
+                shouldIgnoreNextAddTap = false
+                return
+            }
+
+            environment.router.triggerPrimaryAction()
+            isAnalyzePaletteOpen = false
+            isManagementPaletteOpen = false
+            isAddMenuOpen = false
+        } label: {
+            VStack(spacing: 4) {
+                Image(systemName: "plus")
+                    .font(.system(size: 18, weight: .bold))
+                Text(environment.copy.add)
+                    .font(.caption2.weight(.semibold))
+            }
+            .foregroundStyle(.white)
+            .frame(width: 66, height: 66)
+            .background(
+                Circle()
+                    .fill(
+                        LinearGradient(
+                            colors: [AppPalette.tealStart, AppPalette.tealEnd],
+                            startPoint: .topLeading,
+                            endPoint: .bottomTrailing
+                        )
+                    )
+            )
+            .shadow(color: AppPalette.teal.opacity(0.35), radius: 18, y: 10)
+        }
+        .buttonStyle(.plain)
+        .offset(y: -10)
+        .simultaneousGesture(
+            LongPressGesture(minimumDuration: 0.42)
+                .onEnded { _ in
+                    shouldIgnoreNextAddTap = true
+                    isAnalyzePaletteOpen = false
+                    isManagementPaletteOpen = false
+                    isAddMenuOpen = true
+                    resetAddDragSelection()
+                }
+        )
+        .simultaneousGesture(
+            DragGesture(minimumDistance: 22, coordinateSpace: .named("RootTabViewSpace"))
+                .onChanged { drag in
+                    guard drag.translation.height < -28 else { return }
+
+                    shouldIgnoreNextAddTap = true
+                    isAnalyzePaletteOpen = false
+                    isManagementPaletteOpen = false
+                    isAddMenuOpen = true
+                    isAddDragSelecting = true
+                    dragSelectedAddKind = addKind(at: drag.location)
+                }
+                .onEnded { drag in
+                    guard isAddDragSelecting else {
+                        resetAddDragSelection()
+                        return
+                    }
+
+                    if let selectedKind = addKind(at: drag.location) {
+                        openQuickAdd(kind: selectedKind)
+                    } else {
+                        isAddMenuOpen = true
+                    }
+
+                    resetAddDragSelection()
+                }
+        )
+    }
+
+    private func navButton(
+        title: String,
+        systemImage: String,
+        isSelected: Bool,
+        action: @escaping () -> Void
+    ) -> some View {
+        Button(action: action) {
+            VStack(spacing: 6) {
+                Image(systemName: systemImage)
+                    .font(.system(size: 18, weight: .semibold))
+                Text(title)
+                    .font(.caption.weight(.medium))
+            }
+            .foregroundStyle(isSelected ? AppPalette.teal : Color.secondary)
+            .frame(maxWidth: .infinity)
+        }
+        .buttonStyle(.plain)
+    }
+
+    private var historyButton: some View {
+        navButtonLabel(
+            title: environment.copy.history,
+            systemImage: "clock.arrow.circlepath",
+            isSelected: environment.router.selectedScreen == .history
+        )
+        .frame(maxWidth: .infinity)
+        .frame(height: 58)
+        .contentShape(Rectangle())
+        .gesture(
+            TapGesture(count: 2)
+                .onEnded {
+                    environment.router.openNextAnalyzeScreen()
+                    isAnalyzePaletteOpen = false
+                    isManagementPaletteOpen = false
+                    isAddMenuOpen = false
+                }
+                .exclusively(
+                    before: TapGesture()
+                        .onEnded {
+                            environment.router.open(.history)
+                            isAnalyzePaletteOpen = false
+                            isManagementPaletteOpen = false
+                            isAddMenuOpen = false
+                        }
+                )
+        )
+        .simultaneousGesture(
+            LongPressGesture(minimumDuration: 0.42)
+                .onEnded { _ in
+                    isManagementPaletteOpen = false
+                    isAddMenuOpen = false
+                    isAnalyzePaletteOpen = true
+                    resetAnalyzeDragSelection()
+                }
+        )
+        .simultaneousGesture(
+            DragGesture(minimumDistance: 22, coordinateSpace: .named("RootTabViewSpace"))
+                .onChanged { drag in
+                    guard drag.translation.height < -28 else { return }
+
+                    isManagementPaletteOpen = false
+                    isAddMenuOpen = false
+                    isAnalyzePaletteOpen = true
+                    isAnalyzeDragSelecting = true
+                    dragSelectedAnalyzeScreen = analyzeTool(at: drag.location)?.screen
+                }
+                .onEnded { drag in
+                    guard isAnalyzeDragSelecting else {
+                        resetAnalyzeDragSelection()
+                        return
+                    }
+
+                    if let selectedTool = analyzeTool(at: drag.location) {
+                        environment.router.open(selectedTool.screen)
+                        isAnalyzePaletteOpen = false
+                        isManagementPaletteOpen = false
+                        isAddMenuOpen = false
+                    } else {
+                        isAnalyzePaletteOpen = true
+                    }
+
+                    resetAnalyzeDragSelection()
+                }
+        )
+    }
+
+    private func resetAnalyzeDragSelection() {
+        dragSelectedAnalyzeScreen = nil
+        isAnalyzeDragSelecting = false
+    }
+
+    private func resetManagementDragSelection() {
+        dragSelectedManagementScreen = nil
+        isManagementDragSelecting = false
+    }
+
+    private func resetAddDragSelection() {
+        dragSelectedAddKind = nil
+        isAddDragSelecting = false
+    }
+
+    private func closeFloatingMenus() {
+        isAnalyzePaletteOpen = false
+        isManagementPaletteOpen = false
+        isAddMenuOpen = false
+        resetAnalyzeDragSelection()
+        resetManagementDragSelection()
+        resetAddDragSelection()
+    }
+
+    private func openQuickAdd(kind: QuickTransactionKind) {
+        environment.router.triggerPrimaryAction(kind: kind)
+        closeFloatingMenus()
+    }
+
+    private func addKind(at point: CGPoint) -> QuickTransactionKind? {
+        QuickTransactionKind.allCases.first { kind in
+            addMenuItemFrames[kind]?.contains(point) == true
+        }
+    }
+
+    private func managementTool(at point: CGPoint) -> AnalyzeTool? {
+        managementTools.first { tool in
+            managementToolFrames[tool.screen]?.contains(point) == true
+        }
+    }
+
+    private func analyzeTool(at point: CGPoint) -> AnalyzeTool? {
+        analyzeTools.first { tool in
+            analyzeToolFrames[tool.screen]?.contains(point) == true
+        }
+    }
+
+    private func navButtonLabel(
+        title: String,
+        systemImage: String,
+        isSelected: Bool
+    ) -> some View {
+        VStack(spacing: 4) {
+            Image(systemName: systemImage)
+                .font(.system(size: 16, weight: .semibold))
+            Text(title)
+                .font(.system(size: 11, weight: .medium, design: .rounded))
+                .lineLimit(1)
+                .minimumScaleFactor(0.78)
+        }
+        .foregroundStyle(isSelected ? AppPalette.teal : Color.secondary)
+        .frame(maxWidth: .infinity)
+    }
+
+    private func navButtonLabel(
+        title: String,
+        customContent: AnyView,
+        isSelected: Bool
+    ) -> some View {
+        VStack(spacing: 4) {
+            customContent
+            Text(title)
+                .font(.system(size: 11, weight: .medium, design: .rounded))
+                .lineLimit(1)
+                .minimumScaleFactor(0.78)
+        }
+        .foregroundStyle(isSelected ? AppPalette.teal : Color.secondary)
+        .frame(maxWidth: .infinity)
+    }
+
+    private var managementButton: some View {
+        Button {
+            environment.router.open(.management)
+            isAnalyzePaletteOpen = false
+            isManagementPaletteOpen = false
+            isAddMenuOpen = false
+        } label: {
+            navButtonLabel(
+                title: environment.copy.management,
+                systemImage: "slider.horizontal.3",
+                isSelected: environment.router.selectedScreen.isManagementScreen
+            )
+            .frame(maxWidth: .infinity)
+            .frame(height: 58)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .simultaneousGesture(
+            LongPressGesture(minimumDuration: 0.42)
+                .onEnded { _ in
+                    isAnalyzePaletteOpen = false
+                    isAddMenuOpen = false
+                    isManagementPaletteOpen = true
+                    resetManagementDragSelection()
+                }
+        )
+        .simultaneousGesture(
+            DragGesture(minimumDistance: 22, coordinateSpace: .named("RootTabViewSpace"))
+                .onChanged { drag in
+                    guard drag.translation.height < -28 else { return }
+
+                    isAnalyzePaletteOpen = false
+                    isAddMenuOpen = false
+                    isManagementPaletteOpen = true
+                    isManagementDragSelecting = true
+                    dragSelectedManagementScreen = managementTool(at: drag.location)?.screen
+                }
+                .onEnded { drag in
+                    guard isManagementDragSelecting else {
+                        resetManagementDragSelection()
+                        return
+                    }
+
+                    if let selectedTool = managementTool(at: drag.location) {
+                        environment.router.open(selectedTool.screen)
+                        isManagementPaletteOpen = false
+                        isAnalyzePaletteOpen = false
+                        isAddMenuOpen = false
+                    } else {
+                        isManagementPaletteOpen = true
+                    }
+
+                    resetManagementDragSelection()
+                }
+        )
+    }
+
+    private var chartsButton: some View {
+        Button {
+            environment.router.open(.charts)
+            isAnalyzePaletteOpen = false
+            isManagementPaletteOpen = false
+            isAddMenuOpen = false
+        } label: {
+            navButtonLabel(
+                title: environment.copy.charts,
+                systemImage: "chart.xyaxis.line",
+                isSelected: environment.router.selectedScreen == .charts
+            )
+            .frame(maxWidth: .infinity)
+            .frame(height: 54)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+    }
+
+    private var accountButton: some View {
+        Button {
+            environment.router.open(.settings)
+            isAnalyzePaletteOpen = false
+            isManagementPaletteOpen = false
+            isAddMenuOpen = false
+        } label: {
+            navButtonLabel(
+                title: environment.copy.account,
+                systemImage: "person.crop.circle",
+                isSelected: environment.router.selectedScreen == .settings
+            )
+            .frame(maxWidth: .infinity)
+            .frame(height: 54)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+    }
+
+    private var dismissBackdrop: some View {
+        Color.black.opacity(0.001)
+            .contentShape(Rectangle())
+            .onTapGesture {
+                closeFloatingMenus()
+            }
+    }
+
+    private var managementPalette: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            VStack(alignment: .leading, spacing: 8) {
+                Text(environment.copy.management)
+                    .font(.footnote.weight(.black))
+                    .foregroundStyle(Color.primary.opacity(0.72))
+
+                Text(environment.copy.holdAndDrag)
+                    .font(.caption2.weight(.bold))
+                    .foregroundStyle(.secondary)
+                    .padding(.horizontal, 9)
+                    .padding(.vertical, 5)
+                    .background(Capsule(style: .continuous).fill(Color.white.opacity(0.58)))
+            }
+            .padding(.horizontal, 6)
+            .fixedSize(horizontal: true, vertical: true)
+
+            VStack(spacing: 10) {
+                ForEach(managementTools) { tool in
+                    Button {
+                        environment.router.open(tool.screen)
+                        isManagementPaletteOpen = false
+                        resetManagementDragSelection()
+                    } label: {
+                        managementPaletteButtonLabel(for: tool)
+                            .background(
+                                GeometryReader { proxy in
+                                    Color.clear.preference(
+                                        key: ManagementToolFramePreferenceKey.self,
+                                        value: [tool.screen: proxy.frame(in: .named("RootTabViewSpace"))]
+                                    )
+                                }
+                            )
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
+        }
+        .padding(14)
+        .background(
+            RoundedRectangle(cornerRadius: 30, style: .continuous)
+                .fill(.ultraThinMaterial)
+        )
+        .overlay(
+            RoundedRectangle(cornerRadius: 30, style: .continuous)
+                .stroke(Color.white.opacity(0.54), lineWidth: 1)
+        )
+        .shadow(color: Color.black.opacity(0.10), radius: 24, y: 14)
+        .fixedSize(horizontal: true, vertical: true)
+    }
+
+    private var analyzePalette: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            VStack(alignment: .leading, spacing: 8) {
+                Text(environment.copy.history)
+                    .font(.footnote.weight(.black))
+                    .foregroundStyle(Color.primary.opacity(0.72))
+
+                Text(environment.copy.holdAndDrag)
+                    .font(.caption2.weight(.bold))
+                    .foregroundStyle(.secondary)
+                    .padding(.horizontal, 9)
+                    .padding(.vertical, 5)
+                    .background(Capsule(style: .continuous).fill(Color.white.opacity(0.58)))
+            }
+            .padding(.horizontal, 6)
+            .fixedSize(horizontal: true, vertical: true)
+
+            VStack(spacing: 10) {
+                ForEach(analyzeTools) { tool in
+                    Button {
+                        environment.router.open(tool.screen)
+                        isAnalyzePaletteOpen = false
+                        resetAnalyzeDragSelection()
+                    } label: {
+                        analyzePaletteButtonLabel(for: tool)
+                            .background(
+                                GeometryReader { proxy in
+                                    Color.clear.preference(
+                                        key: AnalyzeToolFramePreferenceKey.self,
+                                        value: [tool.screen: proxy.frame(in: .named("RootTabViewSpace"))]
+                                    )
+                                }
+                            )
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
+        }
+        .padding(14)
+        .background(
+            RoundedRectangle(cornerRadius: 30, style: .continuous)
+                .fill(.ultraThinMaterial)
+        )
+        .overlay(
+            RoundedRectangle(cornerRadius: 30, style: .continuous)
+                .stroke(Color.white.opacity(0.54), lineWidth: 1)
+        )
+        .shadow(color: Color.black.opacity(0.10), radius: 24, y: 14)
+        .fixedSize(horizontal: true, vertical: true)
+    }
+
+    private func analyzePaletteButtonLabel(for tool: AnalyzeTool) -> some View {
+        let isDragSelected = tool.screen == dragSelectedAnalyzeScreen
+        let isLastSelected = tool.screen == environment.router.lastAnalyzeScreen
+
+        return HStack(spacing: 10) {
+            Image(systemName: tool.systemImage)
+                .font(.system(size: 14, weight: .black))
+                .foregroundStyle(.white)
+                .frame(width: 30, height: 30)
+                .background(Circle().fill(tool.tint.gradient))
+
+            Text(analyzeToolTitle(for: tool.screen))
+                .font(.subheadline.weight(.bold))
+                .lineLimit(1)
+        }
+        .foregroundStyle(isLastSelected ? tool.tint : Color.primary.opacity(0.82))
+        .padding(.leading, 10)
+        .padding(.trailing, 16)
+        .frame(minWidth: 184, alignment: .leading)
+        .frame(height: 58)
+        .background(
+            RoundedRectangle(cornerRadius: 20, style: .continuous)
+                .fill(isDragSelected ? tool.tint.opacity(0.18) : Color.white.opacity(0.82))
+        )
+        .overlay(
+            RoundedRectangle(cornerRadius: 20, style: .continuous)
+                .stroke(isDragSelected || isLastSelected ? tool.tint.opacity(0.55) : Color.white.opacity(0.36), lineWidth: 1)
+        )
+        .shadow(color: tool.tint.opacity(isDragSelected ? 0.22 : 0.08), radius: isDragSelected ? 14 : 8, y: 7)
+        .scaleEffect(isDragSelected ? 1.035 : 1)
+        .fixedSize(horizontal: true, vertical: false)
+    }
+
+    private func analyzeToolTitle(for screen: AppScreen) -> String {
+        switch screen {
+        case .history:
+            return environment.copy.history
+        case .overview:
+            return environment.copy.professionalAnalysis
+        case .home, .proAnalysis, .management, .analytics, .cashFlow, .categories, .charts, .wallets, .budgets, .character, .settings:
+            return ""
+        }
+    }
+
+    private func managementPaletteButtonLabel(for tool: AnalyzeTool) -> some View {
+        let isDragSelected = tool.screen == dragSelectedManagementScreen
+        let isLastSelected = tool.screen == environment.router.lastManagementScreen
+
+        return HStack(spacing: 10) {
+            Image(systemName: tool.systemImage)
+                .font(.system(size: 14, weight: .black))
+                .foregroundStyle(.white)
+                .frame(width: 30, height: 30)
+                .background(Circle().fill(tool.tint.gradient))
+
+            Text(managementToolTitle(for: tool.screen))
+                .font(.subheadline.weight(.bold))
+                .lineLimit(1)
+        }
+        .foregroundStyle(isLastSelected ? tool.tint : Color.primary.opacity(0.82))
+        .padding(.leading, 10)
+        .padding(.trailing, 16)
+        .frame(minWidth: 184, alignment: .leading)
+        .frame(height: 58)
+        .background(
+            RoundedRectangle(cornerRadius: 20, style: .continuous)
+                .fill(isDragSelected ? tool.tint.opacity(0.18) : Color.white.opacity(0.82))
+        )
+        .overlay(
+            RoundedRectangle(cornerRadius: 20, style: .continuous)
+                .stroke(isDragSelected || isLastSelected ? tool.tint.opacity(0.55) : Color.white.opacity(0.36), lineWidth: 1)
+        )
+        .shadow(color: tool.tint.opacity(isDragSelected ? 0.22 : 0.08), radius: isDragSelected ? 14 : 8, y: 7)
+        .scaleEffect(isDragSelected ? 1.035 : 1)
+        .fixedSize(horizontal: true, vertical: false)
+    }
+
+    private func managementToolTitle(for screen: AppScreen) -> String {
+        switch screen {
+        case .management:
+            return environment.copy.management
+        case .analytics:
+            return environment.copy.analytics
+        case .categories:
+            return environment.copy.categories
+        case .wallets:
+            return environment.copy.wallets
+        case .budgets:
+            return environment.copy.budgets
+        case .settings:
+            return environment.copy.settings
+        case .home, .history, .overview, .proAnalysis, .cashFlow, .charts, .character:
+            return ""
+        }
+    }
+
+    private var managementCarousel: some View {
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: 10) {
+                ForEach(managementCarouselTabs) { tool in
+                    Button {
+                        environment.router.open(tool.screen)
+                    } label: {
+                        HStack(spacing: 8) {
+                            Image(systemName: tool.systemImage)
+                                .font(.system(size: 13, weight: .black))
+
+                            Text(managementToolTitle(for: tool.screen))
+                                .font(.system(size: 13, weight: .bold, design: .rounded))
+                                .lineLimit(1)
+                        }
+                        .foregroundStyle(environment.router.selectedScreen == tool.screen ? .white : Color.primary.opacity(0.74))
+                        .padding(.horizontal, 14)
+                        .frame(height: 38)
+                        .background(
+                            Capsule(style: .continuous)
+                                .fill(
+                                    environment.router.selectedScreen == tool.screen
+                                    ? AnyShapeStyle(tool.tint.gradient)
+                                    : AnyShapeStyle(Color.white.opacity(0.70))
+                                )
+                        )
+                        .overlay(
+                            Capsule(style: .continuous)
+                                .stroke(
+                                    environment.router.selectedScreen == tool.screen
+                                    ? tool.tint.opacity(0.18)
+                                    : Color.white.opacity(0.64),
+                                    lineWidth: 1
+                                )
+                        )
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
+            .padding(.horizontal, 4)
+        }
+        .padding(.horizontal, 10)
+        .padding(.vertical, 10)
+        .background(
+            Capsule(style: .continuous)
+                .fill(.ultraThinMaterial)
+        )
+        .overlay(
+            Capsule(style: .continuous)
+                .stroke(Color.white.opacity(0.58), lineWidth: 1)
+        )
+        .shadow(color: Color.black.opacity(0.08), radius: 16, y: 8)
+    }
+
+    private var addKindMenu: some View {
+        ViewThatFits(in: .horizontal) {
+            addKindMenuContent
+                .frame(maxWidth: 360)
+
+            addKindMenuContent
+        }
+        .frame(maxWidth: .infinity)
+        .fixedSize(horizontal: false, vertical: true)
+    }
+
+    private var addKindMenuContent: some View {
+        VStack(spacing: 10) {
+            HStack(spacing: 18) {
+                addKindButton(kind: .income, title: environment.copy.income, systemImage: "arrow.down.left", tint: AppPalette.green)
+                addKindButton(kind: .expense, title: environment.copy.expense, systemImage: "arrow.up.right", tint: AppPalette.red)
+            }
+        }
+        .padding(14)
+        .frame(height: 154)
+        .background(
+            ZStack {
+                RoundedRectangle(cornerRadius: 46, style: .continuous)
+                    .fill(
+                        LinearGradient(
+                            colors: [
+                                AppPalette.green.opacity(0.26),
+                                AppPalette.teal.opacity(0.16),
+                                AppPalette.red.opacity(0.26)
+                            ],
+                            startPoint: .leading,
+                            endPoint: .trailing
+                        )
+                    )
+                    .blur(radius: 18)
+                    .padding(.horizontal, -10)
+                    .padding(.vertical, -18)
+
+                RoundedRectangle(cornerRadius: 42, style: .continuous)
+                    .fill(.ultraThinMaterial)
+                    .overlay(
+                        RoundedRectangle(cornerRadius: 42, style: .continuous)
+                            .stroke(Color.white.opacity(0.46), lineWidth: 1)
+                    )
+                    .shadow(color: Color.black.opacity(0.12), radius: 26, y: 14)
+            }
+        )
+    }
+
+    private func addKindButton(
+        kind: QuickTransactionKind,
+        title: String,
+        systemImage: String,
+        tint: Color
+    ) -> some View {
+        let isSelected = dragSelectedAddKind == kind
+
+        return Button {
+            openQuickAdd(kind: kind)
+            resetAddDragSelection()
+        } label: {
+            VStack(spacing: 6) {
+                Image(systemName: systemImage)
+                    .font(.system(size: 28, weight: .black))
+
+                Text(title)
+                    .font(.title2.weight(.black))
+            }
+            .foregroundStyle(.white)
+            .frame(maxWidth: .infinity)
+            .frame(height: isSelected ? 132 : 124)
+            .contentShape(RoundedRectangle(cornerRadius: 34, style: .continuous))
+            .background(
+                RoundedRectangle(cornerRadius: 34, style: .continuous)
+                    .fill(
+                        LinearGradient(
+                            colors: [
+                                tint.opacity(isSelected ? 1.0 : 0.90),
+                                tint.opacity(isSelected ? 0.82 : 0.74)
+                            ],
+                            startPoint: .topLeading,
+                            endPoint: .bottomTrailing
+                        )
+                    )
+            )
+            .overlay(alignment: .topLeading) {
+                Circle()
+                    .fill(Color.white.opacity(isSelected ? 0.22 : 0.16))
+                    .frame(width: 74, height: 74)
+                    .blur(radius: 18)
+                    .offset(x: -16, y: -22)
+            }
+            .overlay(
+                RoundedRectangle(cornerRadius: 34, style: .continuous)
+                    .stroke(Color.white.opacity(isSelected ? 0.72 : 0.38), lineWidth: isSelected ? 2 : 1)
+            )
+            .shadow(color: tint.opacity(isSelected ? 0.30 : 0.12), radius: isSelected ? 20 : 12, y: 10)
+            .scaleEffect(isSelected ? 1.04 : 1)
+            .background(
+                GeometryReader { proxy in
+                    Color.clear.preference(
+                        key: AddMenuItemFramePreferenceKey.self,
+                        value: [kind: proxy.frame(in: .named("RootTabViewSpace"))]
+                    )
+                }
+            )
+        }
+        .buttonStyle(.plain)
+    }
+
+}
+
+private final class RootScreenModels: ObservableObject {
+    private var homeViewModel: HomeViewModel?
+    private var historyViewModel: HistoryViewModel?
+    private var settingsViewModel: SettingsViewModel?
+
+    func home(container: DependencyContainer) -> HomeViewModel {
+        if let homeViewModel {
+            return homeViewModel
+        }
+
+        let homeViewModel = HomeViewModel(container: container)
+        self.homeViewModel = homeViewModel
+        return homeViewModel
+    }
+
+    func history(container: DependencyContainer) -> HistoryViewModel {
+        if let historyViewModel {
+            return historyViewModel
+        }
+
+        let historyViewModel = HistoryViewModel(container: container)
+        self.historyViewModel = historyViewModel
+        return historyViewModel
+    }
+
+    func settings(container: DependencyContainer, currentLanguage: AppLanguage) -> SettingsViewModel {
+        if let settingsViewModel {
+            return settingsViewModel
+        }
+
+        let settingsViewModel = SettingsViewModel(
+            container: container,
+            currentLanguage: currentLanguage
+        )
+        self.settingsViewModel = settingsViewModel
+        return settingsViewModel
+    }
+}
+
+private struct AddMenuItemFramePreferenceKey: PreferenceKey {
+    static let defaultValue: [QuickTransactionKind: CGRect] = [:]
+
+    static func reduce(value: inout [QuickTransactionKind: CGRect], nextValue: () -> [QuickTransactionKind: CGRect]) {
+        value.merge(nextValue(), uniquingKeysWith: { _, new in new })
+    }
+}
+
+private struct ManagementToolFramePreferenceKey: PreferenceKey {
+    static let defaultValue: [AppScreen: CGRect] = [:]
+
+    static func reduce(value: inout [AppScreen: CGRect], nextValue: () -> [AppScreen: CGRect]) {
+        value.merge(nextValue(), uniquingKeysWith: { _, new in new })
+    }
+}
+
+private struct AnalyzeToolFramePreferenceKey: PreferenceKey {
+    static let defaultValue: [AppScreen: CGRect] = [:]
+
+    static func reduce(value: inout [AppScreen: CGRect], nextValue: () -> [AppScreen: CGRect]) {
+        value.merge(nextValue(), uniquingKeysWith: { _, new in new })
+    }
+}
+
+private struct AnalyzeTool: Identifiable {
+    let screen: AppScreen
+    let systemImage: String
+    let tint: Color
+
+    var id: AppScreen { screen }
+}
+
+private struct AnalyzePlaceholderView: View {
+    let headerScreen: AppScreen?
+    let title: String
+    let subtitle: String
+    let systemImage: String
+
+    init(headerScreen: AppScreen? = nil, title: String, subtitle: String, systemImage: String) {
+        self.headerScreen = headerScreen
+        self.title = title
+        self.subtitle = subtitle
+        self.systemImage = systemImage
+    }
+
+    var body: some View {
+        GeometryReader { proxy in
+            let topPadding = AnalyzeScreenLayout.topPadding(for: proxy.safeAreaInsets.top)
+            let bottomPadding = max(proxy.safeAreaInsets.bottom + 132, 156)
+
+            ScrollView(.vertical, showsIndicators: false) {
+                VStack(spacing: 26) {
+                    if let headerScreen {
+                        AnalyzeTopHeader(currentScreen: headerScreen)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                    }
+
+                    VStack(spacing: 18) {
+                        Image(systemName: systemImage)
+                            .font(.system(size: 32, weight: .bold))
+                            .foregroundStyle(AppPalette.teal)
+                            .frame(width: 72, height: 72)
+                            .background(Circle().fill(AppPalette.teal.opacity(0.10)))
+
+                        VStack(spacing: 8) {
+                            Text(title)
+                                .font(.largeTitle.weight(.bold))
+
+                            Text(subtitle)
+                                .font(.body)
+                                .foregroundStyle(.secondary)
+                                .multilineTextAlignment(.center)
+                                .frame(maxWidth: 280)
+                        }
+                    }
+                    .frame(maxWidth: .infinity, minHeight: max(proxy.size.height * 0.54, 320))
+                }
+                .padding(.horizontal, AnalyzeScreenLayout.horizontalPadding)
+                .padding(.top, topPadding)
+                .padding(.bottom, bottomPadding)
+                .frame(maxWidth: .infinity)
+            }
+            .background(Color.clear)
+        }
+    }
+}
+
+private struct ProAnalysisView: View {
+    let copy: AppCopy
+    let transactions: [Transaction]
+    let categories: [Category]
+
+    private var snapshot: ProAnalysisSnapshot {
+        ProAnalysisSnapshot.make(transactions: transactions, categories: categories, copy: copy, now: Date())
+    }
+
+    var body: some View {
+        GeometryReader { proxy in
+            let topPadding = AnalyzeScreenLayout.topPadding(for: proxy.safeAreaInsets.top)
+            let bottomPadding = max(proxy.safeAreaInsets.bottom + 144, 176)
+
+            ScrollView(.vertical, showsIndicators: false) {
+                VStack(alignment: .leading, spacing: AnalyzeScreenLayout.menuBottomSpacing) {
+                    AnalyzeTopHeader(currentScreen: .proAnalysis)
+
+                    VStack(spacing: 10) {
+                        cashFlowCard
+                        categoriesCard
+                        timelineCard
+                        comparisonCard
+                        behaviorCard
+                    }
+                }
+                .padding(.horizontal, AnalyzeScreenLayout.horizontalPadding)
+                .padding(.top, topPadding)
+                .padding(.bottom, bottomPadding)
+                .frame(maxWidth: .infinity, alignment: .topLeading)
+            }
+            .background(Color.clear)
+        }
+    }
+
+    private var cashFlowCard: some View {
+        ProAnalysisCard(
+            title: copy.proCashFlowTitle,
+            subtitle: copy.proCashFlowSubtitle,
+            accent: AppPalette.teal,
+            gradient: LinearGradient(
+                colors: [Color.white.opacity(0.88), AppPalette.teal.opacity(0.18)],
+                startPoint: .topLeading,
+                endPoint: .bottomTrailing
+            )
+        ) {
+            VStack(alignment: .leading, spacing: 12) {
+                HStack(spacing: 10) {
+                    ProAnalysisMiniMetric(label: copy.income, value: snapshot.incomeText)
+                    ProAnalysisMiniMetric(label: copy.expense, value: snapshot.expenseText)
+                }
+
+                Text(snapshot.balancePeriodText)
+                    .font(.system(size: 22, weight: .black, design: .rounded))
+                    .foregroundStyle(snapshot.balanceColor)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.74)
+
+                Text(snapshot.balanceDirectionText)
+                    .font(.system(size: 16, weight: .black, design: .rounded))
+                    .foregroundStyle(Color.primary.opacity(0.72))
+                    .lineLimit(1)
+
+                HStack {
+                    Text(copy.proTrendTitle)
+                        .font(.system(size: 12, weight: .black, design: .rounded))
+                        .foregroundStyle(Color.primary.opacity(0.56))
+
+                    Spacer(minLength: 8)
+
+                    Text(snapshot.chartRangeText)
+                        .font(.system(size: 12, weight: .bold, design: .rounded))
+                        .foregroundStyle(Color.primary.opacity(0.42))
+                }
+            }
+        }
+    }
+
+    private var categoriesCard: some View {
+        ProAnalysisCard(
+            title: copy.proCategoriesTitle,
+            subtitle: copy.proCategoriesSubtitle,
+            accent: AppPalette.orange,
+            gradient: LinearGradient(
+                colors: [Color.white.opacity(0.88), AppPalette.orange.opacity(0.20)],
+                startPoint: .topLeading,
+                endPoint: .bottomTrailing
+            )
+        ) {
+            VStack(spacing: 14) {
+                VStack(alignment: .leading, spacing: 10) {
+                    ForEach(Array(snapshot.topCategories.enumerated()), id: \.offset) { index, category in
+                        VStack(alignment: .leading, spacing: 6) {
+                            HStack(spacing: 8) {
+                                Circle()
+                                    .fill(category.color)
+                                    .frame(width: 8, height: 8)
+
+                                Text(category.name)
+                                    .font(.system(size: 15, weight: .black, design: .rounded))
+                                    .foregroundStyle(Color.primary.opacity(0.94))
+
+                                Spacer(minLength: 8)
+
+                                Text(category.amountText)
+                                    .font(.system(size: 11, weight: .bold, design: .rounded))
+                                    .foregroundStyle(Color.primary.opacity(0.48))
+
+                                Text(category.shareText)
+                                    .font(.system(size: 14, weight: .black, design: .rounded))
+                                    .foregroundStyle(index == 0 ? AppPalette.orange : Color.primary.opacity(0.7))
+                            }
+
+                            ProgressView(value: category.share, total: 1)
+                                .tint(category.color)
+                        }
+                    }
+                }
+
+                Text(snapshot.categoryInsightText)
+                    .font(.system(size: 14, weight: .bold, design: .rounded))
+                    .foregroundStyle(Color.primary.opacity(0.62))
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            }
+        }
+    }
+
+    private var timelineCard: some View {
+        ProAnalysisCard(
+            title: copy.proTimelineTitle,
+            subtitle: copy.proTimelineSubtitle,
+            accent: AppPalette.purple,
+            gradient: LinearGradient(
+                colors: [Color.white.opacity(0.88), AppPalette.purple.opacity(0.18)],
+                startPoint: .topLeading,
+                endPoint: .bottomTrailing
+            )
+        ) {
+            VStack(alignment: .leading, spacing: 12) {
+                HStack(alignment: .lastTextBaseline) {
+                    Text(snapshot.peakDayAmountText)
+                        .font(.system(size: 28, weight: .black, design: .rounded))
+                        .foregroundStyle(AppPalette.red)
+
+                    Text(snapshot.peakDayLabelText)
+                        .font(.system(size: 14, weight: .black, design: .rounded))
+                        .foregroundStyle(Color.primary.opacity(0.54))
+                }
+
+                Chart(snapshot.timelineSeries, id: \.shortLabel) { item in
+                    BarMark(
+                        x: .value("Day", item.shortLabel),
+                        y: .value("Expense", item.value)
+                    )
+                    .foregroundStyle(item.isPeak ? AnyShapeStyle(AppPalette.purpleGradient) : AnyShapeStyle(AppPalette.purple.opacity(0.45)))
+                    .cornerRadius(6)
+                }
+                .chartLegend(.hidden)
+                .chartYAxis(.hidden)
+                .chartXAxis {
+                    AxisMarks { _ in
+                        AxisValueLabel()
+                            .font(.system(size: 9, weight: .black, design: .rounded))
+                    }
+                }
+                .chartPlotStyle { plot in
+                    plot
+                        .background(Color.white.opacity(0.18))
+                        .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+                }
+                .frame(height: 96)
+
+                Text(snapshot.timelineInsightText)
+                    .font(.system(size: 14, weight: .bold, design: .rounded))
+                    .foregroundStyle(Color.primary.opacity(0.58))
+            }
+        }
+    }
+
+    private var comparisonCard: some View {
+        ProAnalysisCard(
+            title: copy.proComparisonTitle,
+            subtitle: copy.proComparisonSubtitle,
+            accent: snapshot.comparisonColor,
+            gradient: LinearGradient(
+                colors: [Color.white.opacity(0.88), snapshot.comparisonColor.opacity(0.18)],
+                startPoint: .topLeading,
+                endPoint: .bottomTrailing
+            )
+        ) {
+            VStack(alignment: .leading, spacing: 12) {
+                HStack {
+                    VStack(alignment: .leading, spacing: 6) {
+                        Text(snapshot.comparisonDirectionText)
+                            .font(.system(size: 22, weight: .black, design: .rounded))
+                            .foregroundStyle(Color.primary.opacity(0.96))
+
+                        Text(snapshot.comparisonPercentText)
+                            .font(.system(size: 30, weight: .black, design: .rounded))
+                            .foregroundStyle(snapshot.comparisonColor)
+                    }
+
+                    Spacer(minLength: 12)
+
+                    Image(systemName: snapshot.comparisonSystemImage)
+                        .font(.system(size: 30, weight: .bold))
+                        .foregroundStyle(snapshot.comparisonColor)
+                        .frame(width: 58, height: 58)
+                        .background(Circle().fill(snapshot.comparisonColor.opacity(0.12)))
+                }
+
+                HStack(spacing: 10) {
+                    ProAnalysisMiniMetric(label: copy.proCurrentPeriodTitle, value: snapshot.currentPeriodExpenseText)
+                    ProAnalysisMiniMetric(label: copy.proPreviousPeriodTitle, value: snapshot.previousPeriodExpenseText)
+                }
+
+                Text(snapshot.comparisonInsightText)
+                    .font(.system(size: 14, weight: .bold, design: .rounded))
+                    .foregroundStyle(Color.primary.opacity(0.58))
+            }
+        }
+    }
+
+    private var behaviorCard: some View {
+        ProAnalysisCard(
+            title: copy.proBehaviorTitle,
+            subtitle: copy.proBehaviorSubtitle,
+            accent: AppPalette.green,
+            gradient: LinearGradient(
+                colors: [Color.white.opacity(0.88), AppPalette.green.opacity(0.18)],
+                startPoint: .topLeading,
+                endPoint: .bottomTrailing
+            )
+        ) {
+            VStack(alignment: .leading, spacing: 12) {
+                HStack(spacing: 10) {
+                    ProAnalysisMiniMetric(label: copy.proTransactionsTitle, value: snapshot.transactionCountText)
+                    ProAnalysisMiniMetric(label: copy.proActiveDaysTitle, value: snapshot.activeDaysText)
+                }
+
+                HStack(spacing: 10) {
+                    ProAnalysisMiniMetric(label: copy.proFrequencyTitle, value: snapshot.frequencyText)
+                    ProAnalysisMiniMetric(label: copy.proControlTitle, value: snapshot.behaviorStateText)
+                }
+
+                Text(snapshot.behaviorInsightText)
+                    .font(.system(size: 16, weight: .black, design: .rounded))
+                    .foregroundStyle(Color.primary.opacity(0.88))
+
+                Text(snapshot.behaviorDetailText)
+                    .font(.system(size: 13, weight: .bold, design: .rounded))
+                    .foregroundStyle(Color.primary.opacity(0.54))
+            }
+        }
+    }
+}
+
+private struct ProAnalysisCard<Content: View>: View {
+    let title: String
+    let subtitle: String
+    let accent: Color
+    let gradient: LinearGradient
+    let content: Content
+
+    init(
+        title: String,
+        subtitle: String,
+        accent: Color,
+        gradient: LinearGradient,
+        @ViewBuilder content: () -> Content
+    ) {
+        self.title = title
+        self.subtitle = subtitle
+        self.accent = accent
+        self.gradient = gradient
+        self.content = content()
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            VStack(alignment: .leading, spacing: 8) {
+                Text(title)
+                    .font(.system(size: 13, weight: .black, design: .rounded))
+                    .foregroundStyle(accent)
+                    .textCase(.uppercase)
+
+                Text(subtitle)
+                    .font(.system(size: 22, weight: .black, design: .rounded))
+                    .foregroundStyle(Color.primary.opacity(0.96))
+                    .lineLimit(2)
+                    .minimumScaleFactor(0.9)
+            }
+
+            content
+        }
+        .padding(18)
+        .frame(maxWidth: .infinity, minHeight: 228, alignment: .topLeading)
+        .background(
+            RoundedRectangle(cornerRadius: 34, style: .continuous)
+                .fill(gradient)
+        )
+        .overlay(
+            RoundedRectangle(cornerRadius: 34, style: .continuous)
+                .stroke(Color.white.opacity(0.72), lineWidth: 1)
+        )
+        .shadow(color: accent.opacity(0.12), radius: 24, y: 12)
+    }
+}
+
+private struct ProAnalysisPill: View {
+    let label: String
+    let value: String
+    let tint: Color
+
+    var body: some View {
+        VStack(alignment: .trailing, spacing: 4) {
+            Text(label.uppercased())
+                .font(.system(size: 10, weight: .black, design: .rounded))
+                .foregroundStyle(Color.primary.opacity(0.36))
+
+            Text(value)
+                .font(.system(size: 15, weight: .black, design: .rounded))
+                .foregroundStyle(tint)
+        }
+        .padding(.horizontal, 12)
+        .padding(.vertical, 8)
+        .background(Capsule(style: .continuous).fill(tint.opacity(0.10)))
+    }
+}
+
+private struct ProAnalysisMiniMetric: View {
+    let label: String
+    let value: String
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text(label.uppercased())
+                .font(.system(size: 10, weight: .black, design: .rounded))
+                .foregroundStyle(Color.primary.opacity(0.34))
+
+            Text(value)
+                .font(.system(size: 18, weight: .black, design: .rounded))
+                .foregroundStyle(Color.primary.opacity(0.92))
+                .lineLimit(1)
+                .minimumScaleFactor(0.8)
+        }
+        .padding(12)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(
+            RoundedRectangle(cornerRadius: 18, style: .continuous)
+                .fill(Color.white.opacity(0.42))
+        )
+    }
+}
+
+private struct ProAnalysisSnapshot {
+    struct BarPoint {
+        let shortLabel: String
+        let value: Int
+        let height: CGFloat
+        let isPeak: Bool
+    }
+
+    struct CategorySlice {
+        let name: String
+        let amountText: String
+        let share: Double
+        let shareText: String
+        let color: Color
+    }
+
+    let incomeText: String
+    let expenseText: String
+    let balanceText: String
+    let balancePeriodText: String
+    let balanceDirectionText: String
+    let balanceColor: Color
+    let chartRangeText: String
+    let netSeries: [BarPoint]
+    let topCategories: [CategorySlice]
+    let categoryInsightText: String
+    let timelineSeries: [BarPoint]
+    let peakDayAmountText: String
+    let peakDayLabelText: String
+    let timelineInsightText: String
+    let comparisonDirectionText: String
+    let comparisonPercentText: String
+    let comparisonColor: Color
+    let comparisonSystemImage: String
+    let currentPeriodExpenseText: String
+    let previousPeriodExpenseText: String
+    let comparisonInsightText: String
+    let transactionCountText: String
+    let activeDaysText: String
+    let frequencyText: String
+    let behaviorStateText: String
+    let behaviorInsightText: String
+    let behaviorDetailText: String
+
+    static func make(transactions: [Transaction], categories: [Category], copy: AppCopy, now: Date) -> ProAnalysisSnapshot {
+        let calendar = Calendar.current
+        let activeTransactions = transactions.filter { $0.deletedAt == nil }
+        let currency = activeTransactions.first?.currency ?? "USD"
+        let today = calendar.startOfDay(for: now)
+        let sevenDaysStart = calendar.date(byAdding: .day, value: -6, to: today) ?? today
+        let thirtyDaysStart = calendar.date(byAdding: .day, value: -29, to: today) ?? today
+        let previousThirtyStart = calendar.date(byAdding: .day, value: -59, to: today) ?? today
+
+        let currentThirty = activeTransactions.filter { $0.occurredAt >= thirtyDaysStart }
+        let previousThirty = activeTransactions.filter { $0.occurredAt >= previousThirtyStart && $0.occurredAt < thirtyDaysStart }
+        let currentExpenses = currentThirty.filter { $0.type == .expense }
+        let currentIncome = currentThirty.filter { $0.type == .income }
+        let expenseTotal = currentExpenses.reduce(0) { $0 + $1.amountMinorUnits }
+        let incomeTotal = currentIncome.reduce(0) { $0 + $1.amountMinorUnits }
+        let balance = incomeTotal - expenseTotal
+
+        let dayStarts = (0..<7).compactMap { offset in
+            calendar.date(byAdding: .day, value: offset, to: sevenDaysStart)
+        }
+
+        let netSeries = dayStarts.map { day -> BarPoint in
+            let nextDay = calendar.date(byAdding: .day, value: 1, to: day) ?? day
+            let dayTransactions = activeTransactions.filter { $0.occurredAt >= day && $0.occurredAt < nextDay }
+            let income = dayTransactions.filter { $0.type == .income }.reduce(0) { $0 + $1.amountMinorUnits }
+            let expense = dayTransactions.filter { $0.type == .expense }.reduce(0) { $0 + $1.amountMinorUnits }
+            return BarPoint(shortLabel: shortWeekday(day, language: copy.language), value: income - expense, height: 0, isPeak: false)
+        }
+        .normalizedBars(minHeight: 22, maxHeight: 82, keyPath: \.value)
+
+        let categoryMap = Dictionary(uniqueKeysWithValues: categories.map { ($0.id, $0) })
+        let topCategorySlices = currentExpenses
+            .reduce(into: [UUID: Int]()) { partial, transaction in
+                partial[transaction.categoryID, default: 0] += transaction.amountMinorUnits
+            }
+            .sorted { $0.value > $1.value }
+            .prefix(3)
+            .enumerated()
+            .map { index, entry in
+                let category = categoryMap[entry.key]
+                let share = expenseTotal > 0 ? Double(entry.value) / Double(expenseTotal) : 0
+                return CategorySlice(
+                    name: copy.localizedCategoryName(category?.name ?? fallbackCategoryName(copy.language, index: index)),
+                    amountText: CurrencyFormatter.string(for: entry.value, currencyCode: currency),
+                    share: share,
+                    shareText: percentText(share),
+                    color: categoryColor(index: index)
+                )
+            }
+
+        let paddedTopCategories = topCategorySlices.isEmpty
+            ? [CategorySlice(name: fallbackCategoryName(copy.language, index: 0), amountText: CurrencyFormatter.string(for: 0, currencyCode: currency), share: 1, shareText: "0%", color: categoryColor(index: 0))]
+            : topCategorySlices
+
+        let timelineBars = dayStarts.map { day -> BarPoint in
+            let nextDay = calendar.date(byAdding: .day, value: 1, to: day) ?? day
+            let expense = activeTransactions
+                .filter { $0.type == .expense && $0.occurredAt >= day && $0.occurredAt < nextDay }
+                .reduce(0) { $0 + $1.amountMinorUnits }
+            return BarPoint(shortLabel: shortWeekday(day, language: copy.language), value: expense, height: 0, isPeak: false)
+        }
+
+        let peakExpense = timelineBars.map(\.value).max() ?? 0
+        let timelineSeries = timelineBars
+            .map { item in
+                BarPoint(shortLabel: item.shortLabel, value: item.value, height: 0, isPeak: item.value == peakExpense && peakExpense > 0)
+            }
+            .normalizedBars(minHeight: 18, maxHeight: 86, keyPath: \.value)
+
+        let peakIndex = timelineBars.firstIndex(where: { $0.value == peakExpense }) ?? 0
+        let peakDay = dayStarts.indices.contains(peakIndex) ? dayStarts[peakIndex] : today
+        let previousExpenseTotal = previousThirty.filter { $0.type == .expense }.reduce(0) { $0 + $1.amountMinorUnits }
+        let comparisonDelta = expenseTotal - previousExpenseTotal
+        let comparisonShare: Double
+        if previousExpenseTotal > 0 {
+            comparisonShare = Double(comparisonDelta) / Double(previousExpenseTotal)
+        } else {
+            comparisonShare = expenseTotal > 0 ? 1 : 0
+        }
+
+        let activeDays = Set(currentThirty.map { calendar.startOfDay(for: $0.occurredAt) }).count
+        let transactionCount = currentThirty.count
+        let frequency = activeDays > 0 ? Double(transactionCount) / Double(activeDays) : 0
+
+        return ProAnalysisSnapshot(
+            incomeText: CurrencyFormatter.string(for: incomeTotal, currencyCode: currency),
+            expenseText: CurrencyFormatter.string(for: expenseTotal, currencyCode: currency),
+            balanceText: signedAmountText(balance, currency: currency),
+            balancePeriodText: balancePeriodText(balance, currency: currency, language: copy.language),
+            balanceDirectionText: balanceDirection(balance, language: copy.language),
+            balanceColor: balance >= 0 ? AppPalette.teal : AppPalette.red,
+            chartRangeText: rangeLabel(from: sevenDaysStart, to: today, language: copy.language),
+            netSeries: netSeries,
+            topCategories: paddedTopCategories,
+            categoryInsightText: topCategoryInsight(from: paddedTopCategories.first?.name, language: copy.language),
+            timelineSeries: timelineSeries,
+            peakDayAmountText: CurrencyFormatter.string(for: peakExpense, currencyCode: currency),
+            peakDayLabelText: peakDayText(date: peakDay, language: copy.language),
+            timelineInsightText: timelineInsight(amount: peakExpense, date: peakDay, language: copy.language),
+            comparisonDirectionText: comparisonDirection(comparisonDelta, language: copy.language),
+            comparisonPercentText: signedPercentText(comparisonShare),
+            comparisonColor: comparisonDelta <= 0 ? AppPalette.green : AppPalette.red,
+            comparisonSystemImage: comparisonDelta <= 0 ? "arrow.down.left" : "arrow.up.right",
+            currentPeriodExpenseText: CurrencyFormatter.string(for: expenseTotal, currencyCode: currency),
+            previousPeriodExpenseText: CurrencyFormatter.string(for: previousExpenseTotal, currencyCode: currency),
+            comparisonInsightText: comparisonInsight(delta: comparisonDelta, share: comparisonShare, language: copy.language),
+            transactionCountText: "\(transactionCount)",
+            activeDaysText: "\(activeDays)",
+            frequencyText: String(format: "%.1fx", frequency),
+            behaviorStateText: behaviorLabel(for: frequency, language: copy.language),
+            behaviorInsightText: behaviorHeadline(for: frequency, language: copy.language),
+            behaviorDetailText: behaviorDetail(transactionCount: transactionCount, activeDays: activeDays, language: copy.language)
+        )
+    }
+
+    private static func shortWeekday(_ date: Date, language: AppLanguage) -> String {
+        let formatter = DateFormatter()
+        formatter.locale = locale(for: language)
+        formatter.dateFormat = "EE"
+        return formatter.string(from: date).uppercased()
+    }
+
+    private static func rangeLabel(from start: Date, to end: Date, language: AppLanguage) -> String {
+        let formatter = DateFormatter()
+        formatter.locale = locale(for: language)
+        formatter.dateFormat = "d MMM"
+        return "\(formatter.string(from: start)) - \(formatter.string(from: end))"
+    }
+
+    private static func peakDayText(date: Date, language: AppLanguage) -> String {
+        let formatter = DateFormatter()
+        formatter.locale = locale(for: language)
+        formatter.dateFormat = "EEEE"
+        return formatter.string(from: date)
+    }
+
+    private static func timelineInsight(amount: Int, date: Date, language: AppLanguage) -> String {
+        let weekday = peakDayText(date: date, language: language)
+        switch language {
+        case .russian:
+            return amount > 0 ? "Пик трат пришелся на \(weekday)" : "За последние дни резких всплесков нет"
+        case .english:
+            return amount > 0 ? "Your strongest spike hit on \(weekday)" : "No sharp spending spikes lately"
+        case .thai:
+            return amount > 0 ? "วันที่ใช้แรงสุดคือ \(weekday)" : "ช่วงนี้ยังไม่มีวันที่พุ่งแรง"
+        }
+    }
+
+    private static func topCategoryInsight(from name: String?, language: AppLanguage) -> String {
+        let categoryName = name ?? fallbackCategoryName(language, index: 0)
+        switch language {
+        case .russian:
+            return "\(categoryName) сейчас съедает самый большой кусок бюджета"
+        case .english:
+            return "\(categoryName) is eating the biggest slice of your budget"
+        case .thai:
+            return "\(categoryName) กินงบมากที่สุดตอนนี้"
+        }
+    }
+
+    private static func balanceDirection(_ balance: Int, language: AppLanguage) -> String {
+        switch language {
+        case .russian:
+            return balance >= 0 ? "Ты в плюсе" : "Ты в минусе"
+        case .english:
+            return balance >= 0 ? "You're above zero" : "You're below zero"
+        case .thai:
+            return balance >= 0 ? "ตอนนี้ยังบวก" : "ตอนนี้ติดลบ"
+        }
+    }
+
+    private static func balancePeriodText(_ balance: Int, currency: String, language: AppLanguage) -> String {
+        let amount = signedAmountText(balance, currency: currency)
+        switch language {
+        case .russian:
+            return "\(amount) за месяц"
+        case .english:
+            return "\(amount) this month"
+        case .thai:
+            return "\(amount) เดือนนี้"
+        }
+    }
+
+    private static func comparisonDirection(_ delta: Int, language: AppLanguage) -> String {
+        switch language {
+        case .russian:
+            return delta <= 0 ? "Стало лучше" : "Стало хуже"
+        case .english:
+            return delta <= 0 ? "You're doing better" : "You're doing worse"
+        case .thai:
+            return delta <= 0 ? "ดีขึ้น" : "แย่ลง"
+        }
+    }
+
+    private static func comparisonInsight(delta: Int, share: Double, language: AppLanguage) -> String {
+        let percent = signedPercentText(share)
+        switch language {
+        case .russian:
+            return delta <= 0 ? "Расходы просели на \(percent) к прошлому периоду" : "Расходы выросли на \(percent) к прошлому периоду"
+        case .english:
+            return delta <= 0 ? "Spending is down \(percent) versus last period" : "Spending is up \(percent) versus last period"
+        case .thai:
+            return delta <= 0 ? "รายจ่ายลดลง \(percent) เทียบช่วงก่อน" : "รายจ่ายเพิ่มขึ้น \(percent) เทียบช่วงก่อน"
+        }
+    }
+
+    private static func behaviorHeadline(for frequency: Double, language: AppLanguage) -> String {
+        switch language {
+        case .russian:
+            if frequency >= 2.2 { return "Пока это выглядит хаотично" }
+            if frequency >= 1.4 { return "Контроль есть, но ритм горячий" }
+            return "Ты держишь ритм под контролем"
+        case .english:
+            if frequency >= 2.2 { return "This still looks chaotic" }
+            if frequency >= 1.4 { return "You have control, but the pace is hot" }
+            return "Your rhythm looks under control"
+        case .thai:
+            if frequency >= 2.2 { return "ตอนนี้ยังดูค่อนข้างกระจาย" }
+            if frequency >= 1.4 { return "คุมได้ แต่จังหวะยังแรง" }
+            return "ตอนนี้จังหวะยังคุมได้"
+        }
+    }
+
+    private static func behaviorDetail(transactionCount: Int, activeDays: Int, language: AppLanguage) -> String {
+        switch language {
+        case .russian:
+            return "\(transactionCount) транзакций за \(activeDays) активных дней"
+        case .english:
+            return "\(transactionCount) transactions across \(activeDays) active days"
+        case .thai:
+            return "\(transactionCount) รายการ ใน \(activeDays) วันที่มีการใช้งาน"
+        }
+    }
+
+    private static func behaviorLabel(for frequency: Double, language: AppLanguage) -> String {
+        switch language {
+        case .russian:
+            if frequency >= 2.2 { return "Хаос" }
+            if frequency >= 1.4 { return "Жарко" }
+            return "Контроль"
+        case .english:
+            if frequency >= 2.2 { return "Chaotic" }
+            if frequency >= 1.4 { return "Heated" }
+            return "Controlled"
+        case .thai:
+            if frequency >= 2.2 { return "กระจาย" }
+            if frequency >= 1.4 { return "แรง" }
+            return "คุมอยู่"
+        }
+    }
+
+    private static func signedAmountText(_ amountMinorUnits: Int, currency: String) -> String {
+        let absolute = CurrencyFormatter.string(for: abs(amountMinorUnits), currencyCode: currency)
+        return "\(amountMinorUnits >= 0 ? "+" : "-")\(absolute)"
+    }
+
+    private static func signedPercentText(_ share: Double) -> String {
+        let value = Int((abs(share) * 100).rounded())
+        return "\(share >= 0 ? "+" : "-")\(value)%"
+    }
+
+    private static func percentText(_ share: Double) -> String {
+        "\(Int((share * 100).rounded()))%"
+    }
+
+    private static func fallbackCategoryName(_ language: AppLanguage, index: Int) -> String {
+        let names: [String]
+        switch language {
+        case .russian:
+            names = ["Категория", "Траты", "Другое"]
+        case .english:
+            names = ["Category", "Spending", "Other"]
+        case .thai:
+            names = ["หมวดหมู่", "รายจ่าย", "อื่น ๆ"]
+        }
+        return names[min(index, names.count - 1)]
+    }
+
+    private static func categoryColor(index: Int) -> Color {
+        switch index {
+        case 0: return AppPalette.orange
+        case 1: return AppPalette.teal
+        default: return AppPalette.purple
+        }
+    }
+
+    private static func locale(for language: AppLanguage) -> Locale {
+        switch language {
+        case .russian: return Locale(identifier: "ru_RU")
+        case .english: return Locale(identifier: "en_US")
+        case .thai: return Locale(identifier: "th_TH")
+        }
+    }
+}
+
+private extension Array where Element == ProAnalysisSnapshot.BarPoint {
+    func normalizedBars(
+        minHeight: CGFloat,
+        maxHeight: CGFloat,
+        keyPath: KeyPath<ProAnalysisSnapshot.BarPoint, Int>
+    ) -> [ProAnalysisSnapshot.BarPoint] {
+        let maxValue = self.map { abs($0[keyPath: keyPath]) }.max() ?? 0
+        guard maxValue > 0 else {
+            return map { item in
+                ProAnalysisSnapshot.BarPoint(
+                    shortLabel: item.shortLabel,
+                    value: item.value,
+                    height: minHeight,
+                    isPeak: item.isPeak
+                )
+            }
+        }
+
+        return map { item in
+            let ratio = CGFloat(abs(item[keyPath: keyPath])) / CGFloat(maxValue)
+            let height = minHeight + ((maxHeight - minHeight) * ratio)
+            return ProAnalysisSnapshot.BarPoint(
+                shortLabel: item.shortLabel,
+                value: item.value,
+                height: height,
+                isPeak: item.isPeak
+            )
+        }
+    }
+}
+
+struct AnalyzeTopHeader: View {
+    @EnvironmentObject private var environment: AppEnvironment
+
+    let currentScreen: AppScreen
+
+    private var screens: [AppScreen] {
+        AppScreen.analyzeScreens
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 18) {
+            GeometryReader { proxy in
+                let segmentWidth = proxy.size.width / CGFloat(max(screens.count, 1))
+
+                HStack(spacing: 0) {
+                    ForEach(Array(screens.enumerated()), id: \.element) { index, screen in
+                        Button {
+                            guard environment.router.selectedScreen != screen else { return }
+                            environment.router.open(screen)
+                        } label: {
+                            Text(title(for: screen))
+                                .font(.system(size: 17, weight: .black, design: .rounded))
+                                .foregroundStyle(
+                                    environment.router.selectedScreen == screen
+                                    ? Color.primary.opacity(0.98)
+                                    : Color.primary.opacity(0.36)
+                                )
+                                .lineLimit(1)
+                                .minimumScaleFactor(0.82)
+                                .frame(maxWidth: .infinity, alignment: alignment(for: index))
+                                .padding(.vertical, 4)
+                                .padding(.horizontal, screen == .overview && environment.shouldHighlightOverviewInAnalyzeHeader ? 10 : 0)
+                                .background(
+                                    Capsule(style: .continuous)
+                                        .fill(
+                                            screen == .overview && environment.shouldHighlightOverviewInAnalyzeHeader
+                                            ? AppPalette.orange.opacity(0.18)
+                                            : Color.clear
+                                        )
+                                )
+                                .overlay(
+                                    Capsule(style: .continuous)
+                                        .stroke(
+                                            screen == .overview && environment.shouldHighlightOverviewInAnalyzeHeader
+                                            ? AppPalette.orange.opacity(0.72)
+                                            : Color.clear,
+                                            lineWidth: 1
+                                        )
+                                )
+                        }
+                        .buttonStyle(.plain)
+                        .frame(width: segmentWidth)
+                    }
+                }
+            }
+            .frame(height: 30)
+            .padding(.horizontal, 2)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private func title(for screen: AppScreen) -> String {
+        switch screen {
+        case .overview:
+            return environment.copy.professionalAnalysis
+        case .history:
+            return environment.copy.history
+        case .home, .management, .analytics, .cashFlow, .categories, .charts, .wallets, .budgets, .character, .settings, .proAnalysis:
+            return ""
+        }
+    }
+
+    private func alignment(for index: Int) -> Alignment {
+        switch (index, screens.count) {
+        case (0, _):
+            return .leading
+        case (_, 2):
+            return .trailing
+        case (1, _):
+            return .center
+        default:
+            return .trailing
+        }
+    }
+
+}
+
+enum AnalyzeScreenLayout {
+    static let horizontalPadding: CGFloat = 16
+    static let menuBottomSpacing: CGFloat = 12
+
+    static func topPadding(for safeAreaTop: CGFloat) -> CGFloat {
+        max(safeAreaTop + 14, 74)
+    }
+}
+
+struct RootTabView_Previews: PreviewProvider {
+    static var previews: some View {
+        RootTabView()
+            .environmentObject(AppEnvironment.bootstrap())
+    }
+}
+
+private struct InitialOnboardingTypewriterText: View {
+    let text: String
+    let animationTrigger: Int
+    @State private var displayedText = ""
+    @State private var textOpacity = 0.16
+
+    var body: some View {
+        Text(displayedText)
+            .font(.system(size: 28, weight: .black, design: .rounded))
+            .foregroundStyle(Color(red: 0.12, green: 0.20, blue: 0.17))
+            .multilineTextAlignment(.center)
+            .frame(maxWidth: .infinity, alignment: .center)
+            .fixedSize(horizontal: false, vertical: true)
+            .opacity(textOpacity)
+            .task(id: animationTrigger) {
+                await animateTyping()
+            }
+    }
+
+    private func animateTyping() async {
+        displayedText = ""
+        textOpacity = 0.16
+
+        for character in text {
+            guard Task.isCancelled == false else { return }
+            displayedText.append(character)
+            withAnimation(.easeOut(duration: 0.18)) {
+                textOpacity = 1
+            }
+            try? await Task.sleep(for: .milliseconds(70))
+        }
+    }
+}
