@@ -1,18 +1,4 @@
 {
-  "/Users/roman/Documents/Projects/CACTUS STUDIO/FINANCE TRACKER/FinanceTrackerApp/Core/UI/BigPictureView.swift" : {
-    "const-values" : "/Users/roman/Documents/Projects/CACTUS STUDIO/FINANCE TRACKER/BuildArtifacts/Build/Intermediates.noindex/FinanceTrackerApp.build/Debug-iphoneos/FinanceTrackerApp.build/Objects-normal/arm64/BigPictureView.swiftconstvalues",
-    "dependencies" : "/Users/roman/Documents/Projects/CACTUS STUDIO/FINANCE TRACKER/BuildArtifacts/Build/Intermediates.noindex/FinanceTrackerApp.build/Debug-iphoneos/FinanceTrackerApp.build/Objects-normal/arm64/BigPictureView.d",
-    "diagnostics" : "/Users/roman/Documents/Projects/CACTUS STUDIO/FINANCE TRACKER/BuildArtifacts/Build/Intermediates.noindex/FinanceTrackerApp.build/Debug-iphoneos/FinanceTrackerApp.build/Objects-normal/arm64/BigPictureView.dia",
-    "object" : "/Users/roman/Documents/Projects/CACTUS STUDIO/FINANCE TRACKER/BuildArtifacts/Build/Intermediates.noindex/FinanceTrackerApp.build/Debug-iphoneos/FinanceTrackerApp.build/Objects-normal/arm64/BigPictureView.o",
-    "swift-dependencies" : "/Users/roman/Documents/Projects/CACTUS STUDIO/FINANCE TRACKER/BuildArtifacts/Build/Intermediates.noindex/FinanceTrackerApp.build/Debug-iphoneos/FinanceTrackerApp.build/Objects-normal/arm64/BigPictureView.swiftdeps"
-  },
-  "/Users/roman/Documents/Projects/CACTUS STUDIO/FINANCE TRACKER/FinanceTrackerApp/Core/UI/IguanaMark.swift" : {
-    "const-values" : "/Users/roman/Documents/Projects/CACTUS STUDIO/FINANCE TRACKER/BuildArtifacts/Build/Intermediates.noindex/FinanceTrackerApp.build/Debug-iphoneos/FinanceTrackerApp.build/Objects-normal/arm64/IguanaMark.swiftconstvalues",
-    "dependencies" : "/Users/roman/Documents/Projects/CACTUS STUDIO/FINANCE TRACKER/BuildArtifacts/Build/Intermediates.noindex/FinanceTrackerApp.build/Debug-iphoneos/FinanceTrackerApp.build/Objects-normal/arm64/IguanaMark.d",
-    "diagnostics" : "/Users/roman/Documents/Projects/CACTUS STUDIO/FINANCE TRACKER/BuildArtifacts/Build/Intermediates.noindex/FinanceTrackerApp.build/Debug-iphoneos/FinanceTrackerApp.build/Objects-normal/arm64/IguanaMark.dia",
-    "object" : "/Users/roman/Documents/Projects/CACTUS STUDIO/FINANCE TRACKER/BuildArtifacts/Build/Intermediates.noindex/FinanceTrackerApp.build/Debug-iphoneos/FinanceTrackerApp.build/Objects-normal/arm64/IguanaMark.o",
-    "swift-dependencies" : "/Users/roman/Documents/Projects/CACTUS STUDIO/FINANCE TRACKER/BuildArtifacts/Build/Intermediates.noindex/FinanceTrackerApp.build/Debug-iphoneos/FinanceTrackerApp.build/Objects-normal/arm64/IguanaMark.swiftdeps"
-  },
   "/Users/roman/Documents/Projects/CACTUS STUDIO/FINANCE TRACKER/FinanceTrackerApp/Domain/Entities/CharacterState.swift" : {
     "const-values" : "/Users/roman/Documents/Projects/CACTUS STUDIO/FINANCE TRACKER/BuildArtifacts/Build/Intermediates.noindex/FinanceTrackerApp.build/Debug-iphoneos/FinanceTrackerApp.build/Objects-normal/arm64/CharacterState.swiftconstvalues",
     "dependencies" : "/Users/roman/Documents/Projects/CACTUS STUDIO/FINANCE TRACKER/BuildArtifacts/Build/Intermediates.noindex/FinanceTrackerApp.build/Debug-iphoneos/FinanceTrackerApp.build/Objects-normal/arm64/CharacterState.d",
@@ -40,6 +26,20 @@
     "diagnostics" : "/Users/roman/Documents/Projects/CACTUS STUDIO/FINANCE TRACKER/BuildArtifacts/Build/Intermediates.noindex/FinanceTrackerApp.build/Debug-iphoneos/FinanceTrackerApp.build/Objects-normal/arm64/DailySummaryBuilder.dia",
     "object" : "/Users/roman/Documents/Projects/CACTUS STUDIO/FINANCE TRACKER/BuildArtifacts/Build/Intermediates.noindex/FinanceTrackerApp.build/Debug-iphoneos/FinanceTrackerApp.build/Objects-normal/arm64/DailySummaryBuilder.o",
     "swift-dependencies" : "/Users/roman/Documents/Projects/CACTUS STUDIO/FINANCE TRACKER/BuildArtifacts/Build/Intermediates.noindex/FinanceTrackerApp.build/Debug-iphoneos/FinanceTrackerApp.build/Objects-normal/arm64/DailySummaryBuilder.swiftdeps"
+  },
+  "/Users/roman/Documents/Projects/CACTUS STUDIO/FINANCE TRACKER/FinanceTrackerApp/Domain/Services/StreakCalculator.swift" : {
+    "const-values" : "/Users/roman/Documents/Projects/CACTUS STUDIO/FINANCE TRACKER/BuildArtifacts/Build/Intermediates.noindex/FinanceTrackerApp.build/Debug-iphoneos/FinanceTrackerApp.build/Objects-normal/arm64/StreakCalculator.swiftconstvalues",
+    "dependencies" : "/Users/roman/Documents/Projects/CACTUS STUDIO/FINANCE TRACKER/BuildArtifacts/Build/Intermediates.noindex/FinanceTrackerApp.build/Debug-iphoneos/FinanceTrackerApp.build/Objects-normal/arm64/StreakCalculator.d",
+    "diagnostics" : "/Users/roman/Documents/Projects/CACTUS STUDIO/FINANCE TRACKER/BuildArtifacts/Build/Intermediates.noindex/FinanceTrackerApp.build/Debug-iphoneos/FinanceTrackerApp.build/Objects-normal/arm64/StreakCalculator.dia",
+    "object" : "/Users/roman/Documents/Projects/CACTUS STUDIO/FINANCE TRACKER/BuildArtifacts/Build/Intermediates.noindex/FinanceTrackerApp.build/Debug-iphoneos/FinanceTrackerApp.build/Objects-normal/arm64/StreakCalculator.o",
+    "swift-dependencies" : "/Users/roman/Documents/Projects/CACTUS STUDIO/FINANCE TRACKER/BuildArtifacts/Build/Intermediates.noindex/FinanceTrackerApp.build/Debug-iphoneos/FinanceTrackerApp.build/Objects-normal/arm64/StreakCalculator.swiftdeps"
+  },
+  "/Users/roman/Documents/Projects/CACTUS STUDIO/FINANCE TRACKER/FinanceTrackerApp/Domain/Services/TransactionParser.swift" : {
+    "const-values" : "/Users/roman/Documents/Projects/CACTUS STUDIO/FINANCE TRACKER/BuildArtifacts/Build/Intermediates.noindex/FinanceTrackerApp.build/Debug-iphoneos/FinanceTrackerApp.build/Objects-normal/arm64/TransactionParser.swiftconstvalues",
+    "dependencies" : "/Users/roman/Documents/Projects/CACTUS STUDIO/FINANCE TRACKER/BuildArtifacts/Build/Intermediates.noindex/FinanceTrackerApp.build/Debug-iphoneos/FinanceTrackerApp.build/Objects-normal/arm64/TransactionParser.d",
+    "diagnostics" : "/Users/roman/Documents/Projects/CACTUS STUDIO/FINANCE TRACKER/BuildArtifacts/Build/Intermediates.noindex/FinanceTrackerApp.build/Debug-iphoneos/FinanceTrackerApp.build/Objects-normal/arm64/TransactionParser.dia",
+    "object" : "/Users/roman/Documents/Projects/CACTUS STUDIO/FINANCE TRACKER/BuildArtifacts/Build/Intermediates.noindex/FinanceTrackerApp.build/Debug-iphoneos/FinanceTrackerApp.build/Objects-normal/arm64/TransactionParser.o",
+    "swift-dependencies" : "/Users/roman/Documents/Projects/CACTUS STUDIO/FINANCE TRACKER/BuildArtifacts/Build/Intermediates.noindex/FinanceTrackerApp.build/Debug-iphoneos/FinanceTrackerApp.build/Objects-normal/arm64/TransactionParser.swiftdeps"
   },
   "/Users/roman/Documents/Projects/CACTUS STUDIO/FINANCE TRACKER/FinanceTrackerApp/Features/BigPicture/BigPictureLogic.swift" : {
     "const-values" : "/Users/roman/Documents/Projects/CACTUS STUDIO/FINANCE TRACKER/BuildArtifacts/Build/Intermediates.noindex/FinanceTrackerApp.build/Debug-iphoneos/FinanceTrackerApp.build/Objects-normal/arm64/BigPictureLogic.swiftconstvalues",

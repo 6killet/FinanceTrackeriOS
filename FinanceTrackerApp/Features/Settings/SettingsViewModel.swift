@@ -1492,11 +1492,59 @@ struct AppCopy {
         }
     }
 
+    var activeCurrenciesLimitHint: String {
+        switch language {
+        case .russian: return "Можно выбрать не больше 3 валют"
+        case .english: return "Choose up to 3 currencies"
+        case .thai: return "เลือกได้สูงสุด 3 สกุลเงิน"
+        }
+    }
+
     var reminders: String {
         switch language {
         case .russian: return "Напоминания"
         case .english: return "Reminders"
         case .thai: return "การแจ้งเตือน"
+        }
+    }
+
+    var exchangeRateCreditsTitle: String {
+        switch language {
+        case .russian: return "Курсы валют"
+        case .english: return "Exchange rates"
+        case .thai: return "อัตราแลกเปลี่ยน"
+        }
+    }
+
+    var exchangeRateCreditsBody: String {
+        switch language {
+        case .russian: return "Фиатные курсы в приложении предоставляет ExchangeRate-API, а курс USDT дополняется через Coinbase. Все значения используются как справочные."
+        case .english: return "Fiat exchange rates in the app are provided by ExchangeRate-API, and USDT rates are supplemented via Coinbase. All values are for informational use."
+        case .thai: return "อัตรา fiat ในแอปมาจาก ExchangeRate-API และอัตรา USDT เสริมผ่าน Coinbase โดยใช้เพื่อการอ้างอิง"
+        }
+    }
+
+    var exchangeRateCreditsLinkLabel: String {
+        switch language {
+        case .russian: return "Rates By Exchange Rate API"
+        case .english: return "Rates By Exchange Rate API"
+        case .thai: return "Rates By Exchange Rate API"
+        }
+    }
+
+    var exchangeRateCreditsTermsLabel: String {
+        switch language {
+        case .russian: return "Условия использования"
+        case .english: return "Terms of use"
+        case .thai: return "ข้อกำหนดการใช้งาน"
+        }
+    }
+
+    var coinbaseCreditsLinkLabel: String {
+        switch language {
+        case .russian: return "Coinbase Data API"
+        case .english: return "Coinbase Data API"
+        case .thai: return "Coinbase Data API"
         }
     }
 
@@ -2661,7 +2709,16 @@ extension AppCopy {
 }
 
 final class SettingsViewModel: ObservableObject {
-    static let supportedCurrencies = ["USD", "THB", "RUB", "VND"]
+    static let maxActiveCurrencies = 3
+    static let supportedCurrencies = [
+        "USD", "EUR", "GBP", "JPY", "CNY", "THB", "RUB", "VND", "USDT", "AUD",
+        "CAD", "CHF", "SGD", "HKD", "NZD", "AED", "SAR", "QAR", "KWD", "BHD",
+        "OMR", "JOD", "ILS", "TRY", "INR", "KRW", "TWD", "MYR", "IDR", "PHP",
+        "PKR", "BDT", "LKR", "NPR", "KZT", "UZS", "GEL", "AMD", "AZN", "UAH",
+        "PLN", "CZK", "HUF", "RON", "BGN", "RSD", "HRK", "DKK", "NOK", "SEK",
+        "ZAR", "EGP", "MAD", "MXN", "BRL", "ARS", "CLP", "COP", "PEN", "NGN"
+    ]
+    static let defaultActiveCurrencies = ["USD", "THB", "RUB", "VND", "USDT", "EUR"]
 
     let availableLanguages = AppLanguage.allCases
     let supportedCurrencies = SettingsViewModel.supportedCurrencies

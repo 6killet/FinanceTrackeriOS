@@ -247,7 +247,17 @@ final class AppEnvironment: ObservableObject {
 
     func applyBaseCurrency(_ currencyCode: String) {
         if activeCurrencies.contains(currencyCode) == false {
-            activeCurrencies.append(currencyCode)
+            var updatedCurrencies = activeCurrencies
+            if updatedCurrencies.count >= SettingsViewModel.maxActiveCurrencies {
+                if let previousBaseIndex = updatedCurrencies.firstIndex(of: userProfile.baseCurrency) {
+                    updatedCurrencies.remove(at: previousBaseIndex)
+                } else if updatedCurrencies.isEmpty == false {
+                    updatedCurrencies.removeFirst()
+                }
+            }
+
+            updatedCurrencies.append(currencyCode)
+            activeCurrencies = SettingsViewModel.supportedCurrencies.filter { updatedCurrencies.contains($0) }
             persistSettings()
         }
 
@@ -274,6 +284,7 @@ final class AppEnvironment: ObservableObject {
 
         if isEnabled {
             guard updatedCurrencies.contains(currencyCode) == false else { return }
+            guard updatedCurrencies.count < SettingsViewModel.maxActiveCurrencies else { return }
             updatedCurrencies.append(currencyCode)
         } else {
             guard updatedCurrencies.count > 1 else { return }
@@ -400,7 +411,10 @@ final class AppEnvironment: ObservableObject {
     }
 
     func refreshExchangeRatesIfNeeded(force: Bool = false) {
-        if force == false, let exchangeRateSnapshot, exchangeRateSnapshot.shouldRefresh == false {
+        if force == false,
+           let exchangeRateSnapshot,
+           exchangeRateSnapshot.shouldRefresh == false,
+           exchangeRateSnapshot.rates["USDT"] != nil {
             return
         }
 
@@ -493,14 +507,29 @@ final class AppEnvironment: ObservableObject {
 
     @MainActor
     private func refreshExchangeRates(force: Bool) async {
-        if force == false, let exchangeRateSnapshot, exchangeRateSnapshot.shouldRefresh == false {
+        if force == false,
+           let exchangeRateSnapshot,
+           exchangeRateSnapshot.shouldRefresh == false,
+           exchangeRateSnapshot.rates["USDT"] != nil {
             return
         }
 
         do {
             let snapshot = try await OpenExchangeRateClient().fetchLatest(baseCurrencyCode: "USD")
-            exchangeRateSnapshot = snapshot
-            ExchangeRateSnapshotStorage(repository: container.appSettingsRepository).save(snapshot)
+            var mergedRates = snapshot.rates
+
+            if let usdtPerUSD = try? await CoinbaseExchangeRateClient().fetchUSDTPerUSD(), usdtPerUSD > 0 {
+                mergedRates["USDT"] = usdtPerUSD
+            }
+
+            let mergedSnapshot = ExchangeRateSnapshot(
+                baseCurrencyCode: snapshot.baseCurrencyCode,
+                rates: mergedRates,
+                fetchedAt: snapshot.fetchedAt,
+                nextRefreshAt: snapshot.nextRefreshAt
+            )
+            exchangeRateSnapshot = mergedSnapshot
+            ExchangeRateSnapshotStorage(repository: container.appSettingsRepository).save(mergedSnapshot)
         } catch {
             if exchangeRateSnapshot == nil {
                 exchangeRateSnapshot = ExchangeRateSnapshotStorage(repository: container.appSettingsRepository).load()
@@ -556,6 +585,10 @@ final class AppEnvironment: ObservableObject {
     private func usdRelativeRate(for currencyCode: String, baseCode: String, rates: [String: Double]) -> Double? {
         if currencyCode == baseCode {
             return 1
+        }
+
+        if currencyCode.uppercased() == "USDT" {
+            return rates["USDT"] ?? 1
         }
 
         return rates[currencyCode]
@@ -664,6 +697,44 @@ struct OpenExchangeRateClient {
             fetchedAt: fetchedAt,
             nextRefreshAt: min(sourceNextRefreshAt, localNextRefreshAt)
         )
+    }
+}
+
+struct CoinbaseExchangeRatesResponse: Decodable {
+    let data: CoinbaseExchangeRatesPayload
+}
+
+struct CoinbaseExchangeRatesPayload: Decodable {
+    let currency: String
+    let rates: [String: String]
+}
+
+struct CoinbaseExchangeRateClient {
+    func fetchUSDTPerUSD() async throws -> Double {
+        guard let url = URL(string: "https://api.coinbase.com/v2/exchange-rates?currency=USDT") else {
+            throw URLError(.badURL)
+        }
+
+        let (data, response) = try await URLSession.shared.data(from: url)
+        guard let httpResponse = response as? HTTPURLResponse, (200..<300).contains(httpResponse.statusCode) else {
+            throw URLError(.badServerResponse)
+        }
+
+        let payload = try JSONDecoder().decode(CoinbaseExchangeRatesResponse.self, from: data)
+        guard payload.data.currency.uppercased() == "USDT" else {
+            throw URLError(.cannotParseResponse)
+        }
+
+        guard
+            let usdtToUSDString = payload.data.rates["USD"],
+            let usdtToUSD = Double(usdtToUSDString),
+            usdtToUSD > 0
+        else {
+            throw URLError(.cannotParseResponse)
+        }
+
+        // Our main fiat snapshot is USD-based, so we need "how many USDT for 1 USD".
+        return 1 / usdtToUSD
     }
 }
 

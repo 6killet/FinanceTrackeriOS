@@ -52,4 +52,7 @@
 /Users/roman/Documents/Projects/CACTUS\ STUDIO/FINANCE\ TRACKER/FinanceTrackerApp/Core/Utils/ColorHex.swift
 /Users/roman/Documents/Projects/CACTUS\ STUDIO/FINANCE\ TRACKER/FinanceTrackerApp/Core/Utils/AliasNormalization.swift
 /Users/roman/Documents/Projects/CACTUS\ STUDIO/FINANCE\ TRACKER/FinanceTrackerApp/App/NotificationService.swift
+/Users/roman/Documents/Projects/CACTUS\ STUDIO/FINANCE\ TRACKER/FinanceTrackerApp/Domain/Entities/AnalyticsEvent.swift
+/Users/roman/Documents/Projects/CACTUS\ STUDIO/FINANCE\ TRACKER/FinanceTrackerApp/Data/Stores/LocalAnalyticsStore.swift
+/Users/roman/Documents/Projects/CACTUS\ STUDIO/FINANCE\ TRACKER/FinanceTrackerApp/Features/Settings/DebugStatsView.swift
 /Users/roman/Documents/Projects/CACTUS\ STUDIO/FINANCE\ TRACKER/BuildArtifacts/Build/Intermediates.noindex/FinanceTrackerApp.build/Debug-iphoneos/FinanceTrackerApp.build/DerivedSources/GeneratedAssetSymbols.swift

@@ -25,7 +25,7 @@ struct DependencyContainer {
                 homeStreakStyleRawValue: HomeStreakStyle.original.rawValue,
                 adminModeEnabled: false,
                 mockDataEnabled: true,
-                activeCurrencies: SettingsViewModel.supportedCurrencies
+                activeCurrencies: SettingsViewModel.defaultActiveCurrencies
             )
         )
         let analyticsStore = LocalAnalyticsStore(repository: appSettingsRepository)
@@ -69,7 +69,7 @@ struct DependencyContainer {
                 homeStreakStyleRawValue: HomeStreakStyle.original.rawValue,
                 adminModeEnabled: false,
                 mockDataEnabled: false,
-                activeCurrencies: SettingsViewModel.supportedCurrencies
+                activeCurrencies: SettingsViewModel.defaultActiveCurrencies
             )
         )
         let analyticsStore = LocalAnalyticsStore(repository: appSettingsRepository)

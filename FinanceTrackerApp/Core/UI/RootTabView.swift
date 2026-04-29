@@ -286,7 +286,7 @@ struct RootTabView: View {
                 return
             }
 
-            environment.router.triggerPrimaryAction()
+            environment.router.open(.home)
             isAnalyzePaletteOpen = false
             isManagementPaletteOpen = false
             isAddMenuOpen = false

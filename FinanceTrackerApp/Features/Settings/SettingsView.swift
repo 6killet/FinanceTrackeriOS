@@ -7,6 +7,8 @@ struct SettingsView: View {
     @StateObject private var viewModel: SettingsViewModel
     @State private var categoryDraft: CategoryDraft?
     @State private var timezoneSearchText = ""
+    @State private var mainCurrencySearchText = ""
+    @State private var activeCurrencySearchText = ""
     @State private var isDebugStatsPresented = false
 
     init(viewModel: SettingsViewModel) {
@@ -67,40 +69,37 @@ struct SettingsView: View {
                 }
 
                 Section(environment.copy.mainCurrency) {
-                    Picker(environment.copy.mainCurrency, selection: currencyBinding) {
-                        ForEach(environment.activeCurrencies, id: \.self) { currency in
-                            Text(currency).tag(currency)
+                    NavigationLink {
+                        mainCurrencyList
+                    } label: {
+                        HStack {
+                            Text(environment.copy.mainCurrency)
+                                .font(.body.weight(.semibold))
+
+                            Spacer()
+
+                            Text(environment.userProfile.baseCurrency)
+                                .foregroundStyle(.secondary)
                         }
                     }
 
-                    VStack(alignment: .leading, spacing: 8) {
-                        Text(environment.copy.activeCurrenciesHint)
-                            .font(.footnote)
-                            .foregroundStyle(.secondary)
+                    NavigationLink {
+                        activeCurrenciesList
+                    } label: {
+                        HStack {
+                            VStack(alignment: .leading, spacing: 4) {
+                                Text(environment.copy.activeCurrencies)
+                                    .font(.body.weight(.semibold))
 
-                        ForEach(viewModel.supportedCurrencies, id: \.self) { currency in
-                            Button {
-                                let isEnabled = environment.activeCurrencies.contains(currency)
-                                environment.setCurrencyEnabled(currency, isEnabled: !isEnabled)
-                            } label: {
-                                HStack(spacing: 12) {
-                                    Image(systemName: environment.activeCurrencies.contains(currency) ? "checkmark.circle.fill" : "circle")
-                                        .font(.system(size: 18, weight: .bold))
-                                        .foregroundStyle(
-                                            environment.activeCurrencies.contains(currency)
-                                            ? AppPalette.teal
-                                            : Color.secondary.opacity(0.7)
-                                        )
-
-                                    Text(currency)
-                                        .font(.body.weight(.semibold))
-                                        .foregroundStyle(Color.primary)
-
-                                    Spacer()
-                                }
-                                .contentShape(Rectangle())
+                                Text(environment.copy.activeCurrenciesHint)
+                                    .font(.footnote)
+                                    .foregroundStyle(.secondary)
                             }
-                            .buttonStyle(.plain)
+
+                            Spacer()
+
+                            Text("\(environment.activeCurrencies.count)/\(SettingsViewModel.maxActiveCurrencies)")
+                                .foregroundStyle(.secondary)
                         }
                     }
                 }
@@ -151,6 +150,32 @@ struct SettingsView: View {
                         }
                     }
                     .buttonStyle(.plain)
+                }
+
+                Section {
+                    VStack(alignment: .leading, spacing: 10) {
+                        Text(environment.copy.exchangeRateCreditsBody)
+                            .font(.footnote)
+                            .foregroundStyle(.secondary)
+
+                        Link(destination: URL(string: "https://www.exchangerate-api.com")!) {
+                            Text(environment.copy.exchangeRateCreditsLinkLabel)
+                                .font(.footnote.weight(.semibold))
+                        }
+
+                        Link(destination: URL(string: "https://www.exchangerate-api.com/terms")!) {
+                            Text(environment.copy.exchangeRateCreditsTermsLabel)
+                                .font(.footnote)
+                        }
+
+                        Link(destination: URL(string: "https://docs.cdp.coinbase.com/coinbase-app/track-apis/exchange-rates")!) {
+                            Text(environment.copy.coinbaseCreditsLinkLabel)
+                                .font(.footnote)
+                        }
+                    }
+                    .padding(.vertical, 4)
+                } header: {
+                    Text(environment.copy.exchangeRateCreditsTitle)
                 }
 
             }
@@ -242,12 +267,173 @@ struct SettingsView: View {
         }
         .navigationTitle(environment.copy.selectTimezone)
         .searchable(text: $timezoneSearchText)
+        .scrollDismissesKeyboard(.immediately)
+        .simultaneousGesture(
+            TapGesture().onEnded {
+                dismissKeyboard()
+            }
+        )
+    }
+
+    private var mainCurrencyList: some View {
+        List {
+            Section {
+                HStack(spacing: 10) {
+                    Image(systemName: "magnifyingglass")
+                        .foregroundStyle(.secondary)
+
+                    TextField(environment.copy.mainCurrency, text: $mainCurrencySearchText)
+                        .textInputAutocapitalization(.never)
+                        .autocorrectionDisabled()
+                }
+                .padding(.vertical, 6)
+            }
+
+            Section {
+                ForEach(filteredSupportedCurrencies) { currency in
+                    Button {
+                        environment.applyBaseCurrency(currency.code)
+                    } label: {
+                        HStack(spacing: 12) {
+                            VStack(alignment: .leading, spacing: 3) {
+                                Text(currency.code)
+                                    .font(.body.weight(.semibold))
+                                    .foregroundStyle(Color.primary)
+
+                                Text(currency.name)
+                                    .font(.footnote)
+                                    .foregroundStyle(.secondary)
+                            }
+
+                            Spacer()
+
+                            if currency.code == environment.userProfile.baseCurrency {
+                                Image(systemName: "checkmark.circle.fill")
+                                    .font(.system(size: 18, weight: .bold))
+                                    .foregroundStyle(AppPalette.teal)
+                            }
+                        }
+                        .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
+        }
+        .navigationTitle(environment.copy.mainCurrency)
+        .scrollDismissesKeyboard(.immediately)
+        .simultaneousGesture(
+            TapGesture().onEnded {
+                dismissKeyboard()
+            }
+        )
+    }
+
+    private var activeCurrenciesList: some View {
+        List {
+            Section {
+                HStack(spacing: 10) {
+                    Image(systemName: "magnifyingglass")
+                        .foregroundStyle(.secondary)
+
+                    TextField(environment.copy.activeCurrencies, text: $activeCurrencySearchText)
+                        .textInputAutocapitalization(.never)
+                        .autocorrectionDisabled()
+                }
+                .padding(.vertical, 6)
+            }
+
+            Section {
+                Text(environment.copy.activeCurrenciesLimitHint)
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+            }
+
+            if filteredSelectedCurrencies.isEmpty == false {
+                Section(environment.copy.activeCurrencies) {
+                    ForEach(filteredSelectedCurrencies) { currency in
+                        activeCurrencyRow(currency)
+                    }
+                }
+            }
+
+            if filteredInactiveCurrencies.isEmpty == false {
+                Section(environment.copy.currency) {
+                    ForEach(filteredInactiveCurrencies) { currency in
+                        activeCurrencyRow(currency)
+                    }
+                }
+            }
+        }
+        .navigationTitle(environment.copy.activeCurrencies)
+        .scrollDismissesKeyboard(.immediately)
+        .simultaneousGesture(
+            TapGesture().onEnded {
+                dismissKeyboard()
+            }
+        )
     }
 
     private var filteredTimezones: [String] {
         let trimmedSearch = timezoneSearchText.trimmingCharacters(in: .whitespacesAndNewlines)
         guard trimmedSearch.isEmpty == false else { return viewModel.timezones }
         return viewModel.timezones.filter { $0.localizedCaseInsensitiveContains(trimmedSearch) }
+    }
+
+    private var filteredSupportedCurrencies: [CurrencyOption] {
+        let trimmedSearch = mainCurrencySearchText.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard trimmedSearch.isEmpty == false else { return sortedSupportedCurrencies }
+        return sortedSupportedCurrencies.filter { currency in
+            currency.code.localizedCaseInsensitiveContains(trimmedSearch)
+                || currency.name.localizedCaseInsensitiveContains(trimmedSearch)
+        }
+    }
+
+    private var filteredSelectedCurrencies: [CurrencyOption] {
+        filteredCurrencies(for: activeCurrencySearchText).filter { environment.activeCurrencies.contains($0.code) }
+    }
+
+    private var filteredInactiveCurrencies: [CurrencyOption] {
+        filteredCurrencies(for: activeCurrencySearchText).filter { environment.activeCurrencies.contains($0.code) == false }
+    }
+
+    private var sortedSupportedCurrencies: [CurrencyOption] {
+        viewModel.supportedCurrencies
+            .map { code in
+                CurrencyOption(code: code, name: currencyDisplayName(for: code))
+            }
+            .sorted {
+                if $0.name == $1.name {
+                    return $0.code < $1.code
+                }
+
+                return $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending
+            }
+    }
+
+    private func filteredCurrencies(for searchText: String) -> [CurrencyOption] {
+        let trimmedSearch = searchText.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard trimmedSearch.isEmpty == false else { return sortedSupportedCurrencies }
+        return sortedSupportedCurrencies.filter { currency in
+            currency.code.localizedCaseInsensitiveContains(trimmedSearch)
+                || currency.name.localizedCaseInsensitiveContains(trimmedSearch)
+        }
+    }
+
+    private func currencyDisplayName(for code: String) -> String {
+        if code.uppercased() == "USDT" {
+            return "Tether USD"
+        }
+
+        let locale = Locale(identifier: localeIdentifier(for: environment.appLanguage))
+        return locale.localizedString(forCurrencyCode: code) ?? code
+    }
+
+    private func localeIdentifier(for language: AppLanguage) -> String {
+        switch language {
+        case .russian: return "ru_RU"
+        case .english: return "en_US"
+        case .thai: return "th_TH"
+        }
     }
 
     private var languageBinding: Binding<AppLanguage> {
@@ -257,19 +443,66 @@ struct SettingsView: View {
         )
     }
 
-    private var currencyBinding: Binding<String> {
-        Binding(
-            get: { environment.userProfile.baseCurrency },
-            set: { environment.applyBaseCurrency($0) }
-        )
-    }
-
     private var remindersBinding: Binding<Bool> {
         Binding(
             get: { environment.userProfile.remindersEnabled },
             set: { environment.applyRemindersEnabled($0) }
         )
     }
+
+    private func dismissKeyboard() {
+        UIApplication.shared.sendAction(
+            #selector(UIResponder.resignFirstResponder),
+            to: nil,
+            from: nil,
+            for: nil
+        )
+    }
+
+    @ViewBuilder
+    private func activeCurrencyRow(_ currency: CurrencyOption) -> some View {
+        let isEnabled = environment.activeCurrencies.contains(currency.code)
+        let canEnableMore = environment.activeCurrencies.count < SettingsViewModel.maxActiveCurrencies
+
+        Button {
+            guard isEnabled || canEnableMore else { return }
+            environment.setCurrencyEnabled(currency.code, isEnabled: isEnabled == false)
+        } label: {
+            HStack(spacing: 12) {
+                Image(systemName: isEnabled ? "checkmark.circle.fill" : "circle")
+                    .font(.system(size: 18, weight: .bold))
+                    .foregroundStyle(
+                        isEnabled
+                        ? AppPalette.teal
+                        : canEnableMore
+                            ? Color.secondary.opacity(0.7)
+                            : Color.secondary.opacity(0.35)
+                    )
+
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(currency.code)
+                        .font(.body.weight(.semibold))
+                        .foregroundStyle(canEnableMore || isEnabled ? Color.primary : Color.secondary)
+
+                    Text(currency.name)
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                }
+
+                Spacer()
+            }
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .disabled(isEnabled == false && canEnableMore == false)
+    }
+}
+
+private struct CurrencyOption: Identifiable, Hashable {
+    let code: String
+    let name: String
+
+    var id: String { code }
 }
 
 private struct CategoryDraft: Identifiable {
