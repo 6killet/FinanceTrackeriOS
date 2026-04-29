@@ -282,6 +282,9 @@ struct SettingsView: View {
                 dismissKeyboard()
             }
         )
+        .safeAreaInset(edge: .bottom) {
+            settingsFooterSpacer
+        }
     }
 
     private var mainCurrencyList: some View {
@@ -335,6 +338,9 @@ struct SettingsView: View {
                 dismissKeyboard()
             }
         )
+        .safeAreaInset(edge: .bottom) {
+            settingsFooterSpacer
+        }
     }
 
     private var languageList: some View {
@@ -388,6 +394,9 @@ struct SettingsView: View {
                 dismissKeyboard()
             }
         )
+        .safeAreaInset(edge: .bottom) {
+            settingsFooterSpacer
+        }
     }
 
     private var activeCurrenciesList: some View {
@@ -433,6 +442,9 @@ struct SettingsView: View {
                 dismissKeyboard()
             }
         )
+        .safeAreaInset(edge: .bottom) {
+            settingsFooterSpacer
+        }
     }
 
     private var filteredTimezones: [String] {
@@ -527,6 +539,11 @@ struct SettingsView: View {
             from: nil,
             for: nil
         )
+    }
+
+    private var settingsFooterSpacer: some View {
+        Color.clear
+            .frame(height: 118)
     }
 
     @ViewBuilder

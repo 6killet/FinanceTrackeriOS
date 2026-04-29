@@ -315,7 +315,14 @@ private let parserCategorySpecs: [ParserCategorySpec] = [
         canonicalNames: ["food", "groceries", "grocery"],
         keywords: [
             "coffee", "cafe", "latte", "breakfast", "lunch", "dinner", "restaurant", "meal", "groceries", "grocery", "snack", "burger", "pizza", "sushi", "starbucks", "food",
-            "кофе", "кофейня", "еда", "продукты", "продукт", "ресторан", "кафе", "обед", "ужин", "завтрак", "перекус", "суши", "пицца", "бургер", "севен", "элевен", "seven eleven", "7 eleven", "7 11", "7eleven"
+            "кофе", "кофейня", "еда", "продукты", "продукт", "ресторан", "кафе", "обед", "ужин", "завтрак", "перекус", "суши", "пицца", "бургер", "севен", "элевен", "seven eleven", "7 eleven", "7 11", "7eleven",
+            "comida", "restaurante", "desayuno", "almuerzo", "cena", "mercado", "supermercado", "abarrotes", "cafe",
+            "nourriture", "restaurant", "petit dejeuner", "dejeuner", "diner", "courses", "supermarche",
+            "essen", "restaurant", "fruhstuck", "mittagessen", "abendessen", "lebensmittel", "supermarkt",
+            "comida", "restaurante", "pequeno almoco", "almoco", "jantar", "mercearia", "supermercado",
+            "食費", "食事", "ご飯", "朝食", "昼食", "夕食", "レストラン", "カフェ", "コーヒー", "スーパー",
+            "식비", "식사", "아침", "점심", "저녁", "레스토랑", "카페", "마트",
+            "吃饭", "餐饮", "早餐", "午餐", "晚餐", "咖啡", "饭", "超市", "餐厅"
         ]
     ),
     ParserCategorySpec(
@@ -326,7 +333,14 @@ private let parserCategorySpecs: [ParserCategorySpec] = [
         canonicalNames: ["transport", "travel", "taxi"],
         keywords: [
             "taxi", "uber", "grab", "bolt", "metro", "subway", "bus", "train", "fuel", "gas", "petrol", "parking", "transport",
-            "бензин", "топливо", "заправка", "азс", "проезд", "билет", "метро", "автобус", "такси", "электричка", "поезд", "транспорт", "парковка"
+            "бензин", "топливо", "заправка", "азс", "проезд", "билет", "метро", "автобус", "такси", "электричка", "поезд", "транспорт", "парковка",
+            "transporte", "taxi", "uber", "gasolina", "metro", "autobus", "tren", "parking", "aparcamiento",
+            "transport", "taxi", "essence", "metro", "bus", "train", "parking",
+            "transport", "taxi", "benzin", "u bahn", "bahn", "zug", "bus", "parken",
+            "transporte", "taxi", "gasolina", "metro", "comboio", "trem", "autocarro", "onibus", "estacionamento",
+            "交通", "タクシー", "電車", "地下鉄", "バス", "ガソリン", "駐車場",
+            "교통", "택시", "지하철", "버스", "기차", "주유", "주차",
+            "交通", "打车", "出租车", "地铁", "公交", "火车", "高铁", "加油", "停车"
         ]
     ),
     ParserCategorySpec(
@@ -335,7 +349,16 @@ private let parserCategorySpecs: [ParserCategorySpec] = [
         icon: "bag.fill",
         colorHex: "#E76F51",
         canonicalNames: ["shopping", "clothes", "clothing"],
-        keywords: ["shopping", "clothes", "shirt", "shoes", "dress", "mall", "store", "amazon", "uniqlo", "zara"]
+        keywords: [
+            "shopping", "clothes", "shirt", "shoes", "dress", "mall", "store", "amazon", "uniqlo", "zara",
+            "compras", "ropa", "camisa", "zapatos", "tienda",
+            "shopping", "vetements", "chaussures", "magasin",
+            "shopping", "kleidung", "schuhe", "laden",
+            "compras", "roupa", "sapatos", "loja",
+            "買い物", "服", "靴", "店",
+            "쇼핑", "옷", "신발", "가게",
+            "购物", "衣服", "鞋", "商店"
+        ]
     ),
     ParserCategorySpec(
         type: .expense,
@@ -343,7 +366,16 @@ private let parserCategorySpecs: [ParserCategorySpec] = [
         icon: "house.fill",
         colorHex: "#6D597A",
         canonicalNames: ["housing", "rent", "mortgage"],
-        keywords: ["rent", "mortgage", "apartment", "condo", "housing"]
+        keywords: [
+            "rent", "mortgage", "apartment", "condo", "housing",
+            "alquiler", "hipoteca", "apartamento", "vivienda",
+            "loyer", "hypotheque", "appartement", "logement",
+            "miete", "hypothek", "wohnung", "wohnen",
+            "renda", "aluguel", "hipoteca", "apartamento", "habitacao",
+            "家賃", "住宅", "住居", "マンション",
+            "월세", "전세", "주거", "집세",
+            "房租", "住房", "房贷", "公寓"
+        ]
     ),
     ParserCategorySpec(
         type: .expense,
@@ -351,7 +383,16 @@ private let parserCategorySpecs: [ParserCategorySpec] = [
         icon: "bolt.fill",
         colorHex: "#FFBE0B",
         canonicalNames: ["utilities", "bills"],
-        keywords: ["electric", "electricity", "water", "internet", "wifi", "phone", "mobile", "utility", "utilities", "bill", "subscription", "netflix", "spotify"]
+        keywords: [
+            "electric", "electricity", "water", "internet", "wifi", "phone", "mobile", "utility", "utilities", "bill", "subscription", "netflix", "spotify",
+            "luz", "agua", "internet", "wifi", "telefono", "movil", "factura", "suscripcion",
+            "electricite", "eau", "internet", "wifi", "telephone", "facture", "abonnement",
+            "strom", "wasser", "internet", "wifi", "handy", "rechnung", "abo",
+            "luz", "agua", "internet", "wifi", "telemovel", "celular", "conta", "subscricao", "assinatura",
+            "電気", "水道", "ネット", "インターネット", "携帯", "電話", "請求", "サブスク",
+            "전기", "수도", "인터넷", "와이파이", "휴대폰", "전화", "요금", "구독",
+            "电费", "水费", "网费", "网络", "手机", "电话费", "账单", "订阅"
+        ]
     ),
     ParserCategorySpec(
         type: .expense,
@@ -359,7 +400,16 @@ private let parserCategorySpecs: [ParserCategorySpec] = [
         icon: "cross.case.fill",
         colorHex: "#E63946",
         canonicalNames: ["health", "medical"],
-        keywords: ["doctor", "pharmacy", "medicine", "medical", "hospital", "dentist", "health"]
+        keywords: [
+            "doctor", "pharmacy", "medicine", "medical", "hospital", "dentist", "health",
+            "doctor", "medico", "farmacia", "medicina", "hospital", "dentista", "salud",
+            "medecin", "pharmacie", "medicament", "hopital", "dentiste", "sante",
+            "arzt", "apotheke", "medizin", "krankenhaus", "zahnarzt", "gesundheit",
+            "medico", "farmacia", "medicina", "hospital", "dentista", "saude",
+            "病院", "薬", "薬局", "医者", "歯医者", "健康",
+            "병원", "약", "약국", "의사", "치과", "건강",
+            "医院", "药", "药店", "医生", "牙医", "健康"
+        ]
     ),
     ParserCategorySpec(
         type: .expense,
@@ -367,7 +417,16 @@ private let parserCategorySpecs: [ParserCategorySpec] = [
         icon: "gamecontroller.fill",
         colorHex: "#3A86FF",
         canonicalNames: ["entertainment", "fun"],
-        keywords: ["movie", "cinema", "concert", "game", "games", "bar", "beer", "wine", "party", "entertainment"]
+        keywords: [
+            "movie", "cinema", "concert", "game", "games", "bar", "beer", "wine", "party", "entertainment",
+            "cine", "pelicula", "concierto", "juego", "bar", "cerveza", "fiesta", "entretenimiento",
+            "cinema", "film", "concert", "jeu", "bar", "biere", "soiree", "divertissement",
+            "kino", "film", "konzert", "spiel", "bar", "bier", "party", "unterhaltung",
+            "cinema", "filme", "concerto", "jogo", "bar", "cerveja", "festa", "entretenimento",
+            "映画", "ライブ", "ゲーム", "バー", "ビール", "娯楽",
+            "영화", "콘서트", "게임", "술", "맥주", "오락",
+            "电影", "演唱会", "游戏", "酒吧", "啤酒", "娱乐"
+        ]
     ),
     ParserCategorySpec(
         type: .expense,
@@ -375,7 +434,16 @@ private let parserCategorySpecs: [ParserCategorySpec] = [
         icon: "graduationcap.fill",
         colorHex: "#06D6A0",
         canonicalNames: ["education", "study"],
-        keywords: ["course", "tuition", "school", "education", "book", "books", "class", "study"]
+        keywords: [
+            "course", "tuition", "school", "education", "book", "books", "class", "study",
+            "curso", "colegiatura", "escuela", "educacion", "libro", "clase", "estudio",
+            "cours", "ecole", "education", "livre", "classe", "etude",
+            "kurs", "schule", "bildung", "buch", "klasse", "studium",
+            "curso", "escola", "educacao", "livro", "aula", "estudo",
+            "授業", "学校", "教育", "本", "勉強", "講座",
+            "수업", "학교", "교육", "책", "공부", "강의",
+            "课程", "学费", "学校", "教育", "书", "学习", "上课"
+        ]
     ),
     ParserCategorySpec(
         type: .income,
@@ -383,7 +451,16 @@ private let parserCategorySpecs: [ParserCategorySpec] = [
         icon: "banknote.fill",
         colorHex: "#2A9D8F",
         canonicalNames: ["salary", "paycheck", "income"],
-        keywords: ["salary", "payroll", "paycheck", "wage", "bonus", "income", "зарплата", "получка", "зп", "аванс", "оклад", "премия", "доход"]
+        keywords: [
+            "salary", "payroll", "paycheck", "wage", "bonus", "income", "зарплата", "получка", "зп", "аванс", "оклад", "премия", "доход",
+            "salario", "nomina", "ingreso", "sueldo", "paga",
+            "salaire", "paie", "revenu", "prime",
+            "gehalt", "lohn", "einkommen", "bonus",
+            "salario", "ordenado", "rendimento", "receita", "bonus",
+            "給料", "給与", "収入", "ボーナス",
+            "월급", "급여", "수입", "보너스",
+            "工资", "薪水", "收入", "奖金"
+        ]
     ),
     ParserCategorySpec(
         type: .income,
@@ -391,7 +468,16 @@ private let parserCategorySpecs: [ParserCategorySpec] = [
         icon: "briefcase.fill",
         colorHex: "#06D6A0",
         canonicalNames: ["freelance", "work"],
-        keywords: ["freelance", "client", "project", "invoice", "gig", "contract"]
+        keywords: [
+            "freelance", "client", "project", "invoice", "gig", "contract",
+            "freelance", "cliente", "proyecto", "factura", "contrato",
+            "freelance", "client", "projet", "facture", "contrat",
+            "freelance", "kunde", "projekt", "rechnung", "vertrag",
+            "freelance", "cliente", "projeto", "fatura", "contrato",
+            "フリーランス", "案件", "請求", "契約", "クライアント",
+            "프리랜서", "클라이언트", "프로젝트", "청구서", "계약",
+            "自由职业", "客户", "项目", "发票", "合同"
+        ]
     ),
     ParserCategorySpec(
         type: .income,
@@ -399,12 +485,30 @@ private let parserCategorySpecs: [ParserCategorySpec] = [
         icon: "gift.fill",
         colorHex: "#F4A261",
         canonicalNames: ["gift", "present"],
-        keywords: ["gift", "present", "refund", "cashback", "rebate"]
+        keywords: [
+            "gift", "present", "refund", "cashback", "rebate",
+            "regalo", "reembolso", "devolucion", "cashback",
+            "cadeau", "remboursement", "cashback",
+            "geschenk", "erstattung", "ruckerstattung", "cashback",
+            "presente", "reembolso", "cashback",
+            "プレゼント", "返金", "キャッシュバック", "ギフト",
+            "선물", "환불", "캐시백",
+            "礼物", "退款", "返现"
+        ]
     )
 ]
 
 private let parserStopwords: Set<String> = [
-    "the", "and", "for", "with", "from", "this", "that", "мой", "мои", "моя", "мое", "на", "в", "с", "за", "от", "до", "по", "и", "ของ", "ค่า", "กับ", "จาก", "ไป"
+    "the", "and", "for", "with", "from", "this", "that",
+    "мой", "мои", "моя", "мое", "на", "в", "с", "за", "от", "до", "по", "и",
+    "ของ", "ค่า", "กับ", "จาก", "ไป",
+    "de", "del", "la", "el", "los", "las", "para", "con", "por", "mi", "mis",
+    "le", "la", "les", "de", "des", "du", "pour", "avec", "mon", "mes",
+    "der", "die", "das", "und", "mit", "fur", "von", "mein", "meine",
+    "do", "da", "de", "para", "com", "por", "meu", "minha",
+    "の", "に", "を", "で", "へ", "と",
+    "의", "에", "에서", "와", "과", "로",
+    "的", "了", "在", "和", "买", "买了"
 ]
 
 private struct ParserCurrencyAlias {
@@ -432,15 +536,15 @@ private let parserSupportedCurrencyCodes: [String] = [
 ]
 
 private let parserCurrencyExtraAliases: [String: [String]] = [
-    "USD": ["dollar", "dollars", "us dollar", "us dollars", "buck", "bucks", "greenback", "доллар", "доллары", "бакс", "баксы", "дол"],
-    "EUR": ["euro", "euros", "евро"],
+    "USD": ["dollar", "dollars", "us dollar", "us dollars", "buck", "bucks", "greenback", "доллар", "доллары", "бакс", "баксы", "дол", "dolar", "dolares", "dolares americanos", "dollar americain", "us$", "美元", "달러", "ドル"],
+    "EUR": ["euro", "euros", "евро", "eur", "欧元", "유로"],
     "GBP": ["pound", "pounds", "british pound", "sterling", "фунт", "фунты", "британский фунт"],
-    "JPY": ["yen", "japanese yen", "иена", "йена", "иены"],
-    "CNY": ["yuan", "yuan", "renminbi", "chinese yuan", "юань", "китайский юань"],
-    "THB": ["baht", "thai baht", "бат", "баты", "батов", "тайский бат"],
+    "JPY": ["yen", "japanese yen", "иена", "йена", "иены", "円"],
+    "CNY": ["yuan", "yuan", "renminbi", "chinese yuan", "юань", "китайский юань", "人民币", "元"],
+    "THB": ["baht", "thai baht", "бат", "баты", "батов", "тайский бат", "บาท"],
     "RUB": ["ruble", "rubles", "rouble", "roubles", "рубль", "рубли", "руб", "р"],
     "VND": ["dong", "dongs", "viet nam dong", "vietnam dong", "донг", "донги", "вьетнамский донг"],
-    "USDT": ["tether", "tether usd", "tether usdt", "usd tether", "тезер", "тетер", "юсдт"],
+    "USDT": ["tether", "tether usd", "tether usdt", "usd tether", "тезер", "тетер", "юсдт", "usdt", "テザー", "테더", "泰达币"],
     "AUD": ["australian dollar", "aussie dollar", "австралийский доллар"],
     "CAD": ["canadian dollar", "loonie", "канадский доллар"],
     "CHF": ["swiss franc", "franc", "francs", "швейцарский франк", "франк", "франки"],
@@ -457,7 +561,7 @@ private let parserCurrencyExtraAliases: [String: [String]] = [
     "ILS": ["shekel", "new shekel", "израильский шекель", "шекель"],
     "TRY": ["turkish lira", "lira", "лира", "турецкая лира"],
     "INR": ["indian rupee", "rupee", "рупия", "индийская рупия"],
-    "KRW": ["won", "korean won", "вона", "корейская вона"],
+    "KRW": ["won", "korean won", "вона", "корейская вона", "원"],
     "TWD": ["new taiwan dollar", "taiwan dollar", "тайваньский доллар"],
     "MYR": ["malaysian ringgit", "ringgit", "ринггит", "малайзийский ринггит"],
     "IDR": ["indonesian rupiah", "rupiah", "рупия", "индонезийская рупия"],
@@ -496,7 +600,11 @@ private let parserCurrencyExtraAliases: [String: [String]] = [
 
 private func makeCurrencyAliases(currencyCode: String, extras: [String]) -> Set<String> {
     var aliases = Set<String>()
-    let locales = ["en_US", "ru_RU", "th_TH"]
+    let locales = [
+        "en_US", "ru_RU", "th_TH",
+        "es_ES", "fr_FR", "de_DE", "pt_PT",
+        "ja_JP", "ko_KR", "zh_Hans_CN"
+    ]
 
     aliases.insert(currencyCode)
 
@@ -517,3 +625,64 @@ private func makeCurrencyAliases(currencyCode: String, extras: [String]) -> Set<
             .filter { $0.isEmpty == false }
     )
 }
+
+#if DEBUG
+enum TransactionParserDebugSmokeCheck {
+    private struct Case {
+        let input: String
+        let expectedType: TransactionType
+        let expectedCurrencyCode: String?
+        let expectedCategoryName: String?
+        let expectedNote: String
+    }
+
+    private static var hasRun = false
+
+    static func runIfNeeded() {
+        guard hasRun == false else { return }
+        hasRun = true
+
+        let parser = TransactionParser()
+        let cases: [Case] = [
+            Case(input: "150 coffee usdt", expectedType: .expense, expectedCurrencyCode: "USDT", expectedCategoryName: "Food", expectedNote: "coffee"),
+            Case(input: "20 comida usdt", expectedType: .expense, expectedCurrencyCode: "USDT", expectedCategoryName: "Food", expectedNote: "comida"),
+            Case(input: "35 taxi eur", expectedType: .expense, expectedCurrencyCode: "EUR", expectedCategoryName: "Transport", expectedNote: "taxi"),
+            Case(input: "500 salaire euro", expectedType: .income, expectedCurrencyCode: "EUR", expectedCategoryName: "Salary", expectedNote: "salaire"),
+            Case(input: "700 cliente fatura dolar", expectedType: .income, expectedCurrencyCode: "USD", expectedCategoryName: "Freelance", expectedNote: "cliente fatura"),
+            Case(input: "1200 コーヒー 円", expectedType: .expense, expectedCurrencyCode: "JPY", expectedCategoryName: "Food", expectedNote: "コーヒー"),
+            Case(input: "15000 택시 원", expectedType: .expense, expectedCurrencyCode: "KRW", expectedCategoryName: "Transport", expectedNote: "택시"),
+            Case(input: "200 礼物 元", expectedType: .income, expectedCurrencyCode: "CNY", expectedCategoryName: "Gift", expectedNote: "礼物"),
+            Case(input: "300 юсдт кофе", expectedType: .expense, expectedCurrencyCode: "USDT", expectedCategoryName: "Food", expectedNote: "кофе")
+        ]
+
+        for caseItem in cases {
+            guard let result = parser.parse(
+                input: caseItem.input,
+                type: .expense,
+                categories: [],
+                learnedAliases: []
+            ) else {
+                assertionFailure("TransactionParser smoke check failed to parse input: \(caseItem.input)")
+                continue
+            }
+
+            if result.type != caseItem.expectedType {
+                assertionFailure("TransactionParser smoke check wrong type for '\(caseItem.input)'. Expected \(caseItem.expectedType), got \(result.type)")
+            }
+
+            if result.detectedCurrencyCode != caseItem.expectedCurrencyCode {
+                assertionFailure("TransactionParser smoke check wrong currency for '\(caseItem.input)'. Expected \(caseItem.expectedCurrencyCode ?? "nil"), got \(result.detectedCurrencyCode ?? "nil")")
+            }
+
+            let categoryName = result.previewCategory?.name
+            if categoryName != caseItem.expectedCategoryName {
+                assertionFailure("TransactionParser smoke check wrong category for '\(caseItem.input)'. Expected \(caseItem.expectedCategoryName ?? "nil"), got \(categoryName ?? "nil")")
+            }
+
+            if result.note.normalizedAliasPhrase() != caseItem.expectedNote.normalizedAliasPhrase() {
+                assertionFailure("TransactionParser smoke check wrong note for '\(caseItem.input)'. Expected '\(caseItem.expectedNote)', got '\(result.note)'")
+            }
+        }
+    }
+}
+#endif

@@ -14,6 +14,9 @@ struct FinanceTrackerApp: App {
                     RootTabView()
                         .environmentObject(environment)
                         .onAppear {
+#if DEBUG
+                            TransactionParserDebugSmokeCheck.runIfNeeded()
+#endif
                             environment.handleRootViewAppeared()
                         }
                 }
