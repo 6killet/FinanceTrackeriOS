@@ -46,9 +46,12 @@ struct TransactionParser {
         note.removeSubrange(amountRange)
         note = note.trimmingCharacters(in: .whitespacesAndNewlines)
 
+        let currencyCandidates = aliasCandidates(from: note)
+        let detectedCurrencyCode = matchCurrencyCode(from: currencyCandidates)
+        note = removingCurrencyAliases(from: note, currencyCode: detectedCurrencyCode)
+
         let normalizedNote = note.normalizedAliasPhrase()
         let learnedAliasCandidates = aliasCandidates(from: note)
-        let detectedCurrencyCode = matchCurrencyCode(from: learnedAliasCandidates)
 
         if let learnedMatch = matchLearnedAlias(
             candidates: learnedAliasCandidates,
@@ -235,6 +238,63 @@ struct TransactionParser {
 
         return nil
     }
+
+    private func removingCurrencyAliases(from note: String, currencyCode: String?) -> String {
+        guard
+            let currencyCode,
+            let currencyAlias = parserCurrencyAliases.first(where: { $0.currencyCode == currencyCode })
+        else {
+            return note
+        }
+
+        let tokenPairs = note
+            .split(whereSeparator: \.isWhitespace)
+            .map { token -> (original: String, normalized: String) in
+                let original = String(token)
+                return (original: original, normalized: original.normalizedAliasPhrase())
+            }
+            .filter { $0.normalized.isEmpty == false }
+
+        guard tokenPairs.isEmpty == false else { return note }
+
+        let aliasTokenGroups = currencyAlias.aliases
+            .map { $0.split(separator: " ").map(String.init) }
+            .filter { $0.isEmpty == false }
+            .sorted { $0.count > $1.count }
+
+        var shouldRemove = Array(repeating: false, count: tokenPairs.count)
+        var index = 0
+
+        while index < tokenPairs.count {
+            var matchedTokenCount: Int?
+
+            for aliasTokens in aliasTokenGroups {
+                guard index + aliasTokens.count <= tokenPairs.count else { continue }
+
+                let candidateTokens = tokenPairs[index..<(index + aliasTokens.count)].map(\.normalized)
+                if candidateTokens == aliasTokens {
+                    matchedTokenCount = aliasTokens.count
+                    break
+                }
+            }
+
+            if let matchedTokenCount {
+                for removalIndex in index..<(index + matchedTokenCount) {
+                    shouldRemove[removalIndex] = true
+                }
+                index += matchedTokenCount
+            } else {
+                index += 1
+            }
+        }
+
+        let cleanedTokens = zip(tokenPairs, shouldRemove)
+            .compactMap { tokenPair, remove in
+                remove ? nil : tokenPair.original
+            }
+
+        return cleanedTokens.joined(separator: " ").trimmingCharacters(in: .whitespacesAndNewlines)
+    }
 }
 
 private struct ParserCategorySpec {
@@ -352,21 +412,108 @@ private struct ParserCurrencyAlias {
     let aliases: Set<String>
 }
 
-private let parserCurrencyAliases: [ParserCurrencyAlias] = [
+private let parserCurrencyAliases: [ParserCurrencyAlias] = parserSupportedCurrencyCodes.map { currencyCode in
     ParserCurrencyAlias(
-        currencyCode: "USD",
-        aliases: ["usd", "dollar", "dollars", "buck", "bucks", "доллар", "доллары", "бакс", "баксы"]
-    ),
-    ParserCurrencyAlias(
-        currencyCode: "THB",
-        aliases: ["thb", "baht", "thai baht", "бат", "баты", "батов", "тайский бат"]
-    ),
-    ParserCurrencyAlias(
-        currencyCode: "RUB",
-        aliases: ["rub", "ruble", "rubles", "рубль", "рубли", "руб", "р"]
-    ),
-    ParserCurrencyAlias(
-        currencyCode: "VND",
-        aliases: ["vnd", "dong", "dongs", "донг", "донги", "вьетнамский донг"]
+        currencyCode: currencyCode,
+        aliases: makeCurrencyAliases(
+            currencyCode: currencyCode,
+            extras: parserCurrencyExtraAliases[currencyCode] ?? []
+        )
     )
+}
+
+private let parserSupportedCurrencyCodes: [String] = [
+    "USD", "EUR", "GBP", "JPY", "CNY", "THB", "RUB", "VND", "USDT", "AUD",
+    "CAD", "CHF", "SGD", "HKD", "NZD", "AED", "SAR", "QAR", "KWD", "BHD",
+    "OMR", "JOD", "ILS", "TRY", "INR", "KRW", "TWD", "MYR", "IDR", "PHP",
+    "PKR", "BDT", "LKR", "NPR", "KZT", "UZS", "GEL", "AMD", "AZN", "UAH",
+    "PLN", "CZK", "HUF", "RON", "BGN", "RSD", "HRK", "DKK", "NOK", "SEK",
+    "ZAR", "EGP", "MAD", "MXN", "BRL", "ARS", "CLP", "COP", "PEN", "NGN"
 ]
+
+private let parserCurrencyExtraAliases: [String: [String]] = [
+    "USD": ["dollar", "dollars", "us dollar", "us dollars", "buck", "bucks", "greenback", "доллар", "доллары", "бакс", "баксы", "дол"],
+    "EUR": ["euro", "euros", "евро"],
+    "GBP": ["pound", "pounds", "british pound", "sterling", "фунт", "фунты", "британский фунт"],
+    "JPY": ["yen", "japanese yen", "иена", "йена", "иены"],
+    "CNY": ["yuan", "yuan", "renminbi", "chinese yuan", "юань", "китайский юань"],
+    "THB": ["baht", "thai baht", "бат", "баты", "батов", "тайский бат"],
+    "RUB": ["ruble", "rubles", "rouble", "roubles", "рубль", "рубли", "руб", "р"],
+    "VND": ["dong", "dongs", "viet nam dong", "vietnam dong", "донг", "донги", "вьетнамский донг"],
+    "USDT": ["tether", "tether usd", "tether usdt", "usd tether", "тезер", "тетер", "юсдт"],
+    "AUD": ["australian dollar", "aussie dollar", "австралийский доллар"],
+    "CAD": ["canadian dollar", "loonie", "канадский доллар"],
+    "CHF": ["swiss franc", "franc", "francs", "швейцарский франк", "франк", "франки"],
+    "SGD": ["singapore dollar", "сингапурский доллар"],
+    "HKD": ["hong kong dollar", "гонконгский доллар"],
+    "NZD": ["new zealand dollar", "киви", "новозеландский доллар"],
+    "AED": ["dirham", "uae dirham", "дирхам", "дирхамы"],
+    "SAR": ["saudi riyal", "riyal", "саудовский риял", "риял"],
+    "QAR": ["qatari riyal", "катарский риял"],
+    "KWD": ["kuwaiti dinar", "кувейтский динар"],
+    "BHD": ["bahraini dinar", "бахрейнский динар"],
+    "OMR": ["omani rial", "оманский риал"],
+    "JOD": ["jordanian dinar", "иорданский динар"],
+    "ILS": ["shekel", "new shekel", "израильский шекель", "шекель"],
+    "TRY": ["turkish lira", "lira", "лира", "турецкая лира"],
+    "INR": ["indian rupee", "rupee", "рупия", "индийская рупия"],
+    "KRW": ["won", "korean won", "вона", "корейская вона"],
+    "TWD": ["new taiwan dollar", "taiwan dollar", "тайваньский доллар"],
+    "MYR": ["malaysian ringgit", "ringgit", "ринггит", "малайзийский ринггит"],
+    "IDR": ["indonesian rupiah", "rupiah", "рупия", "индонезийская рупия"],
+    "PHP": ["philippine peso", "peso", "филиппинский песо", "песо"],
+    "PKR": ["pakistani rupee", "пакистанская рупия"],
+    "BDT": ["taka", "bangladeshi taka", "така", "бангладешская така"],
+    "LKR": ["sri lankan rupee", "шри ланкийская рупия"],
+    "NPR": ["nepalese rupee", "непальская рупия"],
+    "KZT": ["tenge", "тенге", "казахстанский тенге"],
+    "UZS": ["uzbekistani som", "uzbek som", "сум", "узбекский сум"],
+    "GEL": ["lari", "лари", "грузинский лари"],
+    "AMD": ["dram", "dram", "армянский драм", "драм"],
+    "AZN": ["manat", "манат", "азербайджанский манат"],
+    "UAH": ["hryvnia", "гривна", "гривны", "украинская гривна"],
+    "PLN": ["zloty", "zl", "злотый", "злотых", "польский злотый"],
+    "CZK": ["czech koruna", "koruna", "крона", "чешская крона"],
+    "HUF": ["forint", "форинт", "венгерский форинт"],
+    "RON": ["romanian leu", "leu", "лей", "румынский лей"],
+    "BGN": ["lev", "лев", "болгарский лев"],
+    "RSD": ["serbian dinar", "сербский динар"],
+    "HRK": ["croatian kuna", "kuna", "куна", "хорватская куна"],
+    "DKK": ["danish krone", "датская крона"],
+    "NOK": ["norwegian krone", "норвежская крона"],
+    "SEK": ["swedish krona", "шведская крона"],
+    "ZAR": ["rand", "рэнд", "южноафриканский рэнд"],
+    "EGP": ["egyptian pound", "египетский фунт"],
+    "MAD": ["moroccan dirham", "марокканский дирхам"],
+    "MXN": ["mexican peso", "мексиканский песо"],
+    "BRL": ["brazilian real", "real", "реал", "бразильский реал"],
+    "ARS": ["argentine peso", "аргентинский песо"],
+    "CLP": ["chilean peso", "чилийский песо"],
+    "COP": ["colombian peso", "колумбийский песо"],
+    "PEN": ["peruvian sol", "sol", "перуанский соль"],
+    "NGN": ["naira", "найра", "нигерийская найра"]
+]
+
+private func makeCurrencyAliases(currencyCode: String, extras: [String]) -> Set<String> {
+    var aliases = Set<String>()
+    let locales = ["en_US", "ru_RU", "th_TH"]
+
+    aliases.insert(currencyCode)
+
+    for localeIdentifier in locales {
+        let locale = Locale(identifier: localeIdentifier)
+        if let localizedName = locale.localizedString(forCurrencyCode: currencyCode) {
+            aliases.insert(localizedName)
+        }
+    }
+
+    for extra in extras {
+        aliases.insert(extra)
+    }
+
+    return Set(
+        aliases
+            .map { $0.normalizedAliasPhrase() }
+            .filter { $0.isEmpty == false }
+    )
+}
