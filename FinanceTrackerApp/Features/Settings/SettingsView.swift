@@ -9,6 +9,7 @@ struct SettingsView: View {
     @State private var timezoneSearchText = ""
     @State private var mainCurrencySearchText = ""
     @State private var activeCurrencySearchText = ""
+    @State private var languageSearchText = ""
     @State private var isDebugStatsPresented = false
 
     init(viewModel: SettingsViewModel) {
@@ -61,9 +62,17 @@ struct SettingsView: View {
                 }
 
                 Section(environment.copy.languageSettingsTitle) {
-                    Picker(environment.copy.languageSettingsTitle, selection: languageBinding) {
-                        ForEach(viewModel.availableLanguages) { language in
-                            Text(language.title).tag(language)
+                    NavigationLink {
+                        languageList
+                    } label: {
+                        HStack {
+                            Text(environment.copy.languageSettingsTitle)
+                                .font(.body.weight(.semibold))
+
+                            Spacer()
+
+                            Text(environment.appLanguage.title)
+                                .foregroundStyle(.secondary)
                         }
                     }
                 }
@@ -328,6 +337,59 @@ struct SettingsView: View {
         )
     }
 
+    private var languageList: some View {
+        List {
+            Section {
+                HStack(spacing: 10) {
+                    Image(systemName: "magnifyingglass")
+                        .foregroundStyle(.secondary)
+
+                    TextField(environment.copy.languageSettingsTitle, text: $languageSearchText)
+                        .textInputAutocapitalization(.never)
+                        .autocorrectionDisabled()
+                }
+                .padding(.vertical, 6)
+            }
+
+            Section {
+                ForEach(filteredLanguages) { language in
+                    Button {
+                        environment.applyLanguage(language)
+                    } label: {
+                        HStack(spacing: 12) {
+                            VStack(alignment: .leading, spacing: 3) {
+                                Text(language.title)
+                                    .font(.body.weight(.semibold))
+                                    .foregroundStyle(Color.primary)
+
+                                Text(language.nativeSubtitle)
+                                    .font(.footnote)
+                                    .foregroundStyle(.secondary)
+                            }
+
+                            Spacer()
+
+                            if language == environment.appLanguage {
+                                Image(systemName: "checkmark.circle.fill")
+                                    .font(.system(size: 18, weight: .bold))
+                                    .foregroundStyle(AppPalette.teal)
+                            }
+                        }
+                        .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
+        }
+        .navigationTitle(environment.copy.languageSettingsTitle)
+        .scrollDismissesKeyboard(.immediately)
+        .simultaneousGesture(
+            TapGesture().onEnded {
+                dismissKeyboard()
+            }
+        )
+    }
+
     private var activeCurrenciesList: some View {
         List {
             Section {
@@ -388,6 +450,16 @@ struct SettingsView: View {
         }
     }
 
+    private var filteredLanguages: [AppLanguage] {
+        let trimmedSearch = languageSearchText.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard trimmedSearch.isEmpty == false else { return sortedLanguages }
+        return sortedLanguages.filter { language in
+            language.title.localizedCaseInsensitiveContains(trimmedSearch)
+                || language.nativeSubtitle.localizedCaseInsensitiveContains(trimmedSearch)
+                || language.searchTokens.contains(where: { $0.localizedCaseInsensitiveContains(trimmedSearch) })
+        }
+    }
+
     private var filteredSelectedCurrencies: [CurrencyOption] {
         filteredCurrencies(for: activeCurrencySearchText).filter { environment.activeCurrencies.contains($0.code) }
     }
@@ -410,6 +482,12 @@ struct SettingsView: View {
             }
     }
 
+    private var sortedLanguages: [AppLanguage] {
+        viewModel.availableLanguages.sorted {
+            $0.title.localizedCaseInsensitiveCompare($1.title) == .orderedAscending
+        }
+    }
+
     private func filteredCurrencies(for searchText: String) -> [CurrencyOption] {
         let trimmedSearch = searchText.trimmingCharacters(in: .whitespacesAndNewlines)
         guard trimmedSearch.isEmpty == false else { return sortedSupportedCurrencies }
@@ -424,16 +502,8 @@ struct SettingsView: View {
             return "Tether USD"
         }
 
-        let locale = Locale(identifier: localeIdentifier(for: environment.appLanguage))
+        let locale = Locale(identifier: environment.appLanguage.localeIdentifier)
         return locale.localizedString(forCurrencyCode: code) ?? code
-    }
-
-    private func localeIdentifier(for language: AppLanguage) -> String {
-        switch language {
-        case .russian: return "ru_RU"
-        case .english: return "en_US"
-        case .thai: return "th_TH"
-        }
     }
 
     private var languageBinding: Binding<AppLanguage> {
@@ -632,14 +702,7 @@ private struct CategoryEditorSheet: View {
     }
 
     private var duplicateNameMessage: String {
-        switch copy.language {
-        case .russian:
-            return "Категория с таким названием уже существует"
-        case .english:
-            return "A category with this name already exists"
-        case .thai:
-            return "มีหมวดหมู่ชื่อนี้อยู่แล้ว"
-        }
+        copy.duplicateCategoryNameMessage
     }
 
     private func normalizedCategoryName(_ value: String) -> String {

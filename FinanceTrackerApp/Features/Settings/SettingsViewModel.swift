@@ -4,6 +4,13 @@ enum AppLanguage: String, CaseIterable, Identifiable {
     case russian = "ru"
     case english = "en"
     case thai = "th"
+    case spanish = "es"
+    case french = "fr"
+    case german = "de"
+    case portuguese = "pt"
+    case japanese = "ja"
+    case korean = "ko"
+    case chineseSimplified = "zh-Hans"
 
     var id: String { rawValue }
 
@@ -15,6 +22,20 @@ enum AppLanguage: String, CaseIterable, Identifiable {
             return "English"
         case .thai:
             return "ไทย"
+        case .spanish:
+            return "Español"
+        case .french:
+            return "Français"
+        case .german:
+            return "Deutsch"
+        case .portuguese:
+            return "Português"
+        case .japanese:
+            return "日本語"
+        case .korean:
+            return "한국어"
+        case .chineseSimplified:
+            return "简体中文"
         }
     }
 
@@ -26,6 +47,61 @@ enum AppLanguage: String, CaseIterable, Identifiable {
             return "English interface"
         case .thai:
             return "อินเทอร์เฟซภาษาไทย"
+        case .spanish:
+            return "Interfaz en español"
+        case .french:
+            return "Interface en français"
+        case .german:
+            return "Deutsche Benutzeroberfläche"
+        case .portuguese:
+            return "Interface em português"
+        case .japanese:
+            return "日本語インターフェース"
+        case .korean:
+            return "한국어 인터페이스"
+        case .chineseSimplified:
+            return "简体中文界面"
+        }
+    }
+
+    var searchTokens: [String] {
+        switch self {
+        case .russian: return ["russian", "russkiy", "русский", "ru"]
+        case .english: return ["english", "английский", "en"]
+        case .thai: return ["thai", "тайский", "ไทย", "th"]
+        case .spanish: return ["spanish", "espanol", "español", "испанский", "es"]
+        case .french: return ["french", "francais", "français", "французский", "fr"]
+        case .german: return ["german", "deutsch", "немецкий", "de"]
+        case .portuguese: return ["portuguese", "portugues", "português", "португальский", "pt"]
+        case .japanese: return ["japanese", "nihongo", "японский", "日本語", "ja"]
+        case .korean: return ["korean", "hangul", "корейский", "한국어", "ko"]
+        case .chineseSimplified: return ["chinese", "mandarin", "simplified chinese", "китайский", "简体中文", "zh"]
+        }
+    }
+
+    var localeIdentifier: String {
+        switch self {
+        case .russian: return "ru_RU"
+        case .english: return "en_US"
+        case .thai: return "th_TH"
+        case .spanish: return "es_ES"
+        case .french: return "fr_FR"
+        case .german: return "de_DE"
+        case .portuguese: return "pt_PT"
+        case .japanese: return "ja_JP"
+        case .korean: return "ko_KR"
+        case .chineseSimplified: return "zh_Hans_CN"
+        }
+    }
+
+    var copyLanguage: AppInterfaceLanguage {
+        switch self {
+        case .russian:
+            return .russian
+        case .thai:
+            return .thai
+        case .english, .spanish, .french, .german, .portuguese, .japanese, .korean, .chineseSimplified:
+            return .english
         }
     }
 
@@ -46,7 +122,7 @@ enum HomeStreakStyle: String, CaseIterable, Identifiable {
     var id: String { rawValue }
 
     func title(for language: AppLanguage) -> String {
-        switch (self, language) {
+        switch (self, language.copyLanguage) {
         case (.original, .russian): return "Оригинальный"
         case (.original, .english): return "Original"
         case (.original, .thai): return "ต้นฉบับ"
@@ -76,8 +152,20 @@ enum AppNotificationWinEvent {
     case threeActiveDaysInSeven
 }
 
+enum AppInterfaceLanguage {
+    case russian
+    case english
+    case thai
+}
+
 struct AppCopy {
-    let language: AppLanguage
+    let appLanguage: AppLanguage
+    private let language: AppInterfaceLanguage
+
+    init(language: AppLanguage) {
+        self.appLanguage = language
+        self.language = language.copyLanguage
+    }
 
     private enum IgguCopyState {
         case none
@@ -86,84 +174,80 @@ struct AppCopy {
         case many
     }
 
-    var daysInRow: String {
-        switch language {
-        case .russian: return "дней подряд"
-        case .english: return "days in a row"
-        case .thai: return "วันต่อเนื่อง"
+    private func localized(_ key: String, fallback: String) -> String {
+        AppLocalizer.localized(key, language: appLanguage, fallback: fallback)
+    }
+
+    private func formatted(_ key: String, fallback: String, _ arguments: CVarArg...) -> String {
+        let template = AppLocalizer.localized(key, language: appLanguage, fallback: fallback)
+        guard arguments.isEmpty == false else { return template }
+        return String(format: template, locale: Locale(identifier: appLanguage.localeIdentifier), arguments: arguments)
+    }
+
+    private func stateText(_ key: String, fallback: String) -> String {
+        localized(key, fallback: fallback)
+    }
+
+    private func localizedOptions(_ prefix: String, count: Int, fallback: [String]) -> [String] {
+        let values = (1...count).map { localized("\(prefix).\($0)", fallback: "") }.filter { $0.isEmpty == false }
+        return values.isEmpty ? fallback : values
+    }
+
+    private var igguStateKeyPrefix: String {
+        "iggu.state"
+    }
+
+    private func igguStateKey(_ state: IgguCopyState) -> String {
+        switch state {
+        case .none: return "none"
+        case .first: return "first"
+        case .few: return "few"
+        case .many: return "many"
         }
+    }
+
+    var daysInRow: String {
+        localized("common.days_in_row", fallback: "days in a row")
     }
 
     var persistenceFailureTitle: String {
-        switch language {
-        case .russian: return "Не удалось открыть данные"
-        case .english: return "Unable to open your data"
-        case .thai: return "ไม่สามารถเปิดข้อมูลของคุณได้"
-        }
+        localized("system.persistence_failure_title", fallback: "Unable to open your data")
     }
 
     var persistenceFailureMessage: String {
-        switch language {
-        case .russian: return "Приложение остановило запуск в безопасном режиме, чтобы не потерять записи. Перезапусти приложение и проверь свободное место на устройстве."
-        case .english: return "The app stopped in a safe mode so your entries are not silently lost. Relaunch the app and check that your device has free storage."
-        case .thai: return "แอปหยุดอยู่ในโหมดปลอดภัยเพื่อไม่ให้ข้อมูลหายแบบเงียบ ๆ ลองเปิดแอปใหม่และตรวจสอบว่ามีพื้นที่ว่างบนอุปกรณ์เพียงพอ"
-        }
+        localized("system.persistence_failure_message", fallback: "The app stopped in a safe mode so your entries are not silently lost. Relaunch the app and check that your device has free storage.")
+    }
+
+    var duplicateCategoryNameMessage: String {
+        localized("settings.duplicate_category_name", fallback: "A category with this name already exists")
     }
 
     var notificationsDisabledTitle: String {
-        switch language {
-        case .russian: return "Уведомления выключены в iPhone Settings"
-        case .english: return "Notifications are disabled in iPhone Settings"
-        case .thai: return "การแจ้งเตือนถูกปิดไว้ใน Settings ของ iPhone"
-        }
+        localized("settings.notifications_disabled_title", fallback: "Notifications are disabled in iPhone Settings")
     }
 
     var notificationsDisabledMessage: String {
-        switch language {
-        case .russian: return "Чтобы напоминания работали, открой Settings > Notifications и разреши их для приложения."
-        case .english: return "To receive reminders, open Settings > Notifications and allow them for the app."
-        case .thai: return "หากต้องการรับการเตือน ให้เปิด Settings > Notifications แล้วอนุญาตการแจ้งเตือนสำหรับแอปนี้"
-        }
+        localized("settings.notifications_disabled_message", fallback: "To receive reminders, open Settings > Notifications and allow them for the app.")
     }
 
     var openSystemSettings: String {
-        switch language {
-        case .russian: return "Открыть Settings"
-        case .english: return "Open Settings"
-        case .thai: return "เปิด Settings"
-        }
+        localized("settings.open_system_settings", fallback: "Open Settings")
     }
 
     var feedbackTitle: String {
-        switch language {
-        case .russian: return "Feedback"
-        case .english: return "Feedback"
-        case .thai: return "Feedback"
-        }
+        localized("settings.feedback_title", fallback: "Feedback")
     }
 
     var feedbackInstructionTitle: String {
-        switch language {
-        case .russian: return "Отправить отзыв через TestFlight"
-        case .english: return "Send feedback through TestFlight"
-        case .thai: return "ส่งฟีดแบ็กผ่าน TestFlight"
-        }
+        localized("settings.feedback_instruction_title", fallback: "Send feedback through TestFlight")
     }
 
     var feedbackInstructionBody: String {
-        switch language {
-        case .russian: return "Открой TestFlight, выбери Finance Tracker и нажми Send Beta Feedback. Лучше приложить скриншот и коротко описать, что произошло."
-        case .english: return "Open TestFlight, select Finance Tracker, and tap Send Beta Feedback. A screenshot plus a short note works best."
-        case .thai: return "เปิด TestFlight เลือก Finance Tracker แล้วแตะ Send Beta Feedback ควรแนบภาพหน้าจอพร้อมคำอธิบายสั้น ๆ"
-        }
+        localized("settings.feedback_instruction_body", fallback: "Open TestFlight, select Finance Tracker, and tap Send Beta Feedback. A screenshot plus a short note works best.")
     }
 
     var streakCardTitle: String {
-        switch language {
-        case .russian: return "Дни подряд"
-        case .english: return "Days in a row"
-        case .thai: return "วันต่อเนื่อง"
-        }
+        localized("home.streak_card_title", fallback: "Days in a row")
     }
 
     func igguDailyMessage(dayNumber: Int, totalTransactions: Int, todayEntriesCount: Int) -> String {
@@ -175,254 +259,26 @@ struct AppCopy {
 
         if dayNumber <= 1 {
             if totalTransactions == 0 {
-                switch language {
-                case .russian:
-                    return "Привет! Я игуана Иггу! Мы с тобой возьмем деньги под контроль — а то они слишком свободно гуляют."
-                case .english:
-                    return "Hi! I am Igu the iguana! We will get your money under control, because it roams around far too freely."
-                case .thai:
-                    return "สวัสดี! ฉันคืออีกู อิกัวนา! เราจะช่วยกันคุมเงินของคุณ เพราะตอนนี้มันออกไปเดินเล่นอิสระเกินไปแล้ว"
-                }
+                return localized("iggu.day1.welcome", fallback: "Hi! I am Igu the iguana! We will get your money under control, because it roams around far too freely.")
             }
 
-            switch language {
-            case .russian:
-                return "Отлично. Теперь ты знаешь хотя бы одну трату. Завтра добавим еще."
-            case .english:
-                return "Nice. Now you know at least one expense. Tomorrow we add one more."
-            case .thai:
-                return "ดีมาก ตอนนี้คุณรู้แล้วอย่างน้อยหนึ่งรายจ่าย พรุ่งนี้ค่อยเพิ่มอีก"
-            }
+            return localized("iggu.day1.after_first_entry", fallback: "Nice. Now you know at least one expense. Tomorrow we add one more.")
         }
 
-        switch language {
-        case .russian:
-            switch dayNumber {
-            case 2:
-                switch state {
-                case .none: return "Мы только начали, но без записи не начнем. Запиши, куда ушли деньги сегодня."
-                case .first: return "Вот теперь начали! Сохраняй серию и записывай траты — кошелек скажет спасибо."
-                case .few: return "Хороший старт! Есть потенциал... если не сольешь завтра. Главное — постоянство."
-                case .many: return "Тратить ты умеешь, вижу. Осталось научиться сохранять."
-                }
-            case 3:
-                switch state {
-                case .none: return "Вчера был старт. Сегодня — продолжение. Сделай запись и держи серию."
-                case .first: return "Мы в игре. Загляни в Картину — там уже есть на что посмотреть."
-                case .few: return "Больше одной записи — уже контроль. Продолжай."
-                case .many: return "Неплохой разгон. Скоро поймем, куда утекают деньги."
-                }
-            case 4:
-                switch state {
-                case .none: return "Давай без пауз. Сделай запись."
-                case .first: return "Посмотрим, сможешь ли довести это до привычки."
-                case .few: return "Для четвертого дня — отлично. Держи темп."
-                case .many: return "Много записей — это хорошо. Значит, начнешь понимать."
-                }
-            case 5:
-                switch state {
-                case .none: return "Мини-юбилей. Отметим записью?"
-                case .first: return "Мы в игре. Загляни в Картину — там подарок."
-                case .few: return "Чувствуешь контроль?"
-                case .many: return "Вот это уровень. Продолжай."
-                }
-            case 6:
-                switch state {
-                case .none: return "Главное - постоянство! И постоянно делать записи тоже. Сделай запись!"
-                case .first: return "Это точно первая трата сегодня? Или ты что-то забыл?"
-                case .few: return "Все записал? Нужно все записать!"
-                case .many: return "Можешь собой гордиться!"
-                }
-            case 7:
-                switch state {
-                case .none: return "Неделя почти есть. Но без записи — нет."
-                case .first: return "7 дней подряд. Загляни в Картину — там сюрприз."
-                case .few: return "Можешь показать свой счетчик записей из Картины друзьям, вот они обзавидуются!"
-                case .many: return "Ты машина. Уже видишь, куда уходят деньги?"
-                }
-            case 8:
-                switch state {
-                case .none: return "Держим Дни подряд, делаем записи, не задерживаемся!"
-                case .first: return "Какой молодец! С началом второй недели тебя!"
-                case .few: return "Я начал что-то понимать про тебя... Ты сможешь контролировать свои деньги!"
-                case .many: return "Мое почтение, Ваши записи радуют меня!"
-                }
-            case 9:
-                switch state {
-                case .none: return "Уже почти ДЕСЯТЬ дней ты делаешь записи. Делай дальше!"
-                case .first: return "Умничка! Завтра тоже нужно будет записать все траты"
-                case .few: return "Еще чуть-чуть — и привычка"
-                case .many: return "Ты слишком хорош"
-                }
-            case 10:
-                switch state {
-                case .none: return "Без записи — без поздравлений."
-                case .first: return "10 дней. В Картине новая карточка."
-                case .few: return "Десятый день мы держим темп!"
-                case .many: return "Твоя привычка заставит любого ужаснуться!"
-                }
-            default:
-                return randomizedIgguMessage(state: state, dayNumber: dayNumber, todayEntriesCount: todayEntriesCount)
-            }
-        case .english:
-            switch dayNumber {
-            case 2:
-                switch state {
-                case .none: return "We just started, but without an entry we do not really start. Log where the money went today."
-                case .first: return "Now we have really started! Keep the streak and log your spending — your wallet will appreciate it."
-                case .few: return "Good start! There is potential here... if you do not bail tomorrow. Consistency matters."
-                case .many: return "You clearly know how to spend. Now we just need to learn how to keep it."
-                }
-            case 3:
-                switch state {
-                case .none: return "Yesterday was the start. Today is the continuation. Add an entry and keep the streak alive."
-                case .first: return "We are in the game. Check Picture — there is already something to see."
-                case .few: return "More than one entry means control already. Keep going."
-                case .many: return "Nice momentum. Soon we will see where the money leaks."
-                }
-            case 4:
-                switch state {
-                case .none: return "No pauses. Add an entry."
-                case .first: return "Let us see whether you can turn this into a habit."
-                case .few: return "For day four, that is great. Keep the pace."
-                case .many: return "A lot of entries is good. It means you will start to understand."
-                }
-            case 5:
-                switch state {
-                case .none: return "Mini anniversary. Shall we celebrate with an entry?"
-                case .first: return "We are in the game. Check Picture — there is a gift there."
-                case .few: return "Can you feel the control?"
-                case .many: return "That is a level. Keep going."
-                }
-            case 6:
-                switch state {
-                case .none: return "Consistency matters! And that means logging entries too. Add an entry!"
-                case .first: return "Was that really your first expense today? Or did you forget something?"
-                case .few: return "Did you log everything? Everything should be logged!"
-                case .many: return "You can be proud of yourself!"
-                }
-            case 7:
-                switch state {
-                case .none: return "The week is almost there. But without an entry — it is not."
-                case .first: return "7 days in a row. Check Picture — there is a surprise."
-                case .few: return "You can show your entry counter from Picture to friends. They will be jealous."
-                case .many: return "You are a machine. Can you already see where the money goes?"
-                }
-            case 8:
-                switch state {
-                case .none: return "We keep the streak, we keep logging, we do not slow down!"
-                case .first: return "Look at you! Welcome to week two!"
-                case .few: return "I am starting to understand something about you... You really can control your money!"
-                case .many: return "My respect. Your entries make me happy!"
-                }
-            case 9:
-                switch state {
-                case .none: return "You are almost at TEN days of logging. Keep it going!"
-                case .first: return "Good job! Tomorrow you need to log all expenses too."
-                case .few: return "Just a little more — and it becomes a habit."
-                case .many: return "You are too good at this."
-                }
-            case 10:
-                switch state {
-                case .none: return "No entry — no congratulations."
-                case .first: return "10 days. There is a new card in Picture."
-                case .few: return "Day ten and we still keep the pace!"
-                case .many: return "Your habit would scare anyone."
-                }
-            default:
-                return randomizedIgguMessage(state: state, dayNumber: dayNumber, todayEntriesCount: todayEntriesCount)
-            }
-        case .thai:
-            switch dayNumber {
-            case 2:
-                switch state {
-                case .none: return "เราเพิ่งเริ่มกัน แต่ถ้ายังไม่มีรายการ ก็ยังเริ่มไม่จริง บันทึกหน่อยว่าเงินวันนี้หายไปไหน"
-                case .first: return "ตอนนี้เริ่มจริงแล้ว! รักษา streak ไว้และบันทึกรายจ่าย กระเป๋าเงินจะขอบคุณคุณเอง"
-                case .few: return "เริ่มได้ดี! มีแววนะ... ถ้าพรุ่งนี้ไม่เทเสียก่อน สิ่งสำคัญคือความสม่ำเสมอ"
-                case .many: return "ดูออกเลยว่าคุณใช้เงินเป็น ตอนนี้เหลือแค่ต้องรู้จักเก็บมัน"
-                }
-            case 3:
-                switch state {
-                case .none: return "เมื่อวานคือจุดเริ่ม วันนี้คือตอนต่อไป เพิ่มรายการแล้วรักษา streak ไว้"
-                case .first: return "เราอยู่ในเกมแล้ว แวะไปดู Picture ได้เลย ตอนนี้มีอะไรให้ดูแล้ว"
-                case .few: return "มากกว่าหนึ่งรายการก็คือเริ่มคุมได้แล้ว ไปต่อ"
-                case .many: return "โมเมนตัมดีเลย อีกไม่นานเราจะรู้ว่าเงินรั่วไปทางไหน"
-                }
-            case 4:
-                switch state {
-                case .none: return "อย่าหยุดนะ เพิ่มรายการสักหนึ่งรายการ"
-                case .first: return "มาดูกันว่าคุณจะเปลี่ยนสิ่งนี้ให้เป็นนิสัยได้ไหม"
-                case .few: return "สำหรับวันที่สี่ นี่ดีมาก รักษาจังหวะไว้"
-                case .many: return "รายการเยอะคือเรื่องดี แปลว่าคุณจะเริ่มเข้าใจมากขึ้น"
-                }
-            case 5:
-                switch state {
-                case .none: return "ครบรอบเล็ก ๆ แล้ว ฉลองด้วยการเพิ่มรายการดีไหม"
-                case .first: return "เราอยู่ในเกมแล้ว แวะไปดู Picture มีของขวัญอยู่"
-                case .few: return "เริ่มรู้สึกถึงการควบคุมแล้วใช่ไหม"
-                case .many: return "นี่มันอีกระดับ ไปต่อเลย"
-                }
-            case 6:
-                switch state {
-                case .none: return "สิ่งสำคัญคือความสม่ำเสมอ! และต้องบันทึกอย่างสม่ำเสมอด้วย เพิ่มรายการสิ!"
-                case .first: return "นี่คือรายจ่ายแรกของวันนี้จริง ๆ ใช่ไหม หรือว่าคุณลืมอะไรไป"
-                case .few: return "บันทึกครบหรือยัง ต้องบันทึกให้หมดนะ!"
-                case .many: return "ภูมิใจในตัวเองได้เลย!"
-                }
-            case 7:
-                switch state {
-                case .none: return "เกือบครบสัปดาห์แล้ว แต่ถ้าไม่มีรายการ ก็ยังไม่ใช่"
-                case .first: return "7 วันติดแล้ว แวะไปดู Picture มีเซอร์ไพรส์อยู่"
-                case .few: return "เอาตัวนับรายการจาก Picture ไปอวดเพื่อนได้เลย เดี๋ยวเขาอิจฉาแน่"
-                case .many: return "คุณคือเครื่องจักร เริ่มเห็นหรือยังว่าเงินหายไปไหน"
-                }
-            case 8:
-                switch state {
-                case .none: return "รักษา streak ไว้ บันทึกต่อ อย่าช้า!"
-                case .first: return "เก่งมาก! ยินดีต้อนรับสู่สัปดาห์ที่สอง!"
-                case .few: return "ฉันเริ่มเข้าใจอะไรบางอย่างเกี่ยวกับคุณแล้ว... คุณคุมเงินตัวเองได้จริง ๆ"
-                case .many: return "ขอคารวะ รายการของคุณทำให้ฉันชื่นใจ"
-                }
-            case 9:
-                switch state {
-                case .none: return "เกือบ TEN วันแล้วที่คุณบันทึกอยู่ ทำต่อไป!"
-                case .first: return "เก่งมาก! พรุ่งนี้ก็ต้องบันทึกรายจ่ายทั้งหมดเหมือนกันนะ"
-                case .few: return "อีกนิดเดียว — แล้วมันจะกลายเป็นนิสัย"
-                case .many: return "คุณเก่งเกินไปแล้ว"
-                }
-            case 10:
-                switch state {
-                case .none: return "ไม่มีรายการ ก็ไม่มีคำยินดี"
-                case .first: return "10 วันแล้ว มีการ์ดใหม่ใน Picture"
-                case .few: return "วันที่สิบแล้ว เรายังรักษาจังหวะได้อยู่!"
-                case .many: return "นิสัยของคุณทำให้ใคร ๆ ก็ขนลุกได้"
-                }
-            default:
-                return randomizedIgguMessage(state: state, dayNumber: dayNumber, todayEntriesCount: todayEntriesCount)
-            }
+        switch dayNumber {
+        case 2...10:
+            return localized("iggu.day\(dayNumber).\(igguStateKey(state))", fallback: randomizedIgguMessage(state: state, dayNumber: dayNumber, todayEntriesCount: todayEntriesCount))
+        default:
+            return randomizedIgguMessage(state: state, dayNumber: dayNumber, todayEntriesCount: todayEntriesCount)
         }
     }
 
     var quickGestureTutorialIgguMessage: String {
-        switch language {
-        case .russian:
-            return "А ты знал, что есть быстрый жест для записи? Попробуй зажать и потянуть вверх кнопку ДОБАВИТЬ"
-        case .english:
-            return "Did you know there is a quick gesture for logging? Try pressing and pulling the ADD button upward"
-        case .thai:
-            return "รู้ไหมว่ามีท่าทางลัดสำหรับบันทึก ลองกดค้างแล้วลากปุ่ม ADD ขึ้นด้านบนดูสิ"
-        }
+        localized("iggu.quick_gesture_tutorial", fallback: "Did you know there is a quick gesture for logging? Try pressing and pulling the ADD button upward")
     }
 
     var quickGestureDiscoveryHint: String {
-        switch language {
-        case .russian:
-            return "Как круто! Интересно, может у других кнопок тоже есть быстрые жесты?"
-        case .english:
-            return "Nice! Makes you wonder if other buttons have quick gestures too."
-        case .thai:
-            return "เจ๋งมาก! หรือว่าปุ่มอื่นก็มีท่าทางลัดเหมือนกันนะ"
-        }
+        localized("iggu.quick_gesture_discovery", fallback: "Nice! Makes you wonder if other buttons have quick gestures too.")
     }
 
     private func igguState(todayEntriesCount: Int) -> IgguCopyState {
@@ -435,106 +291,17 @@ struct AppCopy {
     }
 
     private func randomizedIgguMessage(state: IgguCopyState, dayNumber: Int, todayEntriesCount: Int) -> String {
-        let phrases: [String]
-
-        switch (language, state) {
-        case (.russian, .none):
-            phrases = [
-                "Слишком близко к привычке, чтобы сдаваться!",
-                "Не запишешь сегодня и все заново!",
-                "Мы уже слишком далеко зашли! Запиши траты!",
-                "Хорошего дня тебе! Только если сделаешь запись конечно",
-                "Сегодня - точно не тот день, чтобы не делать запись!"
-            ]
-        case (.russian, .first):
-            phrases = [
-                "Все нормально, все под контролем",
-                "Ты вовремя вернулся! Еще что-то тратил?",
-                "Соблюдаем правила привычки! Делаем записи!",
-                "Твои деньги почти победили, но ты сделал запись!",
-                "Все по плану, Дни подряд не потеряны"
-            ]
-        case (.russian, .few):
-            phrases = [
-                "Повторяем за мной! Записываем каждую трату!",
-                "Ритм держим! Деньги тоже держим под контролем!",
-                "Закрепляем предыдущие дни!",
-                "Уверенно идем! Не останавливайся",
-                "Ты - непобедим! Продолжаем в том же духе"
-            ]
-        case (.russian, .many):
-            phrases = [
-                "Как нам быть со всеми этими записями?",
-                "Проверь Твою Картину! Все ли карточки зеленые?",
-                "Твое постоянство стоит изучить! Не все так могут!",
-                "Можешь гордиться собой, у тебя точно самое большое понимание куда уходят деньги",
-                "Тебе нужно не останавливаться!"
-            ]
-        case (.english, .none):
-            phrases = [
+        let phrases = localizedOptions(
+            "iggu.random.\(igguStateKey(state))",
+            count: 5,
+            fallback: [
                 "You are too close to a habit to give up now!",
                 "Skip today and it all resets!",
                 "We have gone too far already. Log the spending!",
                 "Have a good day. But only if you add an entry.",
                 "Today is definitely not the day to skip logging!"
             ]
-        case (.english, .first):
-            phrases = [
-                "All good, everything is under control.",
-                "You came back in time. Spent anything else?",
-                "We follow the habit rules. Keep logging!",
-                "Your money almost won, but you logged an entry!",
-                "Everything is on plan, streak saved."
-            ]
-        case (.english, .few):
-            phrases = [
-                "Repeat after me: log every expense!",
-                "Keep the rhythm. Keep the money under control too!",
-                "We lock in the previous days!",
-                "Steady progress. Do not stop!",
-                "You are unstoppable. Keep it going!"
-            ]
-        case (.english, .many):
-            phrases = [
-                "What do we do with all these entries?",
-                "Check Picture. Are all the cards green?",
-                "Your consistency deserves a study. Not everyone can do this!",
-                "You should be proud. You probably understand your money flow better than anyone.",
-                "Do not stop now!"
-            ]
-        case (.thai, .none):
-            phrases = [
-                "ใกล้จะเป็นนิสัยเกินกว่าจะยอมแพ้แล้ว!",
-                "ถ้าวันนี้ไม่บันทึก ทุกอย่างเริ่มใหม่หมด!",
-                "เรามาไกลเกินกว่าจะหยุดแล้ว! บันทึกรายจ่ายสิ!",
-                "ขอให้เป็นวันที่ดีนะ แต่ต้องเพิ่มรายการก่อน",
-                "วันนี้ไม่ใช่วันที่จะข้ามการบันทึกแน่ ๆ!"
-            ]
-        case (.thai, .first):
-            phrases = [
-                "ทุกอย่างโอเค ทุกอย่างยังคุมได้",
-                "กลับมาทันเวลาพอดี ใช้อะไรเพิ่มอีกไหม?",
-                "เราทำตามกฎของนิสัย บันทึกต่อไป!",
-                "เงินของคุณเกือบชนะแล้ว แต่คุณเพิ่มรายการทัน",
-                "ทุกอย่างเป็นไปตามแผน streak ยังอยู่"
-            ]
-        case (.thai, .few):
-            phrases = [
-                "พูดตามฉัน: บันทึกทุกค่าใช้จ่าย!",
-                "รักษาจังหวะไว้ และคุมเงินไว้ด้วย!",
-                "เรากำลังตอกย้ำวันที่ผ่านมา!",
-                "ไปได้มั่นคง อย่าหยุด!",
-                "คุณหยุดไม่อยู่แล้ว ไปต่อ!"
-            ]
-        case (.thai, .many):
-            phrases = [
-                "เราจะทำยังไงกับรายการเยอะขนาดนี้ดี?",
-                "ลองดู Picture หน่อย การ์ดเขียวหมดหรือยัง?",
-                "ความสม่ำเสมอของคุณน่าศึกษามาก ไม่ใช่ทุกคนจะทำได้!",
-                "ภูมิใจได้เลย คุณเข้าใจว่าเงินหายไปไหนมากกว่าคนส่วนใหญ่แน่",
-                "ห้ามหยุดตอนนี้!"
-            ]
-        }
+        )
 
         let offset: Int
         switch state {
@@ -554,74 +321,15 @@ struct AppCopy {
     }
 
     private func streakCardMessages(streakCount: Int, hasTodayEntry: Bool) -> [String] {
-        switch language {
-        case .russian:
-            if streakCount == 0 {
-                return ["Одна запись и мы начинаем!"]
-            }
+        if streakCount == 0 {
+            return localizedOptions("streak_card.zero", count: 1, fallback: ["One entry and we begin!"])
+        }
 
-            guard hasTodayEntry else {
-                return [
-                    "Сегодня еще нет записи!",
-                    "Не сливай счетчик!",
-                    "Это твой выбор - делать запись или нет",
-                    "Одна запись и деньги под контролем",
-                    "Дни подряд сами себя не обновят",
-                    "Подумай о расходах!"
-                ]
-            }
-
-            switch streakCount {
-            case 1:
-                return ["Это только начало!"]
-            case 2:
-                return ["Сделай запись завтра!"]
-            case 3:
-                return ["Уже серия!"]
-            case 4:
-                return ["Неплохо идешь!"]
-            case 5:
-                return ["Держим темп!"]
-            case 6:
-                return ["Продолжай!"]
-            case 7:
-                return ["Уже неделя!"]
-            case 8...11:
-                return [
-                    "Ты в игре!",
-                    "Держим серию!",
-                    "Отличная серия!"
-                ]
-            case 12...13:
-                return [
-                    "Ты в игре!",
-                    "Держим серию!",
-                    "Отличная серия!",
-                    "Не сливай сейчас!"
-                ]
-            case 14...29:
-                return [
-                    "Уже система!",
-                    "Держишь контроль!",
-                    "Вот это уровень!",
-                    "Уже серьезно!"
-                ]
-            default:
-                return [
-                    "Ты - машина!",
-                    "Уже ничего не страшно",
-                    "Тебя не остановить",
-                    "Контроль - норма",
-                    "Машина!"
-                ]
-            }
-        case .english:
-            if streakCount == 0 {
-                return ["One entry and we begin!"]
-            }
-
-            guard hasTodayEntry else {
-                return [
+        guard hasTodayEntry else {
+            return localizedOptions(
+                "streak_card.missing",
+                count: 6,
+                fallback: [
                     "There is still no entry today!",
                     "Do not drop the counter!",
                     "It is your choice to log today or not",
@@ -629,121 +337,37 @@ struct AppCopy {
                     "Days in a row do not update themselves",
                     "Think about your spending!"
                 ]
-            }
+            )
+        }
 
-            switch streakCount {
-            case 1:
-                return ["It is only the beginning!"]
-            case 2:
-                return ["Make an entry tomorrow!"]
-            case 3:
-                return ["Now that is a streak!"]
-            case 4:
-                return ["You are doing well!"]
-            case 5:
-                return ["Keeping the pace!"]
-            case 6:
-                return ["Keep going!"]
-            case 7:
-                return ["Already a week!"]
-            case 8...11:
-                return [
-                    "You are in the game!",
-                    "Keep the streak going!",
-                    "Great streak!"
-                ]
-            case 12...13:
-                return [
-                    "You are in the game!",
-                    "Keep the streak going!",
-                    "Great streak!",
-                    "Do not drop it now!"
-                ]
-            case 14...29:
-                return [
-                    "Now it is a system!",
-                    "You are in control!",
-                    "That is a level!",
-                    "This is getting serious!"
-                ]
-            default:
-                return [
-                    "You are a machine!",
-                    "Nothing scares you now",
-                    "You cannot be stopped",
-                    "Control is the norm",
-                    "Machine!"
-                ]
-            }
-        case .thai:
-            if streakCount == 0 {
-                return ["แค่หนึ่งรายการ แล้วเราจะเริ่มกัน!"]
-            }
-
-            guard hasTodayEntry else {
-                return [
-                    "วันนี้ยังไม่มีรายการ!",
-                    "อย่าทำให้ตัวนับหล่น!",
-                    "จะบันทึกวันนี้หรือไม่ เป็นการตัดสินใจของคุณ",
-                    "แค่หนึ่งรายการ เงินก็อยู่ในการควบคุม",
-                    "วันต่อเนื่องไม่อัปเดตตัวเอง",
-                    "ลองคิดถึงรายจ่ายวันนี้!"
-                ]
-            }
-
-            switch streakCount {
-            case 1:
-                return ["นี่แค่เริ่มต้น!"]
-            case 2:
-                return ["พรุ่งนี้อย่าลืมบันทึก!"]
-            case 3:
-                return ["เป็นสตรีคแล้ว!"]
-            case 4:
-                return ["ไปได้ดีเลย!"]
-            case 5:
-                return ["รักษาจังหวะไว้!"]
-            case 6:
-                return ["ไปต่อ!"]
-            case 7:
-                return ["ครบหนึ่งสัปดาห์แล้ว!"]
-            case 8...11:
-                return [
-                    "คุณยังอยู่ในเกม!",
-                    "รักษาสตรีคไว้!",
-                    "สตรีคยอดเยี่ยม!"
-                ]
-            case 12...13:
-                return [
-                    "คุณยังอยู่ในเกม!",
-                    "รักษาสตรีคไว้!",
-                    "สตรีคยอดเยี่ยม!",
-                    "อย่าหลุดตอนนี้!"
-                ]
-            case 14...29:
-                return [
-                    "มันเริ่มเป็นระบบแล้ว!",
-                    "คุณคุมอยู่!",
-                    "นี่มันอีกระดับ!",
-                    "จริงจังแล้วนะ!"
-                ]
-            default:
-                return [
-                    "คุณคือเครื่องจักร!",
-                    "ตอนนี้ไม่มีอะไรน่ากลัวแล้ว",
-                    "หยุดคุณไม่ได้",
-                    "การคุมคือเรื่องปกติ",
-                    "เครื่องจักร!"
-                ]
-            }
+        switch streakCount {
+        case 1:
+            return localizedOptions("streak_card.1", count: 1, fallback: ["It is only the beginning!"])
+        case 2:
+            return localizedOptions("streak_card.2", count: 1, fallback: ["Make an entry tomorrow!"])
+        case 3:
+            return localizedOptions("streak_card.3", count: 1, fallback: ["Now that is a streak!"])
+        case 4:
+            return localizedOptions("streak_card.4", count: 1, fallback: ["You are doing well!"])
+        case 5:
+            return localizedOptions("streak_card.5", count: 1, fallback: ["Keeping the pace!"])
+        case 6:
+            return localizedOptions("streak_card.6", count: 1, fallback: ["Keep going!"])
+        case 7:
+            return localizedOptions("streak_card.7", count: 1, fallback: ["Already a week!"])
+        case 8...11:
+            return localizedOptions("streak_card.8_11", count: 3, fallback: ["You are in the game!", "Keep the streak going!", "Great streak!"])
+        case 12...13:
+            return localizedOptions("streak_card.12_13", count: 4, fallback: ["You are in the game!", "Keep the streak going!", "Great streak!", "Do not drop it now!"])
+        case 14...29:
+            return localizedOptions("streak_card.14_29", count: 4, fallback: ["Now it is a system!", "You are in control!", "That is a level!", "This is getting serious!"])
+        default:
+            return localizedOptions("streak_card.30_plus", count: 5, fallback: ["You are a machine!", "Nothing scares you now", "You cannot be stopped", "Control is the norm", "Machine!"])
         }
     }
 
     var quickInputPrompt: String {
-        switch language {
-        case .russian: return "Нажми, чтобы добавить расход"
-        case .english: return "Push here to add expense"
-        case .thai: return "แตะเพื่อเพิ่มรายจ่าย"
-        }
+        localized("home.quick_input_prompt", fallback: "Push here to add expense")
     }
 
     func randomQuickAddCTA(totalEntries: Int, hasTodayEntry: Bool) -> String {
@@ -752,1215 +376,578 @@ struct AppCopy {
     }
 
     private func quickAddCTAPhrases(totalEntries: Int, hasTodayEntry: Bool) -> [String] {
-        switch language {
-        case .russian:
-            if totalEntries <= 5 {
-                return [
-                    "Нажми и запиши трату",
-                    "Давай, нажми и запиши",
-                    "Нажми и запиши, что ты купил"
-                ]
-            }
+        if totalEntries <= 5 {
+            return localizedOptions(
+                "home.quick_add.early",
+                count: 3,
+                fallback: ["Tap and log the expense", "Come on, tap and log it", "Tap and log what you bought"]
+            )
+        }
 
-            if totalEntries <= 20 {
-                var phrases = [
-                    "Запиши еще",
-                    "Записал — и деньги под контролем"
-                ]
-
-                if hasTodayEntry == false {
-                    phrases.append("Сегодня нужно хотя бы одну")
-                }
-
-                return phrases
-            }
-
-            var phrases = [
-                "Держишь контроль?",
-                "Не потеряй streak 🔥"
-            ]
+        if totalEntries <= 20 {
+            var phrases = localizedOptions(
+                "home.quick_add.mid",
+                count: 2,
+                fallback: ["Log one more", "Logged it, money stays under control"]
+            )
 
             if hasTodayEntry == false {
-                phrases.append("Сегодня нужно хотя бы одну")
-            }
-
-            return phrases
-        case .english:
-            if totalEntries <= 5 {
-                return [
-                    "Tap and log the expense",
-                    "Come on, tap and log it",
-                    "Tap and log what you bought"
-                ]
-            }
-
-            if totalEntries <= 20 {
-                var phrases = [
-                    "Log one more",
-                    "Logged it, money stays under control"
-                ]
-
-                if hasTodayEntry == false {
-                    phrases.append("You need at least one today")
-                }
-
-                return phrases
-            }
-
-            var phrases = [
-                "Still in control?",
-                "Do not lose the streak 🔥"
-            ]
-
-            if hasTodayEntry == false {
-                phrases.append("You need at least one today")
-            }
-
-            return phrases
-        case .thai:
-            if totalEntries <= 5 {
-                return [
-                    "แตะแล้วบันทึกรายจ่าย",
-                    "มาเถอะ แตะแล้วบันทึก",
-                    "แตะแล้วบันทึกว่าวันนี้ซื้ออะไร"
-                ]
-            }
-
-            if totalEntries <= 20 {
-                var phrases = [
-                    "บันทึกเพิ่มอีก",
-                    "พอบันทึกแล้ว เงินก็อยู่ในการควบคุม"
-                ]
-
-                if hasTodayEntry == false {
-                    phrases.append("วันนี้ต้องมีอย่างน้อยหนึ่งรายการ")
-                }
-
-                return phrases
-            }
-
-            var phrases = [
-                "ยังคุมอยู่ไหม?",
-                "อย่าทำสตรีคหาย 🔥"
-            ]
-
-            if hasTodayEntry == false {
-                phrases.append("วันนี้ต้องมีอย่างน้อยหนึ่งรายการ")
+                phrases.append(localized("home.quick_add.need_one_today", fallback: "You need at least one today"))
             }
 
             return phrases
         }
+
+        var phrases = localizedOptions(
+            "home.quick_add.late",
+            count: 2,
+            fallback: ["Still in control?", "Do not lose the streak 🔥"]
+        )
+
+        if hasTodayEntry == false {
+            phrases.append(localized("home.quick_add.need_one_today", fallback: "You need at least one today"))
+        }
+
+        return phrases
     }
 
     var tapToText: String {
-        switch language {
-        case .russian: return "НАЖМИ, ЧТОБЫ ДОБАВИТЬ РАСХОД"
-        case .english: return "TAP TO ADD YOUR EXPENSE"
-        case .thai: return "แตะเพื่อเพิ่มรายจ่าย"
-        }
+        localized("home.tap_to_text", fallback: "TAP TO ADD YOUR EXPENSE")
     }
 
     var firstEntryCTA: String {
-        switch language {
-        case .russian: return "ДОБАВЬ ПЕРВУЮ ЗАПИСЬ"
-        case .english: return "ADD YOUR FIRST ENTRY"
-        case .thai: return "เพิ่มรายการแรกของคุณ"
-        }
+        localized("home.first_entry_cta", fallback: "ADD YOUR FIRST ENTRY")
     }
 
     var continueTodayCTA: String {
-        switch language {
-        case .russian: return "ПРОДОЛЖАЙ СЕГОДНЯ"
-        case .english: return "KEEP GOING TODAY"
-        case .thai: return "ไปต่อวันนี้"
-        }
+        localized("home.continue_today_cta", fallback: "KEEP GOING TODAY")
     }
 
     var firstEntryHint: String {
-        switch language {
-        case .russian: return "Начни с первой транзакции за сегодня"
-        case .english: return "Start with your first transaction today"
-        case .thai: return "เริ่มด้วยรายการแรกของวันนี้"
-        }
+        localized("home.first_entry_hint", fallback: "Start with your first transaction today")
     }
 
     var initialOnboardingMessage: String {
-        switch language {
-        case .russian: return "Просто записывай траты.\nНачни с одной"
-        case .english: return "Just log your expenses.\nStart with one"
-        case .thai: return "แค่บันทึกรายจ่าย\nเริ่มจากหนึ่งรายการ"
-        }
+        localized("onboarding.initial_message", fallback: "Just log your expenses.\nStart with one")
     }
 
     var initialOnboardingOkay: String {
-        switch language {
-        case .russian: return "Ок"
-        case .english: return "OK"
-        case .thai: return "ตกลง"
-        }
+        localized("common.ok", fallback: "OK")
     }
 
     var initialHomeCTA: String {
-        switch language {
-        case .russian: return "Нажми сюда, чтобы добавить первый расход"
-        case .english: return "Tap here to add your first expense"
-        case .thai: return "แตะตรงนี้เพื่อเพิ่มรายจ่ายแรก"
-        }
+        localized("onboarding.initial_home_cta", fallback: "Tap here to add your first expense")
     }
 
     var initialComposerHint: String {
-        switch language {
-        case .russian: return "Просто введи сколько потратил и на что"
-        case .english: return "Just enter how much you spent and what on"
-        case .thai: return "แค่พิมพ์ว่าจ่ายไปเท่าไรและจ่ายไปกับอะไร"
-        }
+        localized("onboarding.initial_composer_hint", fallback: "Just enter how much you spent and what on")
     }
 
     var streakHint: String {
-        switch language {
-        case .russian: return "Сегодня уже засчитано, можно просто продолжать"
-        case .english: return "Today is already earned, just keep going"
-        case .thai: return "วันนี้นับแล้ว เพิ่มต่อได้เลย"
-        }
+        localized("home.streak_hint", fallback: "Today is already earned, just keep going")
     }
 
     var keepStreakHint: String {
-        switch language {
-        case .russian: return "Еще одна запись поможет удержать ритм"
-        case .english: return "One more entry helps keep the rhythm"
-        case .thai: return "อีกหนึ่งรายการช่วยรักษาจังหวะ"
-        }
+        localized("home.keep_streak_hint", fallback: "One more entry helps keep the rhythm")
     }
 
     var holdToSay: String {
-        switch language {
-        case .russian: return "ЗАЖМИ, ЧТОБЫ СКАЗАТЬ"
-        case .english: return "HOLD TO SAY"
-        case .thai: return "กดค้างเพื่อพูด"
-        }
+        localized("home.hold_to_say", fallback: "HOLD TO SAY")
     }
 
     var voiceInput: String {
-        switch language {
-        case .russian: return "Голос"
-        case .english: return "Voice"
-        case .thai: return "เสียง"
-        }
+        localized("home.voice_input", fallback: "Voice")
     }
 
     var inputFormatHint: String {
-        switch language {
-        case .russian: return "Формат: 150 кофе"
-        case .english: return "Format: 150 coffee"
-        case .thai: return "รูปแบบ: 150 กาแฟ"
-        }
+        localized("home.input_format_hint", fallback: "Format: 150 coffee")
     }
 
     var quickCategories: String {
-        switch language {
-        case .russian: return "Быстрые категории"
-        case .english: return "Quick categories"
-        case .thai: return "หมวดหมู่ด่วน"
-        }
+        localized("home.quick_categories", fallback: "Quick categories")
     }
 
     var recentCategories: String {
-        switch language {
-        case .russian: return "Последние категории"
-        case .english: return "Recent categories"
-        case .thai: return "หมวดหมู่ล่าสุด"
-        }
+        localized("home.recent_categories", fallback: "Recent categories")
     }
 
     var liveParser: String {
-        switch language {
-        case .russian: return "Живой парсер"
-        case .english: return "Live parser"
-        case .thai: return "พาร์เซอร์สด"
-        }
+        localized("home.live_parser", fallback: "Live parser")
     }
 
     var generalCategory: String {
-        switch language {
-        case .russian: return "Общее"
-        case .english: return "General"
-        case .thai: return "ทั่วไป"
-        }
+        localized("common.general", fallback: "General")
     }
 
     var composerSave: String {
-        switch language {
-        case .russian: return "Сохранить запись"
-        case .english: return "Save entry"
-        case .thai: return "บันทึกรายการ"
-        }
+        localized("home.composer_save", fallback: "Save entry")
     }
 
     var previewConfirm: String {
-        switch language {
-        case .russian: return "Подтвердить"
-        case .english: return "Confirm"
-        case .thai: return "ยืนยัน"
-        }
+        localized("common.confirm", fallback: "Confirm")
     }
 
     var incompleteEntryWarning: String {
-        switch language {
-        case .russian: return "Упс, похоже ты не ввел достаточно информации для сохранения"
-        case .english: return "Oops, looks like you did not enter enough information to save"
-        case .thai: return "อุ๊ปส์ ดูเหมือนว่าคุณกรอกข้อมูลไม่พอสำหรับการบันทึก"
-        }
+        localized("home.incomplete_entry_warning", fallback: "Oops, looks like you did not enter enough information to save")
     }
 
     var save: String {
-        switch language {
-        case .russian: return "Сохранить"
-        case .english: return "Save"
-        case .thai: return "บันทึก"
-        }
+        localized("common.save", fallback: "Save")
     }
 
     var cancel: String {
-        switch language {
-        case .russian: return "Отменить"
-        case .english: return "Cancel"
-        case .thai: return "ยกเลิก"
-        }
+        localized("common.cancel", fallback: "Cancel")
     }
 
     var more: String {
-        switch language {
-        case .russian: return "Ещё"
-        case .english: return "More"
-        case .thai: return "เพิ่มเติม"
-        }
+        localized("common.more", fallback: "More")
     }
 
     var income: String {
-        switch language {
-        case .russian: return "Доход"
-        case .english: return "Income"
-        case .thai: return "รายรับ"
-        }
+        localized("common.income", fallback: "Income")
     }
 
     var expense: String {
-        switch language {
-        case .russian: return "Расход"
-        case .english: return "Expense"
-        case .thai: return "รายจ่าย"
-        }
+        localized("common.expense", fallback: "Expense")
     }
 
     var add: String {
-        switch language {
-        case .russian: return "Добавить"
-        case .english: return "Add"
-        case .thai: return "เพิ่ม"
-        }
+        localized("common.add", fallback: "Add")
     }
 
     var account: String {
-        switch language {
-        case .russian: return "Аккаунт"
-        case .english: return "Account"
-        case .thai: return "บัญชี"
-        }
+        localized("common.account", fallback: "Account")
     }
 
     var analyze: String {
-        switch language {
-        case .russian: return "Анализ"
-        case .english: return "Analyze"
-        case .thai: return "วิเคราะห์"
-        }
+        localized("common.analyze", fallback: "Analyze")
     }
 
     var holdAndDrag: String {
-        switch language {
-        case .russian: return "зажми + веди"
-        case .english: return "hold + drag"
-        case .thai: return "กดค้าง + ลาก"
-        }
+        localized("common.hold_and_drag", fallback: "hold + drag")
     }
 
     var history: String {
-        switch language {
-        case .russian: return "История"
-        case .english: return "History"
-        case .thai: return "ประวัติ"
-        }
+        localized("common.history", fallback: "History")
     }
 
     var historyCoachIntroMessage: String {
-        switch language {
-        case .russian: return "Здесь все твои траты\nТы начнешь видеть, куда уходят деньги"
-        case .english: return "This is where the money really goes"
-        case .thai: return "นี่แหละคือที่ที่เงินหายไปจริง ๆ"
-        }
+        localized("history.coach_intro", fallback: "This is where the money really goes")
     }
 
     var historyCoachPicturePromptMessage: String {
-        switch language {
-        case .russian: return "Переключись сюда\nТут ты видишь КАРТИНУ целиком"
-        case .english: return "Switch here\nHere you see the whole PICTURE"
-        case .thai: return "สลับมาที่นี่\nตรงนี้คุณจะเห็นภาพทั้งหมด"
-        }
+        localized("history.coach_picture_prompt", fallback: "Switch here\nHere you see the whole PICTURE")
     }
 
     var historyCoachPictureIntroMessage: String {
-        switch language {
-        case .russian: return "Здесь всё главное\nЧем больше записываешь — тем больше понимаешь"
-        case .english: return "Everything important is here\nThe more you log, the more you understand"
-        case .thai: return "ทุกอย่างสำคัญอยู่ที่นี่\nยิ่งคุณบันทึกมาก คุณก็ยิ่งเข้าใจมากขึ้น"
-        }
+        localized("history.coach_picture_intro", fallback: "Everything important is here\nThe more you log, the more you understand")
     }
 
     var overview: String {
-        switch language {
-        case .russian: return "Обзор"
-        case .english: return "Overview"
-        case .thai: return "ภาพรวม"
-        }
+        localized("common.overview", fallback: "Overview")
     }
 
     var professionalAnalysis: String {
-        switch language {
-        case .russian: return "Картина"
-        case .english: return "Big Picture"
-        case .thai: return "ภาพใหญ่"
-        }
+        localized("common.big_picture", fallback: "Big Picture")
     }
 
     var proAnalysis: String {
-        switch language {
-        case .russian: return "Анализ"
-        case .english: return "Analysis"
-        case .thai: return "วิเคราะห์"
-        }
+        localized("common.analysis", fallback: "Analysis")
     }
 
     var proCashFlowTitle: String {
-        switch language {
-        case .russian: return "Кэш-флоу"
-        case .english: return "Cash Flow"
-        case .thai: return "กระแสเงินสด"
-        }
+        localized("pro.cash_flow_title", fallback: "Cash Flow")
     }
 
     var proCashFlowSubtitle: String {
-        switch language {
-        case .russian: return "Ты в плюсе или нет вообще"
-        case .english: return "Are you in the black overall"
-        case .thai: return "ภาพรวมยังบวกอยู่ไหม"
-        }
+        localized("pro.cash_flow_subtitle", fallback: "Are you in the black overall")
     }
 
     var proCategoriesTitle: String {
-        switch language {
-        case .russian: return "Categories"
-        case .english: return "Categories"
-        case .thai: return "Categories"
-        }
+        localized("pro.categories_title", fallback: "Categories")
     }
 
     var proCategoriesSubtitle: String {
-        switch language {
-        case .russian: return "Вот где ты теряешь деньги"
-        case .english: return "Here is where money slips away"
-        case .thai: return "เงินกำลังไหลออกตรงนี้"
-        }
+        localized("pro.categories_subtitle", fallback: "Here is where money slips away")
     }
 
     var proTimelineTitle: String {
-        switch language {
-        case .russian: return "Timeline"
-        case .english: return "Timeline"
-        case .thai: return "Timeline"
-        }
+        localized("pro.timeline_title", fallback: "Timeline")
     }
 
     var proTimelineSubtitle: String {
-        switch language {
-        case .russian: return "В какие дни ты сливаешь больше всего"
-        case .english: return "Which days burn the most money"
-        case .thai: return "วันไหนที่ไหลแรงที่สุด"
-        }
+        localized("pro.timeline_subtitle", fallback: "Which days burn the most money")
     }
 
     var proComparisonTitle: String {
-        switch language {
-        case .russian: return "Comparison"
-        case .english: return "Comparison"
-        case .thai: return "Comparison"
-        }
+        localized("pro.comparison_title", fallback: "Comparison")
     }
 
     var proComparisonSubtitle: String {
-        switch language {
-        case .russian: return "Ты стал хуже или лучше"
-        case .english: return "Are you getting worse or better"
-        case .thai: return "ช่วงนี้ดีขึ้นหรือแย่ลง"
-        }
+        localized("pro.comparison_subtitle", fallback: "Are you getting worse or better")
     }
 
     var proBehaviorTitle: String {
-        switch language {
-        case .russian: return "Behavior"
-        case .english: return "Behavior"
-        case .thai: return "Behavior"
-        }
+        localized("pro.behavior_title", fallback: "Behavior")
     }
 
     var proBehaviorSubtitle: String {
-        switch language {
-        case .russian: return "Контроль или просто хаос"
-        case .english: return "Control or just chaos"
-        case .thai: return "คุมอยู่หรือยังมั่วอยู่"
-        }
+        localized("pro.behavior_subtitle", fallback: "Control or just chaos")
     }
 
     var proTrendTitle: String {
-        switch language {
-        case .russian: return "7 дней / net"
-        case .english: return "7 days / net"
-        case .thai: return "7 วัน / net"
-        }
+        localized("pro.trend_title", fallback: "7 days / net")
     }
 
     var proCurrentPeriodTitle: String {
-        switch language {
-        case .russian: return "Сейчас"
-        case .english: return "Current"
-        case .thai: return "ตอนนี้"
-        }
+        localized("pro.current_period", fallback: "Current")
     }
 
     var proPreviousPeriodTitle: String {
-        switch language {
-        case .russian: return "До этого"
-        case .english: return "Previous"
-        case .thai: return "ก่อนหน้า"
-        }
+        localized("pro.previous_period", fallback: "Previous")
     }
 
     var proTransactionsTitle: String {
-        switch language {
-        case .russian: return "Транзакции"
-        case .english: return "Transactions"
-        case .thai: return "รายการ"
-        }
+        localized("pro.transactions_title", fallback: "Transactions")
     }
 
     var proActiveDaysTitle: String {
-        switch language {
-        case .russian: return "Активные дни"
-        case .english: return "Active days"
-        case .thai: return "วันที่แอคทีฟ"
-        }
+        localized("pro.active_days_title", fallback: "Active days")
     }
 
     var proFrequencyTitle: String {
-        switch language {
-        case .russian: return "Частота"
-        case .english: return "Frequency"
-        case .thai: return "ความถี่"
-        }
+        localized("pro.frequency_title", fallback: "Frequency")
     }
 
     var proControlTitle: String {
-        switch language {
-        case .russian: return "Состояние"
-        case .english: return "State"
-        case .thai: return "สถานะ"
-        }
+        localized("pro.control_title", fallback: "State")
     }
 
     var management: String {
-        switch language {
-        case .russian: return "Управление"
-        case .english: return "Manage"
-        case .thai: return "จัดการ"
-        }
+        localized("common.management", fallback: "Manage")
     }
 
     var analytics: String {
-        switch language {
-        case .russian: return "Аналитика"
-        case .english: return "Analytics"
-        case .thai: return "วิเคราะห์"
-        }
+        localized("common.analytics", fallback: "Analytics")
     }
 
     var cashFlow: String {
-        switch language {
-        case .russian: return "Деньги"
-        case .english: return "Cash Flow"
-        case .thai: return "เงินเข้าออก"
-        }
+        localized("common.cash_flow", fallback: "Cash Flow")
     }
 
     var categories: String {
-        switch language {
-        case .russian: return "Категории"
-        case .english: return "Categories"
-        case .thai: return "หมวดหมู่"
-        }
+        localized("common.categories", fallback: "Categories")
     }
 
     var charts: String {
-        switch language {
-        case .russian: return "Графики"
-        case .english: return "Charts"
-        case .thai: return "กราฟ"
-        }
+        localized("common.charts", fallback: "Charts")
     }
 
     var character: String {
-        switch language {
-        case .russian: return "Персонаж"
-        case .english: return "Character"
-        case .thai: return "ตัวละคร"
-        }
+        localized("common.character", fallback: "Character")
     }
 
     var settings: String {
-        switch language {
-        case .russian: return "Настройки"
-        case .english: return "Settings"
-        case .thai: return "ตั้งค่า"
-        }
+        AppLocalizer.localized("settings.title", language: appLanguage, fallback: "Settings")
     }
 
     var wallets: String {
-        switch language {
-        case .russian: return "Кошельки"
-        case .english: return "Wallets"
-        case .thai: return "กระเป๋า"
-        }
+        localized("common.wallets", fallback: "Wallets")
     }
 
     var budgets: String {
-        switch language {
-        case .russian: return "Бюджеты"
-        case .english: return "Budgets"
-        case .thai: return "งบประมาณ"
-        }
+        localized("common.budgets", fallback: "Budgets")
     }
 
     var balance: String {
-        switch language {
-        case .russian: return "Баланс"
-        case .english: return "Balance"
-        case .thai: return "ยอดรวม"
-        }
+        localized("common.balance", fallback: "Balance")
     }
 
     var accounts: String {
-        switch language {
-        case .russian: return "Счета"
-        case .english: return "Accounts"
-        case .thai: return "บัญชีเงิน"
-        }
+        localized("common.accounts", fallback: "Accounts")
     }
 
     var addAccount: String {
-        switch language {
-        case .russian: return "Добавить"
-        case .english: return "Add"
-        case .thai: return "เพิ่ม"
-        }
+        localized("common.add", fallback: "Add")
     }
 
     var languageSection: String {
-        switch language {
-        case .russian: return "Язык"
-        case .english: return "Language"
-        case .thai: return "ภาษา"
-        }
+        AppLocalizer.localized("settings.language.section", language: appLanguage, fallback: "Language")
     }
 
     var languageSettingsTitle: String {
-        switch language {
-        case .russian: return "Язык (Language)"
-        case .english: return "Language (Язык)"
-        case .thai: return "ภาษา (Language)"
-        }
+        AppLocalizer.localized("settings.language.title", language: appLanguage, fallback: "Language")
     }
 
     var accountSection: String {
-        switch language {
-        case .russian: return "Аккаунт"
-        case .english: return "Account"
-        case .thai: return "บัญชี"
-        }
+        localized("common.account", fallback: "Account")
     }
 
     var streakStyleSection: String {
-        switch language {
-        case .russian: return "Стиль streak"
-        case .english: return "Streak style"
-        case .thai: return "รูปแบบสตรีค"
-        }
+        localized("settings.streak_style", fallback: "Streak style")
     }
 
     var adminSection: String {
-        switch language {
-        case .russian: return "Временно"
-        case .english: return "Temporary"
-        case .thai: return "ชั่วคราว"
-        }
+        localized("settings.admin.section", fallback: "Temporary")
     }
 
     var adminMode: String {
-        switch language {
-        case .russian: return "Открыть все карточки"
-        case .english: return "Open all cards"
-        case .thai: return "เปิดการ์ดทั้งหมด"
-        }
+        localized("settings.admin.open_all_cards", fallback: "Open all cards")
     }
 
     var adminModeHint: String {
-        switch language {
-        case .russian: return "Временно открывает все карточки в Картине"
-        case .english: return "Temporarily unlocks every card in Big Picture"
-        case .thai: return "ปลดล็อกการ์ดทั้งหมดใน Big Picture ชั่วคราว"
-        }
+        localized("settings.admin.open_all_cards_hint", fallback: "Temporarily unlocks every card in Big Picture")
     }
 
     var mockData: String {
-        switch language {
-        case .russian: return "Mock-up data"
-        case .english: return "Mock-up data"
-        case .thai: return "Mock-up data"
-        }
+        localized("settings.mock_data", fallback: "Mock-up data")
     }
 
     var mockDataHint: String {
-        switch language {
-        case .russian: return "Вкл: демо-данные. Выкл: пустое приложение как при первом запуске"
-        case .english: return "On: demo data. Off: empty app like a first launch"
-        case .thai: return "เปิด: ข้อมูลเดโม ปิด: แอปว่างเหมือนเปิดครั้งแรก"
-        }
+        localized("settings.mock_data_hint", fallback: "On: demo data. Off: empty app like a first launch")
     }
 
     var appleAccount: String {
-        switch language {
-        case .russian: return "Apple Account"
-        case .english: return "Apple Account"
-        case .thai: return "Apple Account"
-        }
+        localized("settings.apple_account", fallback: "Apple Account")
     }
 
     var signInSoon: String {
-        switch language {
-        case .russian: return "Скоро вход"
-        case .english: return "Sign in soon"
-        case .thai: return "เร็ว ๆ นี้"
-        }
+        localized("settings.sign_in_soon", fallback: "Sign in soon")
     }
 
     var currency: String {
-        switch language {
-        case .russian: return "Валюта"
-        case .english: return "Currency"
-        case .thai: return "สกุลเงิน"
-        }
+        localized("common.currency", fallback: "Currency")
     }
 
     var mainCurrency: String {
-        switch language {
-        case .russian: return "Главная валюта"
-        case .english: return "Main currency"
-        case .thai: return "สกุลเงินหลัก"
-        }
+        AppLocalizer.localized("settings.currency.main", language: appLanguage, fallback: "Main currency")
     }
 
     var activeCurrencies: String {
-        switch language {
-        case .russian: return "Активные валюты"
-        case .english: return "Active currencies"
-        case .thai: return "สกุลเงินที่ใช้งาน"
-        }
+        AppLocalizer.localized("settings.currency.active", language: appLanguage, fallback: "Active currencies")
     }
 
     var activeCurrenciesHint: String {
-        switch language {
-        case .russian: return "Эти валюты будут доступны во время ввода"
-        case .english: return "These currencies will be available while entering transactions"
-        case .thai: return "สกุลเงินเหล่านี้จะแสดงตอนบันทึกรายการ"
-        }
+        AppLocalizer.localized("settings.currency.active_hint", language: appLanguage, fallback: "These currencies will be available while entering transactions")
     }
 
     var activeCurrenciesLimitHint: String {
-        switch language {
-        case .russian: return "Можно выбрать не больше 3 валют"
-        case .english: return "Choose up to 3 currencies"
-        case .thai: return "เลือกได้สูงสุด 3 สกุลเงิน"
-        }
+        AppLocalizer.localized("settings.currency.active_limit_hint", language: appLanguage, fallback: "Choose up to 3 currencies")
     }
 
     var reminders: String {
-        switch language {
-        case .russian: return "Напоминания"
-        case .english: return "Reminders"
-        case .thai: return "การแจ้งเตือน"
-        }
+        AppLocalizer.localized("settings.reminders", language: appLanguage, fallback: "Reminders")
     }
 
     var exchangeRateCreditsTitle: String {
-        switch language {
-        case .russian: return "Курсы валют"
-        case .english: return "Exchange rates"
-        case .thai: return "อัตราแลกเปลี่ยน"
-        }
+        AppLocalizer.localized("settings.exchange_rates.title", language: appLanguage, fallback: "Exchange rates")
     }
 
     var exchangeRateCreditsBody: String {
-        switch language {
-        case .russian: return "Фиатные курсы в приложении предоставляет ExchangeRate-API, а курс USDT дополняется через Coinbase. Все значения используются как справочные."
-        case .english: return "Fiat exchange rates in the app are provided by ExchangeRate-API, and USDT rates are supplemented via Coinbase. All values are for informational use."
-        case .thai: return "อัตรา fiat ในแอปมาจาก ExchangeRate-API และอัตรา USDT เสริมผ่าน Coinbase โดยใช้เพื่อการอ้างอิง"
-        }
+        AppLocalizer.localized("settings.exchange_rates.body", language: appLanguage, fallback: "Fiat exchange rates in the app are provided by ExchangeRate-API, and USDT rates are supplemented via Coinbase. All values are for informational use.")
     }
 
     var exchangeRateCreditsLinkLabel: String {
-        switch language {
-        case .russian: return "Rates By Exchange Rate API"
-        case .english: return "Rates By Exchange Rate API"
-        case .thai: return "Rates By Exchange Rate API"
-        }
+        AppLocalizer.localized("settings.exchange_rates.link", language: appLanguage, fallback: "Rates By Exchange Rate API")
     }
 
     var exchangeRateCreditsTermsLabel: String {
-        switch language {
-        case .russian: return "Условия использования"
-        case .english: return "Terms of use"
-        case .thai: return "ข้อกำหนดการใช้งาน"
-        }
+        AppLocalizer.localized("settings.exchange_rates.terms", language: appLanguage, fallback: "Terms of use")
     }
 
     var coinbaseCreditsLinkLabel: String {
-        switch language {
-        case .russian: return "Coinbase Data API"
-        case .english: return "Coinbase Data API"
-        case .thai: return "Coinbase Data API"
-        }
+        AppLocalizer.localized("settings.exchange_rates.coinbase", language: appLanguage, fallback: "Coinbase Data API")
     }
 
     var timezone: String {
-        switch language {
-        case .russian: return "Часовой пояс"
-        case .english: return "Timezone"
-        case .thai: return "เขตเวลา"
-        }
+        AppLocalizer.localized("settings.timezone", language: appLanguage, fallback: "Timezone")
     }
 
     var onboardingSection: String {
-        switch language {
-        case .russian: return "Обучение"
-        case .english: return "Onboarding"
-        case .thai: return "การสอนใช้งาน"
-        }
+        AppLocalizer.localized("settings.onboarding.section", language: appLanguage, fallback: "Onboarding")
     }
 
     var replayOnboarding: String {
-        switch language {
-        case .russian: return "Пройти обучение заново"
-        case .english: return "Replay onboarding"
-        case .thai: return "เริ่มการสอนใหม่"
-        }
+        AppLocalizer.localized("settings.onboarding.replay", language: appLanguage, fallback: "Replay onboarding")
     }
 
     var replayOnboardingHint: String {
-        switch language {
-        case .russian: return "Сбрасывает флаг обучения, чтобы снова показать обучающие подсказки"
-        case .english: return "Clears onboarding progress so tutorial hints can be shown again"
-        case .thai: return "ล้างสถานะการสอนเพื่อให้แสดงคำแนะนำทั้งหมดอีกครั้ง"
-        }
+        AppLocalizer.localized("settings.onboarding.replay_hint", language: appLanguage, fallback: "Clears onboarding progress so tutorial hints can be shown again")
     }
 
     var igguLabel: String {
-        switch language {
-        case .russian: return "Иггу"
-        case .english: return "Iggu"
-        case .thai: return "อิกกู"
-        }
+        localized("common.iggu", fallback: "Iggu")
     }
 
     var addCategory: String {
-        switch language {
-        case .russian: return "Добавить категорию"
-        case .english: return "Add category"
-        case .thai: return "เพิ่มหมวดหมู่"
-        }
+        localized("settings.add_category", fallback: "Add category")
     }
 
     var editCategory: String {
-        switch language {
-        case .russian: return "Изменить категорию"
-        case .english: return "Edit category"
-        case .thai: return "แก้ไขหมวดหมู่"
-        }
+        localized("settings.edit_category", fallback: "Edit category")
     }
 
     var categoryName: String {
-        switch language {
-        case .russian: return "Название"
-        case .english: return "Name"
-        case .thai: return "ชื่อ"
-        }
+        localized("common.name", fallback: "Name")
     }
 
     var categoryIcon: String {
-        switch language {
-        case .russian: return "Иконка"
-        case .english: return "Icon"
-        case .thai: return "ไอคอน"
-        }
+        localized("common.icon", fallback: "Icon")
     }
 
     var categoryColor: String {
-        switch language {
-        case .russian: return "Цвет"
-        case .english: return "Color"
-        case .thai: return "สี"
-        }
+        localized("common.color", fallback: "Color")
     }
 
     var saveCategory: String {
-        switch language {
-        case .russian: return "Сохранить категорию"
-        case .english: return "Save category"
-        case .thai: return "บันทึกหมวดหมู่"
-        }
+        localized("settings.save_category", fallback: "Save category")
     }
 
     var selectTimezone: String {
-        switch language {
-        case .russian: return "Выбрать часовой пояс"
-        case .english: return "Choose timezone"
-        case .thai: return "เลือกเขตเวลา"
-        }
+        localized("settings.select_timezone", fallback: "Choose timezone")
     }
 
     var on: String {
-        switch language {
-        case .russian: return "Вкл"
-        case .english: return "On"
-        case .thai: return "เปิด"
-        }
+        localized("common.on", fallback: "On")
     }
 
     var off: String {
-        switch language {
-        case .russian: return "Выкл"
-        case .english: return "Off"
-        case .thai: return "ปิด"
-        }
+        localized("common.off", fallback: "Off")
     }
 
     var transaction: String {
-        switch language {
-        case .russian: return "Транзакция"
-        case .english: return "Transaction"
-        case .thai: return "รายการ"
-        }
+        localized("common.transaction", fallback: "Transaction")
     }
 
     var overviewPlaceholder: String {
-        switch language {
-        case .russian: return "Короткая сводка по деньгам появится здесь."
-        case .english: return "A quick money summary will appear here."
-        case .thai: return "สรุปเงินแบบสั้นจะแสดงที่นี่"
-        }
+        localized("overview.placeholder", fallback: "A quick money summary will appear here.")
     }
 
     var cashFlowPlaceholder: String {
-        switch language {
-        case .russian: return "Движение денег по дням и неделям добавим следующим шагом."
-        case .english: return "Daily and weekly cash flow will come next."
-        case .thai: return "กระแสเงินรายวันและรายสัปดาห์จะเพิ่มในขั้นต่อไป"
-        }
+        localized("overview.cash_flow_placeholder", fallback: "Daily and weekly cash flow will come next.")
     }
 
     var categoriesPlaceholder: String {
-        switch language {
-        case .russian: return "Разбивка расходов и доходов по категориям будет здесь."
-        case .english: return "Expense and income categories will live here."
-        case .thai: return "หมวดหมู่รายรับและรายจ่ายจะแสดงที่นี่"
-        }
+        localized("overview.categories_placeholder", fallback: "Expense and income categories will live here.")
     }
 
     func localizedCategoryName(_ rawName: String) -> String {
         switch rawName.lowercased() {
         case "food", "еда", "อาหาร":
-            switch language {
-            case .russian: return "Еда"
-            case .english: return "Food"
-            case .thai: return "อาหาร"
-            }
+            return localized("category.food", fallback: "Food")
         case "transport", "транспорт", "การเดินทาง":
-            switch language {
-            case .russian: return "Транспорт"
-            case .english: return "Transport"
-            case .thai: return "การเดินทาง"
-            }
+            return localized("category.transport", fallback: "Transport")
         case "salary", "зарплата", "เงินเดือน":
-            switch language {
-            case .russian: return "Зарплата"
-            case .english: return "Salary"
-            case .thai: return "เงินเดือน"
-            }
+            return localized("category.salary", fallback: "Salary")
         case "subscriptions", "подписки", "การสมัครสมาชิก":
-            switch language {
-            case .russian: return "Подписки"
-            case .english: return "Subscriptions"
-            case .thai: return "การสมัครสมาชิก"
-            }
+            return localized("category.subscriptions", fallback: "Subscriptions")
         case "shopping", "покупки", "ช้อปปิ้ง":
-            switch language {
-            case .russian: return "Покупки"
-            case .english: return "Shopping"
-            case .thai: return "ช้อปปิ้ง"
-            }
+            return localized("category.shopping", fallback: "Shopping")
         case "coffee", "кофе", "กาแฟ":
-            switch language {
-            case .russian: return "Кофе"
-            case .english: return "Coffee"
-            case .thai: return "กาแฟ"
-            }
+            return localized("category.coffee", fallback: "Coffee")
         case "housing", "home", "жилье", "ที่อยู่อาศัย":
-            switch language {
-            case .russian: return "Жилье"
-            case .english: return "Housing"
-            case .thai: return "ที่อยู่อาศัย"
-            }
+            return localized("category.housing", fallback: "Housing")
         case "utilities", "коммуналка", "ค่าสาธารณูปโภค":
-            switch language {
-            case .russian: return "Коммуналка"
-            case .english: return "Utilities"
-            case .thai: return "ค่าสาธารณูปโภค"
-            }
+            return localized("category.utilities", fallback: "Utilities")
         case "health", "здоровье", "สุขภาพ":
-            switch language {
-            case .russian: return "Здоровье"
-            case .english: return "Health"
-            case .thai: return "สุขภาพ"
-            }
+            return localized("category.health", fallback: "Health")
         case "entertainment", "развлечения", "ความบันเทิง":
-            switch language {
-            case .russian: return "Развлечения"
-            case .english: return "Entertainment"
-            case .thai: return "ความบันเทิง"
-            }
+            return localized("category.entertainment", fallback: "Entertainment")
         case "education", "обучение", "การศึกษา":
-            switch language {
-            case .russian: return "Обучение"
-            case .english: return "Education"
-            case .thai: return "การศึกษา"
-            }
+            return localized("category.education", fallback: "Education")
         case "freelance", "фриланс", "ฟรีแลนซ์":
-            switch language {
-            case .russian: return "Фриланс"
-            case .english: return "Freelance"
-            case .thai: return "ฟรีแลนซ์"
-            }
+            return localized("category.freelance", fallback: "Freelance")
         case "gift", "gifts", "подарки", "ของขวัญ":
-            switch language {
-            case .russian: return "Подарки"
-            case .english: return "Gift"
-            case .thai: return "ของขวัญ"
-            }
+            return localized("category.gift", fallback: "Gift")
         case "other", "general", "другое", "อื่นๆ":
-            switch language {
-            case .russian: return "Другое"
-            case .english: return "Other"
-            case .thai: return "อื่นๆ"
-            }
+            return localized("category.other", fallback: "Other")
         default:
             return rawName
         }
     }
 
     var chartsPlaceholder: String {
-        switch language {
-        case .russian: return "Графики оставляем в MVP-рамках как подготовленный экран."
-        case .english: return "Charts stay as a prepared MVP screen for now."
-        case .thai: return "กราฟจะเป็นหน้าที่เตรียมไว้สำหรับ MVP ตอนนี้"
-        }
+        localized("overview.charts_placeholder", fallback: "Charts stay as a prepared MVP screen for now.")
     }
 
     var characterPlaceholder: String {
-        switch language {
-        case .russian: return "Место для финансового персонажа и его подсказок."
-        case .english: return "A home for the finance character and its tips."
-        case .thai: return "พื้นที่สำหรับตัวละครการเงินและคำแนะนำ"
-        }
+        localized("overview.character_placeholder", fallback: "A home for the finance character and its tips.")
     }
 
     var currentCashFlow: String {
-        switch language {
-        case .russian: return "Итого"
-        case .english: return "Total"
-        case .thai: return "รวม"
-        }
+        localized("overview.current_cash_flow", fallback: "Total")
     }
 
     var currentPeriod: String {
-        switch language {
-        case .russian: return "За этот месяц"
-        case .english: return "This month"
-        case .thai: return "เดือนนี้"
-        }
+        localized("overview.current_period", fallback: "This month")
     }
 
     var yourStreak: String {
-        switch language {
-        case .russian: return "Твой streak"
-        case .english: return "Your streak"
-        case .thai: return "สตรีคของคุณ"
-        }
+        localized("overview.your_streak", fallback: "Your streak")
     }
 
     var keepYourStreak: String {
-        switch language {
-        case .russian: return "ДЕРЖИ СЕРИЮ"
-        case .english: return "KEEP STREAK"
-        case .thai: return "รักษาสตรีค"
-        }
+        localized("overview.keep_streak", fallback: "KEEP STREAK")
     }
 
     var streakMotivation: String {
-        switch language {
-        case .russian: return "контроль над деньгами"
-        case .english: return "stay in control"
-        case .thai: return "คุมเงินให้อยู่มือ"
-        }
+        localized("overview.streak_motivation", fallback: "stay in control")
     }
 
     func streakRewardHint(_ remaining: Int) -> String {
-        switch language {
-        case .russian:
-            return remaining > 0 ? "Еще \(remaining) до бонуса" : "Бонус открыт"
-        case .english:
-            return remaining > 0 ? "\(remaining) more for bonus" : "Bonus unlocked"
-        case .thai:
-            return remaining > 0 ? "อีก \(remaining) เพื่อโบนัส" : "ปลดล็อกโบนัสแล้ว"
-        }
+        remaining > 0
+            ? formatted("overview.streak_reward_remaining", fallback: "%d more for bonus", remaining)
+            : localized("overview.streak_reward_unlocked", fallback: "Bonus unlocked")
     }
 
     func entriesToday(_ count: Int, goal: Int) -> String {
-        switch language {
-        case .russian:
-            switch count {
-            case 1: return "Начал 👍"
-            case 2: return "Уже лучше"
-            case 3: return "Хороший контроль 🔥"
-            case 4: return "Чистая работа"
-            case 5...: return "Траты боятся тебя!"
-            default: return "Еще без записей"
-            }
-        case .english:
-            switch count {
-            case 1: return "Started 👍"
-            case 2: return "Already better"
-            case 3: return "Good control 🔥"
-            case 4: return "Clean work"
-            case 5...: return "Expenses are afraid of you!"
-            default: return "No entries yet"
-            }
-        case .thai:
-            switch count {
-            case 1: return "เริ่มแล้ว 👍"
-            case 2: return "ดีขึ้นแล้ว"
-            case 3: return "คุมได้ดี 🔥"
-            case 4: return "งานเนี๊ยบ"
-            case 5...: return "รายจ่ายกลัวคุณ!"
-            default: return "ยังไม่มีรายการ"
-            }
+        switch count {
+        case 1: return localized("overview.entries_today.1", fallback: "Started 👍")
+        case 2: return localized("overview.entries_today.2", fallback: "Already better")
+        case 3: return localized("overview.entries_today.3", fallback: "Good control 🔥")
+        case 4: return localized("overview.entries_today.4", fallback: "Clean work")
+        case 5...: return localized("overview.entries_today.5plus", fallback: "Expenses are afraid of you!")
+        default: return localized("overview.entries_today.0", fallback: "No entries yet")
         }
     }
 
     func entriesRemaining(_ remaining: Int) -> String {
-        switch language {
-        case .russian: return remaining > 0 ? "Еще \(remaining) до комплимента" : "Комплимент готов"
-        case .english: return remaining > 0 ? "\(remaining) more for compliment" : "Compliment ready"
-        case .thai: return remaining > 0 ? "อีก \(remaining) เพื่อรับคำชม" : "คำชมพร้อมแล้ว"
-        }
+        remaining > 0
+            ? formatted("overview.entries_remaining", fallback: "%d more for compliment", remaining)
+            : localized("overview.entries_ready", fallback: "Compliment ready")
     }
 
     var composerPlaceholderExamples: [String] {
-        switch language {
-        case .russian:
-            return [
-                "150 кофе",
-                "4590 бензин",
-                "399 подписка",
-                "150000 зарплата"
-            ]
-        case .english:
-            return [
-                "150 coffee",
-                "4590 gas",
-                "399 netflix",
-                "150000 salary"
-            ]
-        case .thai:
-            return [
-                "150 กาแฟ",
-                "4590 น้ำมัน",
-                "399 เน็ตฟลิกซ์",
-                "150000 เงินเดือน"
-            ]
-        }
+        localizedOptions(
+            "home.composer_placeholder_examples",
+            count: 4,
+            fallback: ["150 coffee", "4590 gas", "399 netflix", "150000 salary"]
+        )
     }
 
     func weekdayShort(_ weekday: Int) -> String {
-        switch language {
-        case .russian:
-            return ["Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Вс"][max(min(weekday - 2, 6), 0)]
-        case .english:
-            return ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"][max(min(weekday - 2, 6), 0)]
-        case .thai:
-            return ["จ", "อ", "พ", "พฤ", "ศ", "ส", "อา"][max(min(weekday - 2, 6), 0)]
-        }
+        let weekdays = localizedOptions(
+            "common.weekday_short",
+            count: 7,
+            fallback: ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
+        )
+        return weekdays[max(min(weekday - 2, weekdays.count - 1), 0)]
     }
 
     func homeInsight(_ rawValue: String) -> String {
         switch rawValue {
         case "Streak on track":
-            switch language {
-            case .russian: return "Серия держится"
-            case .english: return "Streak on track"
-            case .thai: return "สตรีคยังดีอยู่"
-            }
+            return localized("home.insight.streak_on_track", fallback: "Streak on track")
         case "Type amount first":
             return typeAmountFirstMessage
         case "Expense captured":
-            switch language {
-            case .russian: return "Расход записан"
-            case .english: return "Expense captured"
-            case .thai: return "บันทึกรายจ่ายแล้ว"
-            }
+            return localized("home.insight.expense_captured", fallback: "Expense captured")
         case "Income logged":
-            switch language {
-            case .russian: return "Доход записан"
-            case .english: return "Income logged"
-            case .thai: return "บันทึกรายรับแล้ว"
-            }
+            return localized("home.insight.income_logged", fallback: "Income logged")
         case "Записано":
-            switch language {
-            case .russian: return "Записано"
-            case .english: return "Saved"
-            case .thai: return "บันทึกแล้ว"
-            }
+            return localized("home.insight.saved", fallback: "Saved")
         case "Норм 👍":
-            switch language {
-            case .russian: return "Норм 👍"
-            case .english: return "Nice 👍"
-            case .thai: return "โอเค 👍"
-            }
+            return localized("home.insight.nice", fallback: "Nice 👍")
         case "Хороший контроль 🔥":
             return homeFeedbackMessage(todayCount: 2, earnedToday: false, streakCount: 0)
         case "Ты начинаешь управлять 💪":
@@ -1986,59 +973,31 @@ struct AppCopy {
     }
 
     var localeIdentifier: String {
-        switch language {
-        case .russian: return "ru_RU"
-        case .english: return "en_US"
-        case .thai: return "th_TH"
-        }
+        appLanguage.localeIdentifier
     }
 
     var historyEmptyTitle: String {
-        switch language {
-        case .russian: return "Сейчас тут ничего нет"
-        case .english: return "Nothing here yet"
-        case .thai: return "ตอนนี้ยังไม่มีอะไรตรงนี้"
-        }
+        localized("history.empty_title", fallback: "Nothing here yet")
     }
 
     var historyEmptySubtitle: String {
-        switch language {
-        case .russian: return "Записывайте свои траты и доходы и смотрите историю движения денег тут!"
-        case .english: return "Log your spending and income, and your money history will show up here."
-        case .thai: return "บันทึกรายรับรายจ่ายของคุณ แล้วประวัติการเคลื่อนไหวของเงินจะมาแสดงที่นี่"
-        }
+        localized("history.empty_subtitle", fallback: "Log your spending and income, and your money history will show up here.")
     }
 
     var editAction: String {
-        switch language {
-        case .russian: return "Изменить"
-        case .english: return "Edit"
-        case .thai: return "แก้ไข"
-        }
+        localized("common.edit", fallback: "Edit")
     }
 
     var deleteAction: String {
-        switch language {
-        case .russian: return "Удалить"
-        case .english: return "Delete"
-        case .thai: return "ลบ"
-        }
+        localized("common.delete", fallback: "Delete")
     }
 
     var undoAction: String {
-        switch language {
-        case .russian: return "Отменить"
-        case .english: return "Undo"
-        case .thai: return "เลิกทำ"
-        }
+        localized("common.undo", fallback: "Undo")
     }
 
     func undoDeletionSubtitle(_ title: String) -> String {
-        switch language {
-        case .russian: return "\"\(title)\" можно вернуть"
-        case .english: return "\"\(title)\" can be restored"
-        case .thai: return "กู้คืน \"\(title)\" ได้"
-        }
+        formatted("history.undo_deletion_subtitle", fallback: "\"%@\" can be restored", title)
     }
 
     func fallbackTransactionTitle(for type: TransactionType) -> String {
@@ -2051,423 +1010,193 @@ struct AppCopy {
     }
 
     var editTransactionTitle: String {
-        switch language {
-        case .russian: return "Редактировать"
-        case .english: return "Edit Transaction"
-        case .thai: return "แก้ไขรายการ"
-        }
+        localized("history.edit_transaction", fallback: "Edit Transaction")
     }
 
     var amountPlaceholder: String {
-        switch language {
-        case .russian: return "Сумма"
-        case .english: return "Amount"
-        case .thai: return "จำนวนเงิน"
-        }
+        localized("common.amount", fallback: "Amount")
     }
 
     var notePlaceholder: String {
-        switch language {
-        case .russian: return "Заметка"
-        case .english: return "Note"
-        case .thai: return "โน้ต"
-        }
+        localized("common.note", fallback: "Note")
     }
 
     var categoryTitle: String {
-        switch language {
-        case .russian: return "Категория"
-        case .english: return "Category"
-        case .thai: return "หมวดหมู่"
-        }
+        localized("common.category", fallback: "Category")
     }
 
     var typeAmountFirstMessage: String {
-        switch language {
-        case .russian: return "Сначала введи сумму"
-        case .english: return "Type amount first"
-        case .thai: return "ใส่จำนวนเงินก่อน"
-        }
+        localized("home.type_amount_first", fallback: "Type amount first")
     }
 
     func homeFeedbackMessage(todayCount: Int, earnedToday: Bool, streakCount: Int) -> String {
         switch todayCount {
         case 1:
             if earnedToday && streakCount > 1 {
-                switch language {
-                case .russian: return "Ты держишься 💪"
-                case .english: return "You are holding up 💪"
-                case .thai: return "คุณยังไหวอยู่ 💪"
-                }
+                return localized("home.feedback.holding_up", fallback: "You are holding up 💪")
             }
 
-            switch language {
-            case .russian: return "Норм 👍"
-            case .english: return "Nice 👍"
-            case .thai: return "โอเค 👍"
-            }
+            return localized("home.feedback.nice", fallback: "Nice 👍")
         case 2...3:
-            switch language {
-            case .russian: return "Хороший контроль 🔥"
-            case .english: return "Good control 🔥"
-            case .thai: return "คุมดีมาก 🔥"
-            }
+            return localized("home.feedback.good_control", fallback: "Good control 🔥")
         case 4:
-            switch language {
-            case .russian: return "Ты начинаешь управлять 💪"
-            case .english: return "You are taking control 💪"
-            case .thai: return "คุณเริ่มคุมได้แล้ว 💪"
-            }
+            return localized("home.feedback.taking_control", fallback: "You are taking control 💪")
         default:
-            switch language {
-            case .russian: return "Полный контроль 💎"
-            case .english: return "Full control 💎"
-            case .thai: return "คุมเต็มที่ 💎"
-            }
+            return localized("home.feedback.full_control", fallback: "Full control 💎")
         }
     }
 
     func notificationTitle(_ kind: AppNotificationKind) -> String {
-        switch (kind, language) {
-        case (.dailySave, .russian): return "Сохрани streak"
-        case (.dailySave, .english): return "Save your streak"
-        case (.dailySave, .thai): return "รักษา streak"
-        case (.latePressure, .russian): return "Ещё не поздно"
-        case (.latePressure, .english): return "Still time today"
-        case (.latePressure, .thai): return "วันนี้ยังทัน"
-        case (.winProgress, .russian): return "Это засчитано"
-        case (.winProgress, .english): return "That counts"
-        case (.winProgress, .thai): return "นับแล้ว"
+        switch kind {
+        case .dailySave:
+            return localized("notification.daily_save.title", fallback: "Save your streak")
+        case .latePressure:
+            return localized("notification.late_pressure.title", fallback: "Still time today")
+        case .winProgress:
+            return localized("notification.win_progress.title", fallback: "That counts")
         }
     }
 
     func notificationBody(_ kind: AppNotificationKind, seed: Int) -> String {
-        let options: [String]
+        let keyPrefix: String
+        let count: Int
 
-        switch (kind, language) {
-        case (.dailySave, .russian):
-            options = [
-                "1 запись — и streak жив",
-                "Запиши одну трату и закрой день",
-                "Сегодня хватит одной записи",
-                "Ты ещё не отметил сегодня",
-                "Зайди на 5 секунд и запиши",
-                "Одна запись = день засчитан",
-                "Начни с одной траты",
-                "Сделай запись и будь свободен",
-                "Просто отметь один расход",
-                "Давай быстро закроем сегодня"
-            ]
-        case (.dailySave, .english):
-            options = [
-                "One entry keeps the streak alive",
-                "Log one expense and close the day",
-                "One entry is enough today",
-                "You still have not checked in today",
-                "Jump in for 5 seconds and log it",
-                "One entry and the day counts",
-                "Start with one expense",
-                "Make one entry and be done",
-                "Just mark one expense",
-                "Let us close today quickly"
-            ]
-        case (.dailySave, .thai):
-            options = [
-                "หนึ่งรายการก็พอให้ streak อยู่ต่อ",
-                "บันทึกรายจ่ายเดียวแล้วปิดวันได้เลย",
-                "วันนี้ขอแค่หนึ่งรายการพอ",
-                "วันนี้คุณยังไม่ได้เช็กอิน",
-                "แวะมา 5 วินาทีแล้วบันทึกไว้",
-                "หนึ่งรายการ = วันนี้นับ",
-                "เริ่มจากรายจ่ายเดียวก่อน",
-                "บันทึกหนึ่งครั้งแล้วจบได้เลย",
-                "แค่จดรายจ่ายหนึ่งรายการ",
-                "ปิดวันนี้แบบไว ๆ กัน"
-            ]
-        case (.latePressure, .russian):
-            options = [
-                "Сегодня ещё можно спасти streak",
-                "Не теряй день просто так",
-                "Осталась одна запись до серии",
-                "Ты правда сейчас сдашься?",
-                "Серия почти сломана",
-                "Один шаг — и день твой",
-                "Не дай streak умереть сегодня",
-                "Ты был так близко",
-                "Сейчас или ноль",
-                "Ещё 5 секунд — и ты сохранил всё"
-            ]
-        case (.latePressure, .english):
-            options = [
-                "You can still save the streak today",
-                "Do not lose the day for nothing",
-                "One more entry keeps the run alive",
-                "Are you really giving up now?",
-                "The streak is close to breaking",
-                "One step and the day is yours",
-                "Do not let the streak die tonight",
-                "You were this close",
-                "Now or zero",
-                "Five more seconds and you save it"
-            ]
-        case (.latePressure, .thai):
-            options = [
-                "วันนี้ยังพอช่วย streak ได้",
-                "อย่าปล่อยวันนี้หายไปฟรี ๆ",
-                "เหลืออีกหนึ่งรายการเพื่อรักษาซีรีส์",
-                "จะยอมแพ้ตอนนี้จริงเหรอ",
-                "streak เกือบขาดแล้ว",
-                "อีกก้าวเดียววันนี้ก็เป็นของคุณ",
-                "อย่าปล่อยให้ streak ตายคืนนี้",
-                "คุณเกือบทำได้แล้ว",
-                "ตอนนี้หรือศูนย์",
-                "อีก 5 วินาทีคุณก็รักษามันไว้ได้"
-            ]
-        case (.winProgress, _):
-            options = []
+        switch kind {
+        case .dailySave:
+            keyPrefix = "notification.daily_save.body"
+            count = 10
+        case .latePressure:
+            keyPrefix = "notification.late_pressure.body"
+            count = 10
+        case .winProgress:
+            return ""
         }
 
-        guard options.isEmpty == false else { return "" }
-        return options[abs(seed) % options.count]
+        let index = abs(seed) % count
+        let key = "\(keyPrefix).\(index + 1)"
+        return localized(key, fallback: "")
     }
 
     func winProgressBody(_ event: AppNotificationWinEvent) -> String {
-        switch (event, language) {
-        case let (.streak(days), .russian):
+        switch event {
+        case let .streak(days):
             switch days {
-            case 3: return "3 дня подряд. Уже не случайность"
-            case 7: return "7 дней. Ты реально начал держать контроль"
-            case 14: return "14 дней. Это уже похоже на систему"
-            case 30: return "30 дней. Это уже режим"
-            default: return "\(days) дней подряд. Это считается"
+            case 3:
+                return localized("notification.win_progress.streak_3", fallback: "3 days in a row. Not random anymore")
+            case 7:
+                return localized("notification.win_progress.streak_7", fallback: "7 days. You are actually building control")
+            case 14:
+                return localized("notification.win_progress.streak_14", fallback: "14 days. This is starting to look like a system")
+            case 30:
+                return localized("notification.win_progress.streak_30", fallback: "30 days. This is a real routine now")
+            default:
+                return formatted("notification.win_progress.streak_default", fallback: "%d days in a row. That counts", days)
             }
-        case let (.streak(days), .english):
-            switch days {
-            case 3: return "3 days in a row. Not random anymore"
-            case 7: return "7 days. You are actually building control"
-            case 14: return "14 days. This is starting to look like a system"
-            case 30: return "30 days. This is a real routine now"
-            default: return "\(days) days in a row. That counts"
-            }
-        case let (.streak(days), .thai):
-            switch days {
-            case 3: return "3 วันติดแล้ว นี่ไม่ใช่เรื่องบังเอิญ"
-            case 7: return "7 วันแล้ว คุณเริ่มคุมได้จริง ๆ"
-            case 14: return "14 วันแล้ว นี่เริ่มเป็นระบบแล้ว"
-            case 30: return "30 วันแล้ว นี่คือวินัยจริง ๆ"
-            default: return "\(days) วันติดแล้ว แบบนี้นับจริง"
-            }
-        case (.threeEntriesToday, .russian):
-            return "Сегодня был сильный день"
-        case (.threeEntriesToday, .english):
-            return "Strong day today"
-        case (.threeEntriesToday, .thai):
-            return "วันนี้เป็นวันที่แข็งแรงมาก"
-        case (.threeActiveDaysInSeven, .russian):
-            return "Это уже похоже на систему"
-        case (.threeActiveDaysInSeven, .english):
-            return "This is starting to look like a system"
-        case (.threeActiveDaysInSeven, .thai):
-            return "นี่เริ่มดูเป็นระบบแล้ว"
+        case .threeEntriesToday:
+            return localized("notification.win_progress.three_entries_today", fallback: "Strong day today")
+        case .threeActiveDaysInSeven:
+            return localized("notification.win_progress.three_active_days", fallback: "This is starting to look like a system")
         }
     }
 }
 
 extension AppCopy {
     var yourBigPicture: String {
-        switch language {
-        case .russian: return "Твоя Картина"
-        case .english: return "Your Big Picture"
-        case .thai: return "ภาพใหญ่ของคุณ"
-        }
+        localized("big_picture.title", fallback: "Your Big Picture")
     }
 
     var bigPictureLoadingText: String {
-        switch language {
-        case .russian: return "Секунду, собираю Твою Картину"
-        case .english: return "One second, assembling Your Big Picture"
-        case .thai: return "เดี๋ยวนะ กำลังประกอบภาพใหญ่ของคุณ"
-        }
+        localized("big_picture.loading", fallback: "One second, assembling Your Big Picture")
     }
 
     var customizeWidgetsTitle: String {
-        switch language {
-        case .russian: return "Редактировать"
-        case .english: return "Edit"
-        case .thai: return "แก้ไข"
-        }
+        localized("common.edit", fallback: "Edit")
     }
 
     var bigPictureEditHint: String {
-        switch language {
-        case .russian: return "Зажми и перетаскивай. Кнопка в углу меняет размер."
-        case .english: return "Long press to move. Corner button changes size."
-        case .thai: return "กดค้างเพื่อย้าย ปุ่มมุมขวาไว้เปลี่ยนขนาด"
-        }
+        localized("big_picture.edit_hint", fallback: "Long press to move. Corner button changes size.")
     }
 
     var doneTitle: String {
-        switch language {
-        case .russian: return "Готово"
-        case .english: return "Done"
-        case .thai: return "เสร็จ"
-        }
+        localized("common.done", fallback: "Done")
     }
 
     var characterPulseTitle: String {
-        switch language {
-        case .russian: return "Оценка Иггу"
-        case .english: return "Iggu Rating"
-        case .thai: return "คะแนนของอิกกู"
-        }
+        localized("big_picture.iggu_rating", fallback: "Iggu Rating")
     }
 
     var igguRatingIntroText: String {
-        switch language {
-        case .russian: return "Делай записи каждый день, чтобы понять куда уходят твои деньги"
-        case .english: return "Log every day to understand where your money is going"
-        case .thai: return "จดบันทึกทุกวันเพื่อให้เข้าใจว่าเงินของคุณหายไปไหน"
-        }
+        localized("big_picture.iggu_rating_intro", fallback: "Log every day to understand where your money is going")
     }
 
     var disciplineTitle: String {
-        switch language {
-        case .russian: return "Дисциплина"
-        case .english: return "Discipline"
-        case .thai: return "วินัย"
-        }
+        localized("big_picture.discipline", fallback: "Discipline")
     }
 
     var spendTodayTitle: String {
-        switch language {
-        case .russian: return "Сегодня потратил"
-        case .english: return "Spent Today"
-        case .thai: return "ใช้วันนี้"
-        }
+        localized("big_picture.spent_today", fallback: "Spent Today")
     }
 
     var topCategoriesPulseTitle: String {
-        switch language {
-        case .russian: return "Топ категория"
-        case .english: return "Top Category"
-        case .thai: return "หมวดหลัก"
-        }
+        localized("big_picture.top_category", fallback: "Top Category")
     }
 
     var patternDayTitle: String {
-        switch language {
-        case .russian: return "Паттерн дня"
-        case .english: return "Pattern"
-        case .thai: return "แพตเทิร์น"
-        }
+        localized("big_picture.pattern", fallback: "Pattern")
     }
 
     var comparisonTitle: String {
-        switch language {
-        case .russian: return "Сравнение"
-        case .english: return "Comparison"
-        case .thai: return "เทียบเมื่อวาน"
-        }
+        localized("big_picture.comparison", fallback: "Comparison")
     }
 
     var activityTitle: String {
-        switch language {
-        case .russian: return "Записи сегодня"
-        case .english: return "Entries Today"
-        case .thai: return "รายการวันนี้"
-        }
+        localized("big_picture.entries_today", fallback: "Entries Today")
     }
 
     var activeDaysTitle: String {
-        switch language {
-        case .russian: return "Активные дни"
-        case .english: return "Active Days"
-        case .thai: return "วันที่แอคทีฟ"
-        }
+        localized("big_picture.active_days", fallback: "Active Days")
     }
 
     var stabilityTitle: String {
-        switch language {
-        case .russian: return "Стабильность"
-        case .english: return "Stability"
-        case .thai: return "ความสม่ำเสมอ"
-        }
+        localized("big_picture.stability", fallback: "Stability")
     }
 
     var behaviorTrendTitle: String {
-        switch language {
-        case .russian: return "Тренд поведения"
-        case .english: return "Behavior Trend"
-        case .thai: return "แนวโน้มพฤติกรรม"
-        }
+        localized("big_picture.behavior_trend", fallback: "Behavior Trend")
     }
 
     var monthCashFlowTitle: String {
-        switch language {
-        case .russian: return "Cash-flow месяца"
-        case .english: return "Monthly Cash Flow"
-        case .thai: return "กระแสเงินสดของเดือน"
-        }
+        localized("big_picture.monthly_cash_flow", fallback: "Monthly Cash Flow")
     }
 
     var monthIncomeTitle: String {
-        switch language {
-        case .russian: return "Доход"
-        case .english: return "Income"
-        case .thai: return "รายรับ"
-        }
+        localized("common.income", fallback: "Income")
     }
 
     var monthExpenseTitle: String {
-        switch language {
-        case .russian: return "Расход"
-        case .english: return "Expense"
-        case .thai: return "รายจ่าย"
-        }
+        localized("common.expense", fallback: "Expense")
     }
 
     var monthBalanceTitle: String {
-        switch language {
-        case .russian: return "Cash flow"
-        case .english: return "Cash Flow"
-        case .thai: return "กระแสเงินสด"
-        }
+        localized("big_picture.cash_flow", fallback: "Cash Flow")
     }
 
     var streakPulseTitle: String {
-        switch language {
-        case .russian: return "Серия"
-        case .english: return "Streak"
-        case .thai: return "สตรีค"
-        }
+        localized("big_picture.streak", fallback: "Streak")
     }
 
     func characterPulseText(_ state: BigPictureCharacterState) -> String {
-        switch (language, state) {
-        case (.russian, .flyingAway): return "Ты улетаешь..."
-        case (.russian, .gatherUp): return "Соберись"
-        case (.russian, .okay): return "Норм держишься"
-        case (.russian, .underControl): return "Все под контролем"
-        case (.russian, .master): return "Ты управляешь"
-        case (.english, .flyingAway): return "You're drifting"
-        case (.english, .gatherUp): return "Pull it together"
-        case (.english, .okay): return "You're holding up"
-        case (.english, .underControl): return "Under control"
-        case (.english, .master): return "You're driving"
-        case (.thai, .flyingAway): return "เริ่มหลุดแล้ว"
-        case (.thai, .gatherUp): return "รวบสติหน่อย"
-        case (.thai, .okay): return "ยังคุมได้อยู่"
-        case (.thai, .underControl): return "อยู่ในการคุม"
-        case (.thai, .master): return "คุณคุมเกมอยู่"
+        switch state {
+        case .flyingAway: return stateText("big_picture.character.flying_away", fallback: "You're drifting")
+        case .gatherUp: return stateText("big_picture.character.gather_up", fallback: "Pull it together")
+        case .okay: return stateText("big_picture.character.okay", fallback: "You're holding up")
+        case .underControl: return stateText("big_picture.character.under_control", fallback: "Under control")
+        case .master: return stateText("big_picture.character.master", fallback: "You're driving")
         }
     }
 
     var bigPictureScoreTitle: String {
-        switch language {
-        case .russian: return "Счёт"
-        case .english: return "Score"
-        case .thai: return "คะแนน"
-        }
+        localized("big_picture.score", fallback: "Score")
     }
 
     func bigPictureScoreText(_ score: Int) -> String {
@@ -2475,236 +1204,138 @@ extension AppCopy {
     }
 
     func burnRateText(_ state: BigPictureBurnState) -> String {
-        switch (language, state) {
-        case (.russian, .quiet): return "Уровень: мягко"
-        case (.russian, .warming): return "Уровень: стабильно"
-        case (.russian, .tooFast): return "Ты растешь"
-        case (.english, .quiet): return "Level: soft"
-        case (.english, .warming): return "Level: steady"
-        case (.english, .tooFast): return "You're growing"
-        case (.thai, .quiet): return "ระดับ: เบา"
-        case (.thai, .warming): return "ระดับ: คงที่"
-        case (.thai, .tooFast): return "คุณกำลังโต"
+        switch state {
+        case .quiet: return stateText("big_picture.burn.quiet", fallback: "Level: soft")
+        case .warming: return stateText("big_picture.burn.warming", fallback: "Level: steady")
+        case .tooFast: return stateText("big_picture.burn.too_fast", fallback: "You're growing")
         }
     }
 
     func spendTodayText(_ state: BigPictureSpendState) -> String {
-        switch (language, state) {
-        case (.russian, .calm): return "Спокойный день"
-        case (.russian, .normal): return "Под контролем"
-        case (.russian, .hot): return "День горячий"
-        case (.english, .calm): return "Calm day"
-        case (.english, .normal): return "Under control"
-        case (.english, .hot): return "Heavy day"
-        case (.thai, .calm): return "วันสบายๆ"
-        case (.thai, .normal): return "คุมได้"
-        case (.thai, .hot): return "วันหนัก"
+        switch state {
+        case .calm: return stateText("big_picture.spend.calm", fallback: "Calm day")
+        case .normal: return stateText("big_picture.spend.normal", fallback: "Under control")
+        case .hot: return stateText("big_picture.spend.hot", fallback: "Heavy day")
         }
     }
 
     func alertText(_ state: BigPictureAlertState) -> String {
-        switch (language, state) {
-        case (.russian, .coffee): return "Кофе снова победил"
-        case (.russian, .speed): return "Ты разогнался сегодня"
-        case (.russian, .tinyExpenses): return "Слишком много мелочи"
-        case (.russian, .steady): return "Неплохо держишься"
-        case (.english, .coffee): return "Coffee won again"
-        case (.english, .speed): return "You're speeding today"
-        case (.english, .tinyExpenses): return "Too much small stuff"
-        case (.english, .steady): return "You're holding up"
-        case (.thai, .coffee): return "กาแฟชนะอีกแล้ว"
-        case (.thai, .speed): return "วันนี้เร่งแรงไป"
-        case (.thai, .tinyExpenses): return "ของจุกจิกเยอะไป"
-        case (.thai, .steady): return "คุมได้ดีอยู่"
+        switch state {
+        case .coffee: return stateText("big_picture.alert.coffee", fallback: "Coffee won again")
+        case .speed: return stateText("big_picture.alert.speed", fallback: "You're speeding today")
+        case .tinyExpenses: return stateText("big_picture.alert.tiny_expenses", fallback: "Too much small stuff")
+        case .steady: return stateText("big_picture.alert.steady", fallback: "You're holding up")
         }
     }
 
     func vsYesterdayText(_ state: BigPictureCompareState) -> String {
-        switch (language, state) {
-        case (.russian, .better): return "Меньше, чем вчера"
-        case (.russian, .same): return "Как вчера"
-        case (.russian, .worse): return "Больше, чем вчера"
-        case (.english, .better): return "Less than yesterday"
-        case (.english, .same): return "Same as yesterday"
-        case (.english, .worse): return "More than yesterday"
-        case (.thai, .better): return "วันนี้น้อยกว่าเมื่อวาน"
-        case (.thai, .same): return "วันนี้เท่ากับเมื่อวาน"
-        case (.thai, .worse): return "วันนี้มากกว่าเมื่อวาน"
+        switch state {
+        case .better: return stateText("big_picture.vs_yesterday.better", fallback: "Less than yesterday")
+        case .same: return stateText("big_picture.vs_yesterday.same", fallback: "Same as yesterday")
+        case .worse: return stateText("big_picture.vs_yesterday.worse", fallback: "More than yesterday")
         }
     }
 
     func activityText(_ state: BigPictureActivityLevel) -> String {
-        switch (language, state) {
-        case (.russian, .calm): return "Пока мало"
-        case (.russian, .steady): return "Нормально"
-        case (.russian, .strong): return "Очень активно"
-        case (.english, .calm): return "Still low"
-        case (.english, .steady): return "Doing okay"
-        case (.english, .strong): return "Very active"
-        case (.thai, .calm): return "ยังน้อยอยู่"
-        case (.thai, .steady): return "กำลังโอเค"
-        case (.thai, .strong): return "แอคทีฟมาก"
+        switch state {
+        case .calm: return stateText("big_picture.activity.calm", fallback: "Still low")
+        case .steady: return stateText("big_picture.activity.steady", fallback: "Doing okay")
+        case .strong: return stateText("big_picture.activity.strong", fallback: "Very active")
         }
     }
 
     func monthCashFlowText(_ state: BigPictureMonthCashFlowState) -> String {
-        switch (language, state) {
-        case (.russian, .positive): return "Пока в плюсе"
-        case (.russian, .balanced): return "Почти в нуле"
-        case (.russian, .negative): return "Месяц в минусе"
-        case (.english, .positive): return "Still positive"
-        case (.english, .balanced): return "Almost flat"
-        case (.english, .negative): return "Month is negative"
-        case (.thai, .positive): return "ยังเป็นบวก"
-        case (.thai, .balanced): return "เกือบเท่าทุน"
-        case (.thai, .negative): return "เดือนนี้ติดลบ"
+        switch state {
+        case .positive: return stateText("big_picture.month_cash_flow.positive", fallback: "Still positive")
+        case .balanced: return stateText("big_picture.month_cash_flow.balanced", fallback: "Almost flat")
+        case .negative: return stateText("big_picture.month_cash_flow.negative", fallback: "Month is negative")
         }
     }
 
     func streakPulseText(_ state: BigPictureStreakState) -> String {
-        switch (language, state) {
-        case (.russian, .risk): return "1 запись чтобы сохранить"
-        case (.russian, .holding), (.russian, .habit): return "Серия сохранена"
-        case (.english, .risk): return "1 entry to save it"
-        case (.english, .holding), (.english, .habit): return "streak saved"
-        case (.thai, .risk): return "อีก 1 รายการเพื่อรักษาไว้"
-        case (.thai, .holding), (.thai, .habit): return "รักษาสตรีคแล้ว"
+        switch state {
+        case .risk: return stateText("big_picture.streak_pulse.risk", fallback: "1 entry to save it")
+        case .holding, .habit: return stateText("big_picture.streak_pulse.saved", fallback: "streak saved")
         }
     }
 
     func disciplineValue(_ state: BigPictureDisciplineState) -> String {
-        switch (language, state) {
-        case (.russian, .weak): return "weak"
-        case (.russian, .normal): return "normal"
-        case (.russian, .strong): return "strong"
-        case (.english, .weak): return "weak"
-        case (.english, .normal): return "normal"
-        case (.english, .strong): return "strong"
-        case (.thai, .weak): return "weak"
-        case (.thai, .normal): return "normal"
-        case (.thai, .strong): return "strong"
+        switch state {
+        case .weak: return stateText("big_picture.discipline_value.weak", fallback: "weak")
+        case .normal: return stateText("big_picture.discipline_value.normal", fallback: "normal")
+        case .strong: return stateText("big_picture.discipline_value.strong", fallback: "strong")
         }
     }
 
     func disciplineText(_ state: BigPictureDisciplineState) -> String {
-        switch (language, state) {
-        case (.russian, .weak): return "Пока слабо"
-        case (.russian, .normal): return "Ритм собирается"
-        case (.russian, .strong): return "Привычка держится"
-        case (.english, .weak): return "Still weak"
-        case (.english, .normal): return "Rhythm is building"
-        case (.english, .strong): return "Habit is steady"
-        case (.thai, .weak): return "ยังอ่อนอยู่"
-        case (.thai, .normal): return "จังหวะเริ่มมา"
-        case (.thai, .strong): return "นิสัยเริ่มนิ่ง"
+        switch state {
+        case .weak: return stateText("big_picture.discipline_text.weak", fallback: "Still weak")
+        case .normal: return stateText("big_picture.discipline_text.normal", fallback: "Rhythm is building")
+        case .strong: return stateText("big_picture.discipline_text.strong", fallback: "Habit is steady")
         }
     }
 
     func stabilityValue(_ activeDaysCount: Int) -> String {
-        switch language {
-        case .russian: return "\(activeDaysCount) из 6 дней"
-        case .english: return "\(activeDaysCount) of 6 days"
-        case .thai: return "\(activeDaysCount) จาก 6 วัน"
-        }
+        formatted("big_picture.stability_value", fallback: "%d of 6 days", activeDaysCount)
     }
 
     func stabilityText(_ state: BigPictureStabilityState) -> String {
-        switch (language, state) {
-        case (.russian, .weak): return "Мало дней с 2+"
-        case (.russian, .close): return "Ритм уже лучше"
-        case (.russian, .holding): return "Почти каждый день 2+"
-        case (.english, .weak): return "Few 2+ days"
-        case (.english, .close): return "Rhythm is better"
-        case (.english, .holding): return "Almost every day is 2+"
-        case (.thai, .weak): return "วัน 2+ ยังน้อย"
-        case (.thai, .close): return "จังหวะดีขึ้นแล้ว"
-        case (.thai, .holding): return "เกือบทุกวันเป็น 2+"
+        switch state {
+        case .weak: return stateText("big_picture.stability_text.weak", fallback: "Few 2+ days")
+        case .close: return stateText("big_picture.stability_text.close", fallback: "Rhythm is better")
+        case .holding: return stateText("big_picture.stability_text.holding", fallback: "Almost every day is 2+")
         }
     }
 
     func activeDaysValue(_ streak: Int) -> String {
-        switch language {
-        case .russian:
-            let suffix: String
-            let remainder10 = streak % 10
-            let remainder100 = streak % 100
+        let remainder10 = streak % 10
+        let remainder100 = streak % 100
+        let suffix: String
+
+        if appLanguage.copyLanguage == .russian {
             if remainder10 == 1, remainder100 != 11 {
-                suffix = "день"
+                suffix = localized("common.day.one", fallback: "день")
             } else if (2...4).contains(remainder10), !(12...14).contains(remainder100) {
-                suffix = "дня"
+                suffix = localized("common.day.few", fallback: "дня")
             } else {
-                suffix = "дней"
+                suffix = localized("common.day.many", fallback: "дней")
             }
-            return "\(streak) \(suffix) подряд"
-        case .english: return "\(streak) days in a row"
-        case .thai: return "\(streak) วันติด"
+        } else if streak == 1 {
+            suffix = localized("common.day.one", fallback: "day")
+        } else {
+            suffix = localized("common.day.many", fallback: "days")
         }
+
+        return formatted("big_picture.active_days_value", fallback: "%d %@ in a row", streak, suffix)
     }
 
     func activeDaysText(_ state: BigPictureActiveDaysState) -> String {
-        switch (language, state) {
-        case (.russian, .starting): return "Пока без серии 2+"
-        case (.russian, .building): return "Серия 2+ началась"
-        case (.russian, .controlling): return "Сильная серия"
-        case (.english, .starting): return "No 2+ streak yet"
-        case (.english, .building): return "2+ streak started"
-        case (.english, .controlling): return "Strong streak"
-        case (.thai, .starting): return "ยังไม่มีสตรีค 2+"
-        case (.thai, .building): return "สตรีค 2+ เริ่มแล้ว"
-        case (.thai, .controlling): return "สตรีคแข็งแรง"
+        switch state {
+        case .starting: return stateText("big_picture.active_days_text.starting", fallback: "No 2+ streak yet")
+        case .building: return stateText("big_picture.active_days_text.building", fallback: "2+ streak started")
+        case .controlling: return stateText("big_picture.active_days_text.controlling", fallback: "Strong streak")
         }
     }
 
     func patternText(_ state: BigPicturePatternState) -> String {
-        switch (language, state) {
-        case (.russian, .morning): return "Чаще утром"
-        case (.russian, .afternoon): return "Чаще днем"
-        case (.russian, .evening): return "Чаще вечером"
-        case (.russian, .night): return "Чаще ночью"
-        case (.english, .morning): return "Mostly morning"
-        case (.english, .afternoon): return "Mostly afternoon"
-        case (.english, .evening): return "Mostly evening"
-        case (.english, .night): return "Mostly night"
-        case (.thai, .morning): return "คุณใช้เงินบ่อยสุดตอนเช้า"
-        case (.thai, .afternoon): return "คุณใช้เงินบ่อยสุดตอนบ่าย"
-        case (.thai, .evening): return "คุณใช้เงินบ่อยสุดตอนเย็น"
-        case (.thai, .night): return "คุณใช้เงินบ่อยสุดตอนกลางคืน"
+        switch state {
+        case .morning: return stateText("big_picture.pattern.morning", fallback: "Mostly morning")
+        case .afternoon: return stateText("big_picture.pattern.afternoon", fallback: "Mostly afternoon")
+        case .evening: return stateText("big_picture.pattern.evening", fallback: "Mostly evening")
+        case .night: return stateText("big_picture.pattern.night", fallback: "Mostly night")
         }
     }
 
     func trendText(_ state: BigPictureTrendState) -> String {
-        switch (language, state) {
-        case (.russian, .improving): return "Пишешь чаще"
-        case (.russian, .stable): return "Держишь темп"
-        case (.russian, .rising): return "Ритм просел"
-        case (.english, .improving): return "Logging more often"
-        case (.english, .stable): return "Keeping the pace"
-        case (.english, .rising): return "Your rhythm dipped"
-        case (.thai, .improving): return "บันทึกถี่ขึ้น"
-        case (.thai, .stable): return "ยังรักษาจังหวะได้"
-        case (.thai, .rising): return "จังหวะคุณดรอปลง"
+        switch state {
+        case .improving: return stateText("big_picture.trend.improving", fallback: "Logging more often")
+        case .stable: return stateText("big_picture.trend.stable", fallback: "Keeping the pace")
+        case .rising: return stateText("big_picture.trend.rising", fallback: "Your rhythm dipped")
         }
     }
 
     func bigPictureStreakDetail(_ streakCount: Int) -> String {
-        switch language {
-        case .russian:
-            let remainder10 = streakCount % 10
-            let remainder100 = streakCount % 100
-            let suffix: String
-
-            if remainder10 == 1, remainder100 != 11 {
-                suffix = "день"
-            } else if (2...4).contains(remainder10), !(12...14).contains(remainder100) {
-                suffix = "дня"
-            } else {
-                suffix = "дней"
-            }
-
-            return "\(streakCount) \(suffix) подряд"
-        case .english: return "\(streakCount) days in a row"
-        case .thai: return "\(streakCount) วันติด"
-        }
+        activeDaysValue(streakCount)
     }
 }
 

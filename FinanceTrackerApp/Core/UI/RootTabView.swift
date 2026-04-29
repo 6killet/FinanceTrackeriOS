@@ -1536,7 +1536,7 @@ private struct ProAnalysisSnapshot {
             let dayTransactions = activeTransactions.filter { $0.occurredAt >= day && $0.occurredAt < nextDay }
             let income = dayTransactions.filter { $0.type == .income }.reduce(0) { $0 + $1.amountMinorUnits }
             let expense = dayTransactions.filter { $0.type == .expense }.reduce(0) { $0 + $1.amountMinorUnits }
-            return BarPoint(shortLabel: shortWeekday(day, language: copy.language), value: income - expense, height: 0, isPeak: false)
+            return BarPoint(shortLabel: shortWeekday(day, language: copy.appLanguage), value: income - expense, height: 0, isPeak: false)
         }
         .normalizedBars(minHeight: 22, maxHeight: 82, keyPath: \.value)
 
@@ -1552,7 +1552,7 @@ private struct ProAnalysisSnapshot {
                 let category = categoryMap[entry.key]
                 let share = expenseTotal > 0 ? Double(entry.value) / Double(expenseTotal) : 0
                 return CategorySlice(
-                    name: copy.localizedCategoryName(category?.name ?? fallbackCategoryName(copy.language, index: index)),
+                    name: copy.localizedCategoryName(category?.name ?? fallbackCategoryName(copy.appLanguage, index: index)),
                     amountText: CurrencyFormatter.string(for: entry.value, currencyCode: currency),
                     share: share,
                     shareText: percentText(share),
@@ -1561,7 +1561,7 @@ private struct ProAnalysisSnapshot {
             }
 
         let paddedTopCategories = topCategorySlices.isEmpty
-            ? [CategorySlice(name: fallbackCategoryName(copy.language, index: 0), amountText: CurrencyFormatter.string(for: 0, currencyCode: currency), share: 1, shareText: "0%", color: categoryColor(index: 0))]
+            ? [CategorySlice(name: fallbackCategoryName(copy.appLanguage, index: 0), amountText: CurrencyFormatter.string(for: 0, currencyCode: currency), share: 1, shareText: "0%", color: categoryColor(index: 0))]
             : topCategorySlices
 
         let timelineBars = dayStarts.map { day -> BarPoint in
@@ -1569,7 +1569,7 @@ private struct ProAnalysisSnapshot {
             let expense = activeTransactions
                 .filter { $0.type == .expense && $0.occurredAt >= day && $0.occurredAt < nextDay }
                 .reduce(0) { $0 + $1.amountMinorUnits }
-            return BarPoint(shortLabel: shortWeekday(day, language: copy.language), value: expense, height: 0, isPeak: false)
+            return BarPoint(shortLabel: shortWeekday(day, language: copy.appLanguage), value: expense, height: 0, isPeak: false)
         }
 
         let peakExpense = timelineBars.map(\.value).max() ?? 0
@@ -1598,30 +1598,30 @@ private struct ProAnalysisSnapshot {
             incomeText: CurrencyFormatter.string(for: incomeTotal, currencyCode: currency),
             expenseText: CurrencyFormatter.string(for: expenseTotal, currencyCode: currency),
             balanceText: signedAmountText(balance, currency: currency),
-            balancePeriodText: balancePeriodText(balance, currency: currency, language: copy.language),
-            balanceDirectionText: balanceDirection(balance, language: copy.language),
+            balancePeriodText: balancePeriodText(balance, currency: currency, language: copy.appLanguage),
+            balanceDirectionText: balanceDirection(balance, language: copy.appLanguage),
             balanceColor: balance >= 0 ? AppPalette.teal : AppPalette.red,
-            chartRangeText: rangeLabel(from: sevenDaysStart, to: today, language: copy.language),
+            chartRangeText: rangeLabel(from: sevenDaysStart, to: today, language: copy.appLanguage),
             netSeries: netSeries,
             topCategories: paddedTopCategories,
-            categoryInsightText: topCategoryInsight(from: paddedTopCategories.first?.name, language: copy.language),
+            categoryInsightText: topCategoryInsight(from: paddedTopCategories.first?.name, language: copy.appLanguage),
             timelineSeries: timelineSeries,
             peakDayAmountText: CurrencyFormatter.string(for: peakExpense, currencyCode: currency),
-            peakDayLabelText: peakDayText(date: peakDay, language: copy.language),
-            timelineInsightText: timelineInsight(amount: peakExpense, date: peakDay, language: copy.language),
-            comparisonDirectionText: comparisonDirection(comparisonDelta, language: copy.language),
+            peakDayLabelText: peakDayText(date: peakDay, language: copy.appLanguage),
+            timelineInsightText: timelineInsight(amount: peakExpense, date: peakDay, language: copy.appLanguage),
+            comparisonDirectionText: comparisonDirection(comparisonDelta, language: copy.appLanguage),
             comparisonPercentText: signedPercentText(comparisonShare),
             comparisonColor: comparisonDelta <= 0 ? AppPalette.green : AppPalette.red,
             comparisonSystemImage: comparisonDelta <= 0 ? "arrow.down.left" : "arrow.up.right",
             currentPeriodExpenseText: CurrencyFormatter.string(for: expenseTotal, currencyCode: currency),
             previousPeriodExpenseText: CurrencyFormatter.string(for: previousExpenseTotal, currencyCode: currency),
-            comparisonInsightText: comparisonInsight(delta: comparisonDelta, share: comparisonShare, language: copy.language),
+            comparisonInsightText: comparisonInsight(delta: comparisonDelta, share: comparisonShare, language: copy.appLanguage),
             transactionCountText: "\(transactionCount)",
             activeDaysText: "\(activeDays)",
             frequencyText: String(format: "%.1fx", frequency),
-            behaviorStateText: behaviorLabel(for: frequency, language: copy.language),
-            behaviorInsightText: behaviorHeadline(for: frequency, language: copy.language),
-            behaviorDetailText: behaviorDetail(transactionCount: transactionCount, activeDays: activeDays, language: copy.language)
+            behaviorStateText: behaviorLabel(for: frequency, language: copy.appLanguage),
+            behaviorInsightText: behaviorHeadline(for: frequency, language: copy.appLanguage),
+            behaviorDetailText: behaviorDetail(transactionCount: transactionCount, activeDays: activeDays, language: copy.appLanguage)
         )
     }
 
@@ -1648,117 +1648,69 @@ private struct ProAnalysisSnapshot {
 
     private static func timelineInsight(amount: Int, date: Date, language: AppLanguage) -> String {
         let weekday = peakDayText(date: date, language: language)
-        switch language {
-        case .russian:
-            return amount > 0 ? "Пик трат пришелся на \(weekday)" : "За последние дни резких всплесков нет"
-        case .english:
-            return amount > 0 ? "Your strongest spike hit on \(weekday)" : "No sharp spending spikes lately"
-        case .thai:
-            return amount > 0 ? "วันที่ใช้แรงสุดคือ \(weekday)" : "ช่วงนี้ยังไม่มีวันที่พุ่งแรง"
-        }
+        return amount > 0
+            ? AppLocalizer.formatted("pro.timeline_insight_peak", language: language, fallback: "Your strongest spike hit on %@", weekday)
+            : AppLocalizer.localized("pro.timeline_insight_flat", language: language, fallback: "No sharp spending spikes lately")
     }
 
     private static func topCategoryInsight(from name: String?, language: AppLanguage) -> String {
         let categoryName = name ?? fallbackCategoryName(language, index: 0)
-        switch language {
-        case .russian:
-            return "\(categoryName) сейчас съедает самый большой кусок бюджета"
-        case .english:
-            return "\(categoryName) is eating the biggest slice of your budget"
-        case .thai:
-            return "\(categoryName) กินงบมากที่สุดตอนนี้"
-        }
+        return AppLocalizer.formatted("pro.top_category_insight", language: language, fallback: "%@ is eating the biggest slice of your budget", categoryName)
     }
 
     private static func balanceDirection(_ balance: Int, language: AppLanguage) -> String {
-        switch language {
-        case .russian:
-            return balance >= 0 ? "Ты в плюсе" : "Ты в минусе"
-        case .english:
-            return balance >= 0 ? "You're above zero" : "You're below zero"
-        case .thai:
-            return balance >= 0 ? "ตอนนี้ยังบวก" : "ตอนนี้ติดลบ"
-        }
+        return AppLocalizer.localized(
+            balance >= 0 ? "pro.balance_direction_positive" : "pro.balance_direction_negative",
+            language: language,
+            fallback: balance >= 0 ? "You're above zero" : "You're below zero"
+        )
     }
 
     private static func balancePeriodText(_ balance: Int, currency: String, language: AppLanguage) -> String {
         let amount = signedAmountText(balance, currency: currency)
-        switch language {
-        case .russian:
-            return "\(amount) за месяц"
-        case .english:
-            return "\(amount) this month"
-        case .thai:
-            return "\(amount) เดือนนี้"
-        }
+        return AppLocalizer.formatted("pro.balance_period", language: language, fallback: "%@ this month", amount)
     }
 
     private static func comparisonDirection(_ delta: Int, language: AppLanguage) -> String {
-        switch language {
-        case .russian:
-            return delta <= 0 ? "Стало лучше" : "Стало хуже"
-        case .english:
-            return delta <= 0 ? "You're doing better" : "You're doing worse"
-        case .thai:
-            return delta <= 0 ? "ดีขึ้น" : "แย่ลง"
-        }
+        return AppLocalizer.localized(
+            delta <= 0 ? "pro.comparison_direction_better" : "pro.comparison_direction_worse",
+            language: language,
+            fallback: delta <= 0 ? "You're doing better" : "You're doing worse"
+        )
     }
 
     private static func comparisonInsight(delta: Int, share: Double, language: AppLanguage) -> String {
         let percent = signedPercentText(share)
-        switch language {
-        case .russian:
-            return delta <= 0 ? "Расходы просели на \(percent) к прошлому периоду" : "Расходы выросли на \(percent) к прошлому периоду"
-        case .english:
-            return delta <= 0 ? "Spending is down \(percent) versus last period" : "Spending is up \(percent) versus last period"
-        case .thai:
-            return delta <= 0 ? "รายจ่ายลดลง \(percent) เทียบช่วงก่อน" : "รายจ่ายเพิ่มขึ้น \(percent) เทียบช่วงก่อน"
-        }
+        return AppLocalizer.formatted(
+            delta <= 0 ? "pro.comparison_insight_down" : "pro.comparison_insight_up",
+            language: language,
+            fallback: delta <= 0 ? "Spending is down %@ versus last period" : "Spending is up %@ versus last period",
+            percent
+        )
     }
 
     private static func behaviorHeadline(for frequency: Double, language: AppLanguage) -> String {
-        switch language {
-        case .russian:
-            if frequency >= 2.2 { return "Пока это выглядит хаотично" }
-            if frequency >= 1.4 { return "Контроль есть, но ритм горячий" }
-            return "Ты держишь ритм под контролем"
-        case .english:
-            if frequency >= 2.2 { return "This still looks chaotic" }
-            if frequency >= 1.4 { return "You have control, but the pace is hot" }
-            return "Your rhythm looks under control"
-        case .thai:
-            if frequency >= 2.2 { return "ตอนนี้ยังดูค่อนข้างกระจาย" }
-            if frequency >= 1.4 { return "คุมได้ แต่จังหวะยังแรง" }
-            return "ตอนนี้จังหวะยังคุมได้"
+        if frequency >= 2.2 {
+            return AppLocalizer.localized("pro.behavior_headline_chaotic", language: language, fallback: "This still looks chaotic")
         }
+        if frequency >= 1.4 {
+            return AppLocalizer.localized("pro.behavior_headline_hot", language: language, fallback: "You have control, but the pace is hot")
+        }
+        return AppLocalizer.localized("pro.behavior_headline_controlled", language: language, fallback: "Your rhythm looks under control")
     }
 
     private static func behaviorDetail(transactionCount: Int, activeDays: Int, language: AppLanguage) -> String {
-        switch language {
-        case .russian:
-            return "\(transactionCount) транзакций за \(activeDays) активных дней"
-        case .english:
-            return "\(transactionCount) transactions across \(activeDays) active days"
-        case .thai:
-            return "\(transactionCount) รายการ ใน \(activeDays) วันที่มีการใช้งาน"
-        }
+        return AppLocalizer.formatted("pro.behavior_detail", language: language, fallback: "%d transactions across %d active days", transactionCount, activeDays)
     }
 
     private static func behaviorLabel(for frequency: Double, language: AppLanguage) -> String {
-        switch language {
-        case .russian:
-            if frequency >= 2.2 { return "Хаос" }
-            if frequency >= 1.4 { return "Жарко" }
-            return "Контроль"
-        case .english:
-            if frequency >= 2.2 { return "Chaotic" }
-            if frequency >= 1.4 { return "Heated" }
-            return "Controlled"
-        case .thai:
-            if frequency >= 2.2 { return "กระจาย" }
-            if frequency >= 1.4 { return "แรง" }
-            return "คุมอยู่"
+        if frequency >= 2.2 {
+            return AppLocalizer.localized("pro.behavior_label_chaotic", language: language, fallback: "Chaotic")
         }
+        if frequency >= 1.4 {
+            return AppLocalizer.localized("pro.behavior_label_heated", language: language, fallback: "Heated")
+        }
+        return AppLocalizer.localized("pro.behavior_label_controlled", language: language, fallback: "Controlled")
     }
 
     private static func signedAmountText(_ amountMinorUnits: Int, currency: String) -> String {
@@ -1776,15 +1728,8 @@ private struct ProAnalysisSnapshot {
     }
 
     private static func fallbackCategoryName(_ language: AppLanguage, index: Int) -> String {
-        let names: [String]
-        switch language {
-        case .russian:
-            names = ["Категория", "Траты", "Другое"]
-        case .english:
-            names = ["Category", "Spending", "Other"]
-        case .thai:
-            names = ["หมวดหมู่", "รายจ่าย", "อื่น ๆ"]
-        }
+        let names = AppLocalizer.localized("pro.fallback_category_names", language: language, fallback: "Category|Spending|Other")
+            .components(separatedBy: "|")
         return names[min(index, names.count - 1)]
     }
 
@@ -1797,11 +1742,7 @@ private struct ProAnalysisSnapshot {
     }
 
     private static func locale(for language: AppLanguage) -> Locale {
-        switch language {
-        case .russian: return Locale(identifier: "ru_RU")
-        case .english: return Locale(identifier: "en_US")
-        case .thai: return Locale(identifier: "th_TH")
-        }
+        Locale(identifier: language.localeIdentifier)
     }
 }
 
