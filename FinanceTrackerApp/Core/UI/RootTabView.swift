@@ -372,11 +372,7 @@ struct RootTabView: View {
     }
 
     private var historyButton: some View {
-        navButtonLabel(
-            title: environment.copy.history,
-            systemImage: "clock.arrow.circlepath",
-            isSelected: environment.router.selectedScreen == .history
-        )
+        analyzeFooterLabel
         .frame(maxWidth: .infinity)
         .frame(height: 58)
         .contentShape(Rectangle())
@@ -391,7 +387,7 @@ struct RootTabView: View {
                 .exclusively(
                     before: TapGesture()
                         .onEnded {
-                            environment.router.open(.history)
+                            environment.router.openLastAnalyzeScreen()
                             isAnalyzePaletteOpen = false
                             isManagementPaletteOpen = false
                             isAddMenuOpen = false
@@ -436,6 +432,39 @@ struct RootTabView: View {
                     resetAnalyzeDragSelection()
                 }
         )
+    }
+
+    private var analyzeFooterLabel: some View {
+        let isAnalyzeScreenSelected = environment.router.selectedScreen.isAnalyzeScreen
+        let primaryTitle = environment.router.lastAnalyzeScreen == .history
+            ? environment.copy.history
+            : environment.copy.professionalAnalysis
+        let secondaryTitle = environment.router.lastAnalyzeScreen == .history
+            ? environment.copy.professionalAnalysis
+            : environment.copy.history
+        let primaryColor: Color = isAnalyzeScreenSelected ? AppPalette.teal : Color.primary
+        let secondaryColor: Color = isAnalyzeScreenSelected ? AppPalette.teal : Color.primary
+
+        return VStack(spacing: 4) {
+            Image(systemName: "clock.arrow.circlepath")
+                .font(.system(size: 16, weight: .semibold))
+                .foregroundStyle(isAnalyzeScreenSelected ? AppPalette.teal : Color.secondary)
+
+            VStack(spacing: 0) {
+                Text(primaryTitle)
+                    .font(.system(size: 11, weight: .semibold, design: .rounded))
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.78)
+                    .foregroundStyle(primaryColor.opacity(0.96))
+
+                Text(secondaryTitle)
+                    .font(.system(size: 10, weight: .medium, design: .rounded))
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.78)
+                    .foregroundStyle(secondaryColor.opacity(0.42))
+            }
+        }
+        .frame(maxWidth: .infinity)
     }
 
     private func resetAnalyzeDragSelection() {

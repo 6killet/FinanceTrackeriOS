@@ -1,7 +1,32 @@
 import Foundation
+import SwiftUI
+
+enum AppThemeMode: String, CaseIterable, Identifiable {
+    case system
+    case light
+    case dark
+
+    var id: String { rawValue }
+
+    var preferredColorScheme: ColorScheme? {
+        switch self {
+        case .system:
+            return nil
+        case .light:
+            return .light
+        case .dark:
+            return .dark
+        }
+    }
+
+    static func make(rawValue: String) -> AppThemeMode {
+        AppThemeMode(rawValue: rawValue) ?? .system
+    }
+}
 
 struct PersistedAppSettings: Equatable {
     let appLanguageRawValue: String
+    let appThemeModeRawValue: String
     let homeStreakStyleRawValue: String
     let adminModeEnabled: Bool
     let mockDataEnabled: Bool
@@ -9,12 +34,14 @@ struct PersistedAppSettings: Equatable {
 
     init(
         appLanguageRawValue: String,
+        appThemeModeRawValue: String,
         homeStreakStyleRawValue: String,
         adminModeEnabled: Bool,
         mockDataEnabled: Bool,
         activeCurrencies: [String]
     ) {
         self.appLanguageRawValue = appLanguageRawValue
+        self.appThemeModeRawValue = appThemeModeRawValue
         self.homeStreakStyleRawValue = homeStreakStyleRawValue
         self.adminModeEnabled = adminModeEnabled
         self.mockDataEnabled = mockDataEnabled

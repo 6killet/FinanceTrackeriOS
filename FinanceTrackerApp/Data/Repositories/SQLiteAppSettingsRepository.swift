@@ -16,6 +16,7 @@ final class SQLiteAppSettingsRepository: AppSettingsRepository {
 
         return PersistedAppSettings(
             appLanguageRawValue: values[Keys.appLanguage] ?? defaultSettings.appLanguageRawValue,
+            appThemeModeRawValue: values[Keys.appThemeMode] ?? defaultSettings.appThemeModeRawValue,
             homeStreakStyleRawValue: values[Keys.homeStreakStyle] ?? defaultSettings.homeStreakStyleRawValue,
             adminModeEnabled: boolValue(for: Keys.adminMode, values: values, defaultValue: defaultSettings.adminModeEnabled),
             mockDataEnabled: boolValue(for: Keys.mockData, values: values, defaultValue: defaultSettings.mockDataEnabled),
@@ -27,6 +28,7 @@ final class SQLiteAppSettingsRepository: AppSettingsRepository {
         do {
             try database.inTransaction {
                 try upsertValue(settings.appLanguageRawValue, for: Keys.appLanguage)
+                try upsertValue(settings.appThemeModeRawValue, for: Keys.appThemeMode)
                 try upsertValue(settings.homeStreakStyleRawValue, for: Keys.homeStreakStyle)
                 try upsertValue(settings.adminModeEnabled ? "1" : "0", for: Keys.adminMode)
                 try upsertValue(settings.mockDataEnabled ? "1" : "0", for: Keys.mockData)
@@ -128,6 +130,7 @@ final class SQLiteAppSettingsRepository: AppSettingsRepository {
 
 private enum Keys {
     static let appLanguage = "app.language"
+    static let appThemeMode = "app.themeMode"
     static let homeStreakStyle = "home.streakStyle"
     static let adminMode = "debug.adminMode"
     static let mockData = "debug.mockData"

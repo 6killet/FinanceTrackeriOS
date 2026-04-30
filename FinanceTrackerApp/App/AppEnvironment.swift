@@ -99,6 +99,7 @@ final class AppEnvironment: ObservableObject {
     }
 
     @Published private(set) var appLanguage: AppLanguage
+    @Published private(set) var appThemeMode: AppThemeMode
     @Published private(set) var homeStreakStyle: HomeStreakStyle
     @Published private(set) var adminModeEnabled: Bool
     @Published private(set) var mockDataEnabled: Bool
@@ -124,6 +125,10 @@ final class AppEnvironment: ObservableObject {
         appLanguage.copy
     }
 
+    var preferredColorScheme: ColorScheme? {
+        appThemeMode.preferredColorScheme
+    }
+
     init(
         container: DependencyContainer,
         router: AppRouter,
@@ -141,6 +146,7 @@ final class AppEnvironment: ObservableObject {
         self.userProfile = container.userProfileRepository.get()
         let persistedSettings = container.appSettingsRepository.get()
         self.appLanguage = AppLanguage.make(rawValue: persistedSettings.appLanguageRawValue)
+        self.appThemeMode = AppThemeMode.make(rawValue: persistedSettings.appThemeModeRawValue)
         self.homeStreakStyle = HomeStreakStyle.make(rawValue: persistedSettings.homeStreakStyleRawValue)
         self.adminModeEnabled = persistedSettings.adminModeEnabled
         self.mockDataEnabled = persistedSettings.mockDataEnabled
@@ -231,6 +237,11 @@ final class AppEnvironment: ObservableObject {
 
     func applyHomeStreakStyle(_ style: HomeStreakStyle) {
         homeStreakStyle = style
+        persistSettings()
+    }
+
+    func applyThemeMode(_ themeMode: AppThemeMode) {
+        appThemeMode = themeMode
         persistSettings()
     }
 
@@ -541,6 +552,7 @@ final class AppEnvironment: ObservableObject {
         container.appSettingsRepository.save(
             PersistedAppSettings(
                 appLanguageRawValue: appLanguage.rawValue,
+                appThemeModeRawValue: appThemeMode.rawValue,
                 homeStreakStyleRawValue: homeStreakStyle.rawValue,
                 adminModeEnabled: adminModeEnabled,
                 mockDataEnabled: mockDataEnabled,

@@ -22,6 +22,7 @@ struct DependencyContainer {
         let appSettingsRepository = InMemoryAppSettingsRepository(
             settings: PersistedAppSettings(
                 appLanguageRawValue: localStore.user.language,
+                appThemeModeRawValue: AppThemeMode.system.rawValue,
                 homeStreakStyleRawValue: HomeStreakStyle.original.rawValue,
                 adminModeEnabled: false,
                 mockDataEnabled: true,
@@ -66,6 +67,7 @@ struct DependencyContainer {
             database: database,
             defaultSettings: PersistedAppSettings(
                 appLanguageRawValue: localStore.user.language,
+                appThemeModeRawValue: AppThemeMode.system.rawValue,
                 homeStreakStyleRawValue: HomeStreakStyle.original.rawValue,
                 adminModeEnabled: false,
                 mockDataEnabled: false,
@@ -76,6 +78,7 @@ struct DependencyContainer {
         let persistedSettings = appSettingsRepository.get()
         let initialSettings = PersistedAppSettings(
             appLanguageRawValue: persistedSettings.appLanguageRawValue,
+            appThemeModeRawValue: persistedSettings.appThemeModeRawValue,
             homeStreakStyleRawValue: persistedSettings.homeStreakStyleRawValue,
             adminModeEnabled: persistedSettings.adminModeEnabled,
             mockDataEnabled: false,

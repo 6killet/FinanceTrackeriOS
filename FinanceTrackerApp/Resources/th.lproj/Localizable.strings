@@ -1,6 +1,10 @@
 "settings.title" = "ตั้งค่า";
 "settings.language.title" = "ภาษา";
 "settings.language.section" = "ภาษา";
+"settings.theme.title" = "ธีม";
+"settings.theme.system" = "ตามระบบ";
+"settings.theme.light" = "สว่าง";
+"settings.theme.dark" = "มืด";
 "settings.currency.main" = "สกุลเงินหลัก";
 "settings.currency.active" = "สกุลเงินที่ใช้งาน";
 "settings.currency.active_hint" = "สกุลเงินเหล่านี้จะแสดงตอนบันทึกรายการ";

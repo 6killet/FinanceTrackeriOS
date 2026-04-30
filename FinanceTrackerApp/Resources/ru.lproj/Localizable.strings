@@ -1,6 +1,10 @@
 "settings.title" = "Настройки";
 "settings.language.title" = "Язык";
 "settings.language.section" = "Язык";
+"settings.theme.title" = "Тема";
+"settings.theme.system" = "Системная";
+"settings.theme.light" = "Светлая";
+"settings.theme.dark" = "Тёмная";
 "settings.currency.main" = "Главная валюта";
 "settings.currency.active" = "Активные валюты";
 "settings.currency.active_hint" = "Эти валюты будут доступны во время ввода";

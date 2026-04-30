@@ -1,6 +1,10 @@
 "settings.title" = "Ajustes";
 "settings.language.title" = "Idioma";
 "settings.language.section" = "Idioma";
+"settings.theme.title" = "Tema";
+"settings.theme.system" = "Sistema";
+"settings.theme.light" = "Claro";
+"settings.theme.dark" = "Oscuro";
 "settings.currency.main" = "Moneda principal";
 "settings.currency.active" = "Monedas activas";
 "settings.currency.active_hint" = "Estas monedas estarán disponibles al introducir transacciones";

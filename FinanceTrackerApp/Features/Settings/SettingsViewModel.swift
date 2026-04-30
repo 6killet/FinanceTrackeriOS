@@ -679,6 +679,22 @@ struct AppCopy {
         AppLocalizer.localized("settings.language.title", language: appLanguage, fallback: "Language")
     }
 
+    var theme: String {
+        AppLocalizer.localized("settings.theme.title", language: appLanguage, fallback: "Theme")
+    }
+
+    var systemTheme: String {
+        AppLocalizer.localized("settings.theme.system", language: appLanguage, fallback: "System")
+    }
+
+    var lightTheme: String {
+        AppLocalizer.localized("settings.theme.light", language: appLanguage, fallback: "Light")
+    }
+
+    var darkTheme: String {
+        AppLocalizer.localized("settings.theme.dark", language: appLanguage, fallback: "Dark")
+    }
+
     var accountSection: String {
         localized("common.account", fallback: "Account")
     }

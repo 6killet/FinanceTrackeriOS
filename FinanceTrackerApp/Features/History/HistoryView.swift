@@ -275,11 +275,20 @@ struct HistoryView: View {
         .padding(.vertical, 14)
         .background(
             RoundedRectangle(cornerRadius: 24, style: .continuous)
-                .fill(Color.white.opacity(0.92))
+                .fill(
+                    colorScheme == .dark
+                        ? Color.white.opacity(0.12)
+                        : Color.white.opacity(0.92)
+                )
         )
         .overlay(
             RoundedRectangle(cornerRadius: 24, style: .continuous)
-                .stroke(Color.white.opacity(0.72), lineWidth: 1)
+                .stroke(
+                    colorScheme == .dark
+                        ? Color.white.opacity(0.10)
+                        : Color.white.opacity(0.72),
+                    lineWidth: 1
+                )
         )
         .shadow(color: Color.black.opacity(0.08), radius: 14, y: 8)
         .padding(.horizontal, 16)

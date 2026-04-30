@@ -24,6 +24,7 @@ struct FinanceTrackerApp: App {
             .onChange(of: scenePhase) { _, newPhase in
                 environment.updateScenePhase(newPhase)
             }
+            .preferredColorScheme(environment.preferredColorScheme)
         }
     }
 }

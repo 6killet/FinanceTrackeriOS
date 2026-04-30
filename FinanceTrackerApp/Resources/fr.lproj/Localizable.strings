@@ -1,6 +1,10 @@
 "settings.title" = "Réglages";
 "settings.language.title" = "Langue";
 "settings.language.section" = "Langue";
+"settings.theme.title" = "Thème";
+"settings.theme.system" = "Système";
+"settings.theme.light" = "Clair";
+"settings.theme.dark" = "Sombre";
 "settings.currency.main" = "Devise principale";
 "settings.currency.active" = "Devises actives";
 "settings.currency.active_hint" = "Ces devises seront disponibles lors de la saisie des transactions";

@@ -77,6 +77,15 @@ struct SettingsView: View {
                     }
                 }
 
+                Section(environment.copy.theme) {
+                    Picker(environment.copy.theme, selection: themeBinding) {
+                        Text(environment.copy.systemTheme).tag(AppThemeMode.system)
+                        Text(environment.copy.lightTheme).tag(AppThemeMode.light)
+                        Text(environment.copy.darkTheme).tag(AppThemeMode.dark)
+                    }
+                    .pickerStyle(.segmented)
+                }
+
                 Section(environment.copy.mainCurrency) {
                     NavigationLink {
                         mainCurrencyList
@@ -529,6 +538,13 @@ struct SettingsView: View {
         Binding(
             get: { environment.userProfile.remindersEnabled },
             set: { environment.applyRemindersEnabled($0) }
+        )
+    }
+
+    private var themeBinding: Binding<AppThemeMode> {
+        Binding(
+            get: { environment.appThemeMode },
+            set: { environment.applyThemeMode($0) }
         )
     }
 

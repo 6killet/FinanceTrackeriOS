@@ -1,6 +1,10 @@
 "settings.title" = "設定";
 "settings.language.title" = "言語";
 "settings.language.section" = "言語";
+"settings.theme.title" = "テーマ";
+"settings.theme.system" = "システム";
+"settings.theme.light" = "ライト";
+"settings.theme.dark" = "ダーク";
 "settings.currency.main" = "メイン通貨";
 "settings.currency.active" = "有効な通貨";
 "settings.currency.active_hint" = "これらの通貨は取引入力時に利用できます";
@@ -395,4 +399,3 @@
 "home.quick_add.late.1" = "まだコントロールできてる？";
 "home.quick_add.late.2" = "連続記録を失わないで 🔥";
 "home.quick_add.need_one_today" = "今日は最低1件必要";
-
