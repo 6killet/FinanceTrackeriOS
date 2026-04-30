@@ -624,9 +624,27 @@ private struct CategoryEditorSheet: View {
     let icons: [String]
     let colorHexes: [String]
     @State var draft: CategoryDraft
+    @State private var customColor: Color
     let existingCategories: [Category]
     let onSave: (CategoryDraft) -> Void
     @Environment(\.dismiss) private var dismiss
+
+    init(
+        copy: AppCopy,
+        icons: [String],
+        colorHexes: [String],
+        draft: CategoryDraft,
+        existingCategories: [Category],
+        onSave: @escaping (CategoryDraft) -> Void
+    ) {
+        self.copy = copy
+        self.icons = icons
+        self.colorHexes = colorHexes
+        self.existingCategories = existingCategories
+        self.onSave = onSave
+        _draft = State(initialValue: draft)
+        _customColor = State(initialValue: Color(hex: draft.colorHex))
+    }
 
     var body: some View {
         NavigationStack {
@@ -643,36 +661,41 @@ private struct CategoryEditorSheet: View {
                 }
 
                 Section(copy.categoryIcon) {
-                    LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 12), count: 5), spacing: 12) {
-                        ForEach(icons, id: \.self) { icon in
-                            Button {
-                                draft.icon = icon
-                            } label: {
-                                ZStack {
-                                    RoundedRectangle(cornerRadius: 14, style: .continuous)
-                                        .fill(Color.white.opacity(draft.icon == icon ? 0.92 : 0.58))
-                                        .overlay(
-                                            RoundedRectangle(cornerRadius: 14, style: .continuous)
-                                                .stroke(draft.icon == icon ? Color(hex: draft.colorHex) : Color.clear, lineWidth: 2)
-                                        )
+                    ScrollView(.vertical, showsIndicators: true) {
+                        LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 12), count: 5), spacing: 12) {
+                            ForEach(icons, id: \.self) { icon in
+                                Button {
+                                    draft.icon = icon
+                                } label: {
+                                    ZStack {
+                                        RoundedRectangle(cornerRadius: 14, style: .continuous)
+                                            .fill(Color.white.opacity(draft.icon == icon ? 0.92 : 0.58))
+                                            .overlay(
+                                                RoundedRectangle(cornerRadius: 14, style: .continuous)
+                                                    .stroke(draft.icon == icon ? Color(hex: draft.colorHex) : Color.clear, lineWidth: 2)
+                                            )
 
-                                    Image(systemName: icon)
-                                        .font(.system(size: 18, weight: .bold))
-                                        .foregroundStyle(Color(hex: draft.colorHex))
+                                        Image(systemName: icon)
+                                            .font(.system(size: 18, weight: .bold))
+                                            .foregroundStyle(Color(hex: draft.colorHex))
+                                    }
+                                    .frame(height: 52)
                                 }
-                                .frame(height: 52)
+                                .buttonStyle(.plain)
                             }
-                            .buttonStyle(.plain)
                         }
+                        .padding(.trailing, 2)
                     }
+                    .frame(maxHeight: 180)
                     .listRowInsets(EdgeInsets(top: 12, leading: 16, bottom: 12, trailing: 16))
                 }
 
                 Section(copy.categoryColor) {
                     LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 12), count: 5), spacing: 12) {
-                        ForEach(colorHexes, id: \.self) { colorHex in
+                        ForEach(Array(colorHexes.dropLast()), id: \.self) { colorHex in
                             Button {
                                 draft.colorHex = colorHex
+                                customColor = Color(hex: colorHex)
                             } label: {
                                 Circle()
                                     .fill(Color(hex: colorHex))
@@ -686,11 +709,32 @@ private struct CategoryEditorSheet: View {
                             }
                             .buttonStyle(.plain)
                         }
+
+                        ColorPicker("", selection: $customColor, supportsOpacity: false)
+                            .labelsHidden()
+                            .scaleEffect(1.28)
+                            .frame(maxWidth: .infinity, minHeight: 44)
                     }
                     .listRowInsets(EdgeInsets(top: 12, leading: 16, bottom: 12, trailing: 16))
                 }
             }
             .navigationTitle(draft.existingID == nil ? copy.addCategory : copy.editCategory)
+            .scrollDismissesKeyboard(.immediately)
+            .simultaneousGesture(
+                TapGesture().onEnded {
+                    UIApplication.shared.sendAction(
+                        #selector(UIResponder.resignFirstResponder),
+                        to: nil,
+                        from: nil,
+                        for: nil
+                    )
+                }
+            )
+            .onChange(of: customColor) { _, newColor in
+                if let hexString = newColor.hexString {
+                    draft.colorHex = hexString
+                }
+            }
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {
                     Button(copy.cancel) {

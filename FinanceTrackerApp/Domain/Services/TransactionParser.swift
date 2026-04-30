@@ -215,7 +215,7 @@ struct TransactionParser {
         let tokens = normalized.split(separator: " ").map(String.init)
         let stopwords = parserStopwords
 
-        for token in tokens where token.count >= 3 && stopwords.contains(token) == false {
+        for token in tokens where shouldKeepAliasCandidate(token, stopwords: stopwords) {
             candidates.append(token)
         }
 
@@ -227,6 +227,18 @@ struct TransactionParser {
         }
 
         return Array(NSOrderedSet(array: candidates)) as? [String] ?? candidates
+    }
+
+    private func shouldKeepAliasCandidate(_ token: String, stopwords: Set<String>) -> Bool {
+        guard stopwords.contains(token) == false else { return false }
+        guard token.isEmpty == false else { return false }
+
+        if token.count >= 3 {
+            return true
+        }
+
+        // Keep short non-Latin tokens like 円 / 원 / 元 so localized currency aliases survive parsing.
+        return token.unicodeScalars.contains { $0.isASCII == false }
     }
 
     private func matchCurrencyCode(from candidates: [String]) -> String? {
