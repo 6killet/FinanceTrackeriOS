@@ -715,6 +715,7 @@ private struct HistoryTransactionDraft: Identifiable {
     var category: Category
     var amountText: String
     var note: String
+    var createdAt: Date
 
     init(transaction: Transaction) {
         id = transaction.id
@@ -723,6 +724,7 @@ private struct HistoryTransactionDraft: Identifiable {
         category = transaction.category
         amountText = Self.decimalText(fromMinorUnits: transaction.amountMinorUnits)
         note = transaction.note
+        createdAt = transaction.createdAt
     }
 
     func makeTransaction() -> Transaction {
@@ -733,7 +735,7 @@ private struct HistoryTransactionDraft: Identifiable {
             currencyCode: originalTransaction.currencyCode,
             category: category,
             note: note.trimmingCharacters(in: .whitespacesAndNewlines),
-            createdAt: originalTransaction.createdAt
+            createdAt: createdAt
         )
     }
 
@@ -800,6 +802,12 @@ private struct HistoryTransactionEditor: View {
 
             TextField(notePlaceholder, text: $editedDraft.note, axis: .vertical)
                 .lineLimit(2...4)
+
+            DatePicker(
+                copy.changeTime,
+                selection: $editedDraft.createdAt,
+                displayedComponents: [.date, .hourAndMinute]
+            )
         }
         .navigationTitle(editTitle)
         .navigationBarTitleDisplayMode(.inline)

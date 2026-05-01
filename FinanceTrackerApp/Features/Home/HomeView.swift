@@ -22,7 +22,15 @@ struct HomeView: View {
     @State private var onboardingGlowTask: Task<Void, Never>?
     @State private var inputWarmupTrigger = 0
     @State private var hasScheduledInputWarmup = false
+    @State private var isAddingCategoryFromDropdown = false
+    @State private var newCategoryName = ""
+    @State private var newCategoryIcon = "square.grid.2x2.fill"
+    @State private var newCategoryColorHex = "#2A9D8F"
+    @State private var newCategoryCustomColor = Color(hex: "#2A9D8F")
+    @State private var isTransactionDateEditorPresented = false
+    @State private var transactionDateDraft = Date()
     @FocusState private var isQuickInputFocused: Bool
+    @FocusState private var isNewCategoryNameFocused: Bool
 
     init(viewModel: HomeViewModel) {
         _viewModel = StateObject(wrappedValue: viewModel)
@@ -66,6 +74,38 @@ struct HomeView: View {
                     .opacity(isComposerPresented ? 1 : 0)
                     .allowsHitTesting(isComposerPresented)
                     .animation(.spring(response: 0.2, dampingFraction: 0.92), value: isComposerPresented)
+            }
+        }
+        .overlay {
+            if isAddingCategoryFromDropdown {
+                GeometryReader { proxy in
+                    ZStack(alignment: .bottom) {
+                        Color.black.opacity(0.16)
+                            .ignoresSafeArea()
+
+                        categoryCreationOverlay
+                            .padding(.horizontal, 20)
+                            .padding(.bottom, categoryCreationBottomPadding(safeAreaBottom: proxy.safeAreaInsets.bottom))
+                    }
+                    .transition(.opacity)
+                    .zIndex(10)
+                }
+            }
+        }
+        .overlay {
+            if isTransactionDateEditorPresented {
+                GeometryReader { proxy in
+                    ZStack(alignment: .bottom) {
+                        Color.black.opacity(0.16)
+                            .ignoresSafeArea()
+
+                        transactionDateEditorOverlay
+                            .padding(.horizontal, 20)
+                            .padding(.bottom, categoryCreationBottomPadding(safeAreaBottom: proxy.safeAreaInsets.bottom))
+                    }
+                    .transition(.opacity)
+                    .zIndex(11)
+                }
             }
         }
         .onReceive(environment.router.$homeQuickAddTrigger.dropFirst()) { _ in
@@ -520,21 +560,40 @@ struct HomeView: View {
                     .transition(.move(edge: .top).combined(with: .opacity))
             }
 
-            Button {
-                closeComposer()
-            } label: {
-                Text(environment.copy.cancel)
-                    .font(.subheadline.weight(.bold))
-                    .foregroundStyle(composerSecondaryTextColor)
+            HStack {
+                Button {
+                    closeComposer()
+                } label: {
+                    Text(environment.copy.cancel)
+                        .font(.subheadline.weight(.bold))
+                        .foregroundStyle(composerSecondaryTextColor)
+                }
+                .buttonStyle(.plain)
+
+                Spacer(minLength: 0)
+
+                Button {
+                    openTransactionDateEditor()
+                } label: {
+                    VStack(alignment: .trailing, spacing: 2) {
+                        if viewModel.hasCustomTransactionDate {
+                            Text(selectedTransactionDateText)
+                                .font(.caption.weight(.black))
+                                .foregroundStyle(Color.blue)
+                                .lineLimit(1)
+                        }
+
+                        Text(environment.copy.changeTime)
+                            .font(.subheadline.weight(.bold))
+                            .foregroundStyle(composerSecondaryTextColor)
+                    }
+                }
+                .buttonStyle(.plain)
             }
-            .buttonStyle(.plain)
 
             composerInputRow
 
-            if let parserPreview = viewModel.parserPreview {
-                liveParserLine(for: parserPreview)
-                    .frame(maxWidth: .infinity)
-            }
+            composerParserPreviewSlot
 
             composerCategorySection
 
@@ -556,9 +615,7 @@ struct HomeView: View {
                 )
             }
 
-            if viewModel.previewTransaction != nil {
-                previewActionRow
-            }
+            previewActionSlot
         }
         .padding(18)
         .background(
@@ -643,19 +700,25 @@ struct HomeView: View {
 
     private var composerCategorySection: some View {
         VStack(alignment: .leading, spacing: 10) {
-            HStack(spacing: 10) {
+            HStack(spacing: composerCategoryTileSpacing) {
                 ForEach(viewModel.primaryCategoriesForSelectedKind) { category in
                     composerCategoryButton(for: category)
                 }
 
                 composerOverflowCategoriesButton
             }
-
-            if viewModel.isRecentCategoriesExpanded, viewModel.overflowCategoriesForSelectedKind.isEmpty == false {
+            .frame(maxWidth: .infinity, alignment: .center)
+        }
+        .overlay(alignment: .bottomTrailing) {
+            if viewModel.isRecentCategoriesExpanded {
                 composerOverflowCategoriesPanel
-                    .transition(.move(edge: .top).combined(with: .opacity))
+                    .frame(width: composerOverflowPanelWidth)
+                    .offset(x: -(composerCategoryTileWidth + composerCategoryTileSpacing), y: -4)
+                    .transition(.scale(scale: 0.96, anchor: .bottomTrailing).combined(with: .opacity))
+                    .zIndex(4)
             }
         }
+        .zIndex(4)
     }
 
     private func suggestedCategoryBanner(for draft: SuggestedCategoryDraft) -> some View {
@@ -697,6 +760,7 @@ struct HomeView: View {
 
     private func composerCategoryButton(for category: Category) -> some View {
         let isSelected = viewModel.selectedCategoryID == category.id
+        let categoryColor = Color(hex: category.colorHex)
 
         return Button {
             viewModel.selectCategory(category)
@@ -710,12 +774,21 @@ struct HomeView: View {
                     .lineLimit(1)
                     .minimumScaleFactor(0.8)
             }
-            .foregroundStyle(isSelected ? composerSelectedForegroundColor : composerPrimaryTextColor)
-            .frame(maxWidth: .infinity)
-            .frame(height: 62)
+            .foregroundStyle(.white)
+            .frame(width: composerCategoryTileWidth, height: composerCategoryTileHeight)
             .background(
-                RoundedRectangle(cornerRadius: 20, style: .continuous)
-                    .fill(isSelected ? AppPalette.teal : Color.white.opacity(0.68))
+                RoundedRectangle(cornerRadius: 18, style: .continuous)
+                    .fill(categoryColor.opacity(isSelected ? 0.98 : 0.78))
+                    .shadow(
+                        color: categoryColor.opacity(isSelected ? 0.24 : 0.12),
+                        radius: isSelected ? 14 : 8,
+                        x: 0,
+                        y: 6
+                    )
+            )
+            .overlay(
+                RoundedRectangle(cornerRadius: 18, style: .continuous)
+                    .stroke(Color.white.opacity(isSelected ? 0.78 : 0.32), lineWidth: isSelected ? 2 : 1)
             )
         }
         .buttonStyle(.plain)
@@ -723,7 +796,6 @@ struct HomeView: View {
 
     private var composerOverflowCategoriesButton: some View {
         Button {
-            guard viewModel.overflowCategoriesForSelectedKind.isEmpty == false else { return }
             withAnimation(.spring(response: 0.24, dampingFraction: 0.9)) {
                 viewModel.isRecentCategoriesExpanded.toggle()
             }
@@ -737,47 +809,365 @@ struct HomeView: View {
                     .lineLimit(1)
             }
             .foregroundStyle(composerPrimaryTextColor)
-            .frame(maxWidth: .infinity)
-            .frame(height: 62)
+            .frame(width: composerCategoryTileWidth, height: composerCategoryTileHeight)
             .background(
-                RoundedRectangle(cornerRadius: 20, style: .continuous)
+                RoundedRectangle(cornerRadius: 18, style: .continuous)
                     .fill(Color.white.opacity(0.68))
             )
         }
         .buttonStyle(.plain)
-        .disabled(viewModel.overflowCategoriesForSelectedKind.isEmpty)
-        .opacity(viewModel.overflowCategoriesForSelectedKind.isEmpty ? 0.45 : 1)
     }
 
     private var composerOverflowCategoriesPanel: some View {
-        let columns = Array(repeating: GridItem(.flexible(), spacing: 10), count: 2)
-
-        return LazyVGrid(columns: columns, spacing: 10) {
-            ForEach(viewModel.overflowCategoriesForSelectedKind) { category in
-                Button {
-                    viewModel.selectCategory(category)
-                } label: {
-                    HStack(spacing: 10) {
-                        Image(systemName: category.icon)
-                            .font(.headline.weight(.bold))
-                            .frame(width: 24, height: 24)
-
-                        Text(environment.copy.localizedCategoryName(category.name))
-                            .font(.subheadline.weight(.bold))
-                            .lineLimit(1)
-
-                        Spacer(minLength: 0)
+        VStack(spacing: 10) {
+            ScrollView(.vertical, showsIndicators: true) {
+                VStack(spacing: 8) {
+                    ForEach(viewModel.dropdownCategoriesForSelectedKind) { category in
+                        composerOverflowCategoryRow(for: category)
                     }
+
+                    composerAddCategoryRow
+                }
+                .padding(10)
+            }
+            .scrollIndicators(.visible)
+            .frame(height: composerOverflowPanelHeight)
+        }
+        .background(
+            RoundedRectangle(cornerRadius: 24, style: .continuous)
+                .fill(Color.white.opacity(0.96))
+                .shadow(color: Color.black.opacity(0.14), radius: 24, x: 0, y: 14)
+        )
+        .overlay(
+            RoundedRectangle(cornerRadius: 24, style: .continuous)
+                .stroke(Color.white.opacity(0.86), lineWidth: 1)
+        )
+    }
+
+    private func composerOverflowCategoryRow(for category: Category) -> some View {
+        let categoryColor = Color(hex: category.colorHex)
+
+        return Button {
+            viewModel.selectCategory(category)
+        } label: {
+            HStack(spacing: 10) {
+                Image(systemName: category.icon)
+                    .font(.headline.weight(.bold))
+                    .frame(width: 24, height: 24)
+
+                Text(environment.copy.localizedCategoryName(category.name))
+                    .font(.subheadline.weight(.bold))
+                    .lineLimit(1)
+
+                Spacer(minLength: 0)
+            }
+            .foregroundStyle(.white)
+            .padding(.horizontal, 14)
+            .frame(height: 48)
+            .background(
+                RoundedRectangle(cornerRadius: 18, style: .continuous)
+                    .fill(categoryColor.opacity(0.86))
+            )
+        }
+        .buttonStyle(.plain)
+    }
+
+    private var composerAddCategoryRow: some View {
+        VStack(spacing: 10) {
+            Button {
+                withAnimation(.spring(response: 0.24, dampingFraction: 0.9)) {
+                    viewModel.isRecentCategoriesExpanded = false
+                    isAddingCategoryFromDropdown = true
+                }
+
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.12) {
+                    isNewCategoryNameFocused = true
+                }
+            } label: {
+                HStack(spacing: 10) {
+                    Image(systemName: "plus.circle.fill")
+                        .font(.headline.weight(.bold))
+
+                    Text(environment.copy.addCategory.uppercased())
+                        .font(.subheadline.weight(.black))
+                        .lineLimit(1)
+
+                    Spacer(minLength: 0)
+                }
+                .foregroundStyle(AppPalette.teal)
+                .padding(.horizontal, 14)
+                .frame(height: 48)
+                .background(
+                    RoundedRectangle(cornerRadius: 18, style: .continuous)
+                        .fill(AppPalette.teal.opacity(0.12))
+                )
+            }
+            .buttonStyle(.plain)
+        }
+    }
+
+    private var categoryCreationOverlay: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack {
+                Text(environment.copy.addCategory)
+                    .font(.headline.weight(.black))
                     .foregroundStyle(composerPrimaryTextColor)
-                    .padding(.horizontal, 14)
-                    .frame(height: 48)
-                    .background(
-                        RoundedRectangle(cornerRadius: 18, style: .continuous)
-                            .fill(Color.white.opacity(0.72))
-                    )
+
+                Spacer(minLength: 0)
+
+                Button {
+                    cancelNewCategoryFromDropdown()
+                } label: {
+                    Text(environment.copy.cancel)
+                        .font(.subheadline.weight(.bold))
+                        .foregroundStyle(composerSecondaryTextColor)
                 }
                 .buttonStyle(.plain)
             }
+
+            TextField(environment.copy.categoryTitle, text: $newCategoryName)
+                .textInputAutocapitalization(.words)
+                .font(.subheadline.weight(.bold))
+                .focused($isNewCategoryNameFocused)
+                .padding(.horizontal, 12)
+                .frame(height: 44)
+                .background(
+                    RoundedRectangle(cornerRadius: 16, style: .continuous)
+                        .fill(Color.black.opacity(0.05))
+                )
+
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 8) {
+                    ForEach(homeCategoryIcons.prefix(12), id: \.self) { icon in
+                        Button {
+                            newCategoryIcon = icon
+                        } label: {
+                            Image(systemName: icon)
+                                .font(.subheadline.weight(.bold))
+                                .foregroundStyle(
+                                    newCategoryIcon == icon ? .white : Color(hex: newCategoryColorHex)
+                                )
+                                .frame(width: 36, height: 36)
+                                .background(
+                                    Circle()
+                                        .fill(
+                                            newCategoryIcon == icon
+                                                ? Color(hex: newCategoryColorHex)
+                                                : Color.black.opacity(0.05)
+                                        )
+                                )
+                        }
+                        .buttonStyle(.plain)
+                    }
+                }
+            }
+
+            HStack(spacing: 7) {
+                ForEach(categoryCreationPresetColors, id: \.self) { colorHex in
+                    Button {
+                        newCategoryColorHex = colorHex
+                        newCategoryCustomColor = Color(hex: colorHex)
+                    } label: {
+                        Circle()
+                            .fill(Color(hex: colorHex))
+                            .frame(width: 26, height: 26)
+                            .overlay(
+                                Circle()
+                                    .stroke(Color.white, lineWidth: newCategoryColorHex == colorHex ? 3 : 0)
+                            )
+                    }
+                    .buttonStyle(.plain)
+                }
+
+                ColorPicker("", selection: newCategoryCustomColorBinding, supportsOpacity: false)
+                    .labelsHidden()
+                    .frame(width: 30, height: 30)
+                    .background(
+                        Circle()
+                            .fill(Color.black.opacity(0.05))
+                    )
+                    .overlay(
+                        Image(systemName: "paintpalette.fill")
+                            .font(.system(size: 15, weight: .bold))
+                            .foregroundStyle(.white)
+                            .allowsHitTesting(false)
+                    )
+            }
+
+            Button {
+                saveNewCategoryFromDropdown()
+            } label: {
+                Text(environment.copy.saveCategory)
+                    .font(.subheadline.weight(.black))
+                    .foregroundStyle(.white)
+                    .frame(maxWidth: .infinity)
+                    .frame(height: 42)
+                    .background(
+                        RoundedRectangle(cornerRadius: 16, style: .continuous)
+                            .fill(Color(hex: newCategoryColorHex))
+                    )
+            }
+            .buttonStyle(.plain)
+            .disabled(newCategoryName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+            .opacity(newCategoryName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? 0.55 : 1)
+        }
+        .padding(14)
+        .frame(maxWidth: 340)
+        .background(
+            RoundedRectangle(cornerRadius: 24, style: .continuous)
+                .fill(Color.white.opacity(0.96))
+                .shadow(color: Color.black.opacity(0.18), radius: 28, x: 0, y: 16)
+        )
+        .overlay(
+            RoundedRectangle(cornerRadius: 24, style: .continuous)
+                .stroke(Color.white.opacity(0.86), lineWidth: 1)
+        )
+    }
+
+    private func saveNewCategoryFromDropdown() {
+        viewModel.addAndSelectCategory(
+            name: newCategoryName,
+            icon: newCategoryIcon,
+            colorHex: newCategoryColorHex
+        )
+        newCategoryName = ""
+        newCategoryIcon = "square.grid.2x2.fill"
+        newCategoryColorHex = "#2A9D8F"
+        newCategoryCustomColor = Color(hex: "#2A9D8F")
+        isAddingCategoryFromDropdown = false
+        isNewCategoryNameFocused = false
+        withAnimation(.spring(response: 0.24, dampingFraction: 0.9)) {
+            viewModel.isRecentCategoriesExpanded = false
+        }
+    }
+
+    private func cancelNewCategoryFromDropdown() {
+        newCategoryName = ""
+        newCategoryIcon = "square.grid.2x2.fill"
+        newCategoryColorHex = "#2A9D8F"
+        newCategoryCustomColor = Color(hex: "#2A9D8F")
+        isNewCategoryNameFocused = false
+        withAnimation(.spring(response: 0.24, dampingFraction: 0.9)) {
+            isAddingCategoryFromDropdown = false
+        }
+
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.08) {
+            guard isComposerPresented else { return }
+            isQuickInputFocused = true
+        }
+    }
+
+    private var transactionDateEditorOverlay: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            HStack {
+                Text(environment.copy.changeTime)
+                    .font(.headline.weight(.black))
+                    .foregroundStyle(composerPrimaryTextColor)
+
+                Spacer(minLength: 0)
+
+                Button {
+                    cancelTransactionDateEditor()
+                } label: {
+                    Text(environment.copy.cancel)
+                        .font(.subheadline.weight(.bold))
+                        .foregroundStyle(composerSecondaryTextColor)
+                }
+                .buttonStyle(.plain)
+            }
+
+            DatePicker(
+                environment.copy.changeTime,
+                selection: $transactionDateDraft,
+                displayedComponents: [.date, .hourAndMinute]
+            )
+            .datePickerStyle(.compact)
+            .labelsHidden()
+            .frame(maxWidth: .infinity, alignment: .leading)
+
+            if viewModel.hasCustomTransactionDate {
+                Button {
+                    resetTransactionDateEditor()
+                } label: {
+                    Text(environment.copy.cancelTimeChanges)
+                        .font(.subheadline.weight(.black))
+                        .foregroundStyle(.white)
+                        .frame(maxWidth: .infinity)
+                        .frame(height: 42)
+                        .background(
+                            RoundedRectangle(cornerRadius: 16, style: .continuous)
+                                .fill(AppPalette.red)
+                        )
+                }
+                .buttonStyle(.plain)
+            }
+
+            Button {
+                saveTransactionDateEditor()
+            } label: {
+                Text(environment.copy.save)
+                    .font(.subheadline.weight(.black))
+                    .foregroundStyle(.white)
+                    .frame(maxWidth: .infinity)
+                    .frame(height: 42)
+                    .background(
+                        RoundedRectangle(cornerRadius: 16, style: .continuous)
+                            .fill(AppPalette.teal)
+                    )
+            }
+            .buttonStyle(.plain)
+        }
+        .padding(14)
+        .frame(maxWidth: 340)
+        .background(
+            RoundedRectangle(cornerRadius: 24, style: .continuous)
+                .fill(Color.white.opacity(0.96))
+                .shadow(color: Color.black.opacity(0.18), radius: 28, x: 0, y: 16)
+        )
+        .overlay(
+            RoundedRectangle(cornerRadius: 24, style: .continuous)
+                .stroke(Color.white.opacity(0.86), lineWidth: 1)
+        )
+    }
+
+    private func openTransactionDateEditor() {
+        transactionDateDraft = viewModel.selectedTransactionDate
+        isNewCategoryNameFocused = false
+        withAnimation(.spring(response: 0.24, dampingFraction: 0.9)) {
+            viewModel.isRecentCategoriesExpanded = false
+            isAddingCategoryFromDropdown = false
+            isTransactionDateEditorPresented = true
+        }
+    }
+
+    private func saveTransactionDateEditor() {
+        viewModel.setTransactionDate(transactionDateDraft)
+        withAnimation(.spring(response: 0.24, dampingFraction: 0.9)) {
+            isTransactionDateEditorPresented = false
+        }
+        restoreComposerInputFocus()
+    }
+
+    private func cancelTransactionDateEditor() {
+        withAnimation(.spring(response: 0.24, dampingFraction: 0.9)) {
+            isTransactionDateEditorPresented = false
+        }
+        restoreComposerInputFocus()
+    }
+
+    private func resetTransactionDateEditor() {
+        viewModel.resetTransactionDate()
+        transactionDateDraft = viewModel.selectedTransactionDate
+        withAnimation(.spring(response: 0.24, dampingFraction: 0.9)) {
+            isTransactionDateEditorPresented = false
+        }
+        restoreComposerInputFocus()
+    }
+
+    private func restoreComposerInputFocus() {
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.08) {
+            guard isComposerPresented else { return }
+            isQuickInputFocused = true
         }
     }
 
@@ -807,6 +1197,19 @@ struct HomeView: View {
         .buttonStyle(.plain)
     }
 
+    @ViewBuilder
+    private var composerParserPreviewSlot: some View {
+        ZStack {
+            if let parserPreview = viewModel.parserPreview {
+                liveParserLine(for: parserPreview)
+                    .frame(maxWidth: .infinity)
+                    .transition(.opacity)
+            }
+        }
+        .frame(maxWidth: .infinity)
+        .frame(height: 44)
+    }
+
     private func liveParserLine(for preview: HomeParserPreview) -> some View {
         let categoryTitle = environment.copy.localizedCategoryName(
             preview.categoryTitle == "General" ? environment.copy.generalCategory : preview.categoryTitle
@@ -814,9 +1217,7 @@ struct HomeView: View {
         let kindColor = viewModel.selectedKind == .income
             ? AppPalette.green
             : AppPalette.red
-        let categoryColor = viewModel.selectedKind == .income
-            ? AppPalette.teal
-            : AppPalette.purple
+        let categoryColor = viewModel.selectedCategory.map { Color(hex: $0.colorHex) } ?? AppPalette.teal
 
         return VStack(spacing: 4) {
             (
@@ -843,6 +1244,13 @@ struct HomeView: View {
         .multilineTextAlignment(.center)
     }
 
+    private var previewActionSlot: some View {
+        previewActionRow
+            .opacity(viewModel.previewTransaction == nil ? 0 : 1)
+            .allowsHitTesting(viewModel.previewTransaction != nil)
+            .accessibilityHidden(viewModel.previewTransaction == nil)
+    }
+
     private var previewActionRow: some View {
         Button {
             viewModel.confirmPreview()
@@ -860,12 +1268,17 @@ struct HomeView: View {
         }
         .buttonStyle(.plain)
         .disabled(viewModel.canSave == false)
-        .opacity(viewModel.canSave ? 1 : 0.5)
+        .opacity(viewModel.previewTransaction == nil ? 0 : (viewModel.canSave ? 1 : 0.5))
     }
 
     private func composerBottomPadding(safeAreaBottom: CGFloat) -> CGFloat {
         let keyboardLift = max(keyboardHeight - safeAreaBottom, 0)
         return keyboardLift + 12
+    }
+
+    private func categoryCreationBottomPadding(safeAreaBottom: CGFloat) -> CGFloat {
+        let keyboardLift = max(keyboardHeight - safeAreaBottom, 0)
+        return keyboardLift + 22
     }
 
     private func handleKeyboardSubmit() {
@@ -909,10 +1322,13 @@ struct HomeView: View {
         focusComposerWorkItem = nil
         viewModel.dismissComposer()
         isQuickInputFocused = false
+        isNewCategoryNameFocused = false
         withAnimation(.spring(response: 0.2, dampingFraction: 0.92)) {
             isComposerPresented = false
         }
         usesSelectionMode = false
+        isAddingCategoryFromDropdown = false
+        isTransactionDateEditorPresented = false
         isValidationBannerVisible = false
         validationBannerText = nil
     }
@@ -1033,8 +1449,111 @@ struct HomeView: View {
         colorScheme == .dark ? Color.black.opacity(0.18) : Color.white.opacity(0.68)
     }
 
-    private var composerSelectedForegroundColor: Color {
-        colorScheme == .dark ? Color.black.opacity(0.84) : .white
+    private var selectedTransactionDateText: String {
+        let date = viewModel.selectedTransactionDate
+        let calendar = Calendar.current
+        let hour = calendar.component(.hour, from: date)
+        let minute = calendar.component(.minute, from: date)
+        let timeText = String(format: "%02d:%02d", hour, minute)
+
+        guard calendar.isDateInToday(date) == false else {
+            return timeText
+        }
+
+        let day = calendar.component(.day, from: date)
+        let monthFormatter = DateFormatter()
+        monthFormatter.locale = Locale(identifier: environment.appLanguage.localeIdentifier)
+        monthFormatter.dateFormat = "LLL"
+        let monthText = monthFormatter.string(from: date)
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+
+        return "\(day) \(monthText), \(timeText)"
+    }
+
+    private var homeCategoryIcons: [String] {
+        [
+            "square.grid.2x2.fill",
+            "fork.knife",
+            "car.fill",
+            "house.fill",
+            "cart.fill",
+            "bag.fill",
+            "bolt.fill",
+            "heart.fill",
+            "gift.fill",
+            "creditcard.fill",
+            "airplane",
+            "graduationcap.fill",
+            "dollarsign.circle.fill",
+            "briefcase.fill",
+            "gamecontroller.fill",
+            "cup.and.saucer.fill"
+        ]
+    }
+
+    private var homeCategoryColors: [String] {
+        [
+            "#2A9D8F",
+            "#F4A261",
+            "#E76F51",
+            "#E63946",
+            "#457B9D",
+            "#6D597A",
+            "#3A86FF",
+            "#06D6A0",
+            "#FFBE0B",
+            "#FB5607"
+        ]
+    }
+
+    private var categoryCreationPresetColors: [String] {
+        Array(homeCategoryColors.dropLast(2))
+    }
+
+    private var newCategoryCustomColorBinding: Binding<Color> {
+        Binding(
+            get: {
+                newCategoryCustomColor
+            },
+            set: { color in
+                newCategoryCustomColor = color
+                if let hexString = color.hexString {
+                    newCategoryColorHex = hexString
+                }
+            }
+        )
+    }
+
+    private var composerOverflowPanelHeight: CGFloat {
+        let availableCategoryRows = viewModel.dropdownCategoriesForSelectedKind.count
+        let visibleCategoryRows = availableCategoryRows == 0
+            ? 0
+            : min(max(availableCategoryRows, 3), 4)
+        let addRowCount = 1
+        let visibleRows = visibleCategoryRows + addRowCount
+        let rowHeight: CGFloat = 48
+        let rowSpacing: CGFloat = 8
+        let verticalPadding: CGFloat = 20
+
+        return CGFloat(visibleRows) * rowHeight
+            + CGFloat(max(visibleRows - 1, 0)) * rowSpacing
+            + verticalPadding
+    }
+
+    private var composerCategoryTileWidth: CGFloat {
+        76
+    }
+
+    private var composerCategoryTileHeight: CGFloat {
+        56
+    }
+
+    private var composerCategoryTileSpacing: CGFloat {
+        8
+    }
+
+    private var composerOverflowPanelWidth: CGFloat {
+        248
     }
 
     private func startOnboardingCTAGlowIfNeeded() {

@@ -42,6 +42,8 @@
 "common.color" = "Color";
 "common.amount" = "Importe";
 "common.note" = "Nota";
+"common.change_time" = "Cambiar hora";
+"common.cancel_time_changes" = "Cancelar cambios";
 "common.category" = "Categoría";
 "onboarding.initial_message" = "Solo registra tus gastos.\nEmpieza con uno";
 "onboarding.initial_home_cta" = "Toca aquí para añadir tu primer gasto";

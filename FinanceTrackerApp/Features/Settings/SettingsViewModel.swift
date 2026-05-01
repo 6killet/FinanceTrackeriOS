@@ -1037,6 +1037,14 @@ struct AppCopy {
         localized("common.note", fallback: "Note")
     }
 
+    var changeTime: String {
+        localized("common.change_time", fallback: "Change time")
+    }
+
+    var cancelTimeChanges: String {
+        localized("common.cancel_time_changes", fallback: "Cancel changes")
+    }
+
     var categoryTitle: String {
         localized("common.category", fallback: "Category")
     }

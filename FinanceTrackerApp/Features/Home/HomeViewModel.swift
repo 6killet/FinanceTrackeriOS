@@ -90,6 +90,13 @@ final class HomeViewModel: ObservableObject {
     }
     @Published var selectedCurrency: String
     @Published var selectedCategoryID: UUID?
+    @Published var selectedTransactionDate = Date() {
+        didSet {
+            guard oldValue != selectedTransactionDate else { return }
+            schedulePreviewRefresh(source: .stateReload)
+        }
+    }
+    @Published var hasCustomTransactionDate = false
     @Published var isRecentCategoriesExpanded = false
     @Published private(set) var availableCurrencies: [String]
     @Published private(set) var recentCategories: [Category] = []
@@ -213,6 +220,10 @@ final class HomeViewModel: ObservableObject {
         return allCategories.filter { primaryIDs.contains($0.id) == false }
     }
 
+    var dropdownCategoriesForSelectedKind: [Category] {
+        overflowCategoriesForSelectedKind
+    }
+
     var selectedCategory: Category? {
         allCategories.first(where: { $0.id == selectedCategoryID })
     }
@@ -268,6 +279,8 @@ final class HomeViewModel: ObservableObject {
         parserMatchedCategoryID = nil
         currentAliasCandidates = []
         hasManualCategoryOverride = false
+        selectedTransactionDate = Date()
+        hasCustomTransactionDate = false
         isRecentCategoriesExpanded = false
     }
 
@@ -314,8 +327,39 @@ final class HomeViewModel: ObservableObject {
         schedulePreviewRefresh(source: .stateReload)
     }
 
+    func addAndSelectCategory(name: String, icon: String, colorHex: String) {
+        let trimmedName = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard trimmedName.isEmpty == false else { return }
+
+        if let existingCategory = allCategories.first(where: { normalizedCategoryName($0.name) == normalizedCategoryName(trimmedName) }) {
+            selectCategory(existingCategory)
+            return
+        }
+
+        let category = Category(name: trimmedName, icon: icon, colorHex: colorHex)
+        store.addCategory(category)
+        selectedCategoryID = category.id
+        hasManualCategoryOverride = true
+        isRecentCategoriesExpanded = false
+
+        let alias = CategoryAlias(phrase: trimmedName, categoryID: category.id)
+        categoryAliasRepository.save(alias)
+        learnedAliases.append(alias)
+        schedulePreviewRefresh(source: .stateReload)
+    }
+
     func setCurrency(_ currency: String) {
         selectedCurrency = currency
+    }
+
+    func setTransactionDate(_ date: Date) {
+        selectedTransactionDate = date
+        hasCustomTransactionDate = true
+    }
+
+    func resetTransactionDate() {
+        selectedTransactionDate = Date()
+        hasCustomTransactionDate = false
     }
 
     func syncAvailableCurrencies(with currencies: [String], preferredCurrency: String) {
@@ -466,7 +510,7 @@ final class HomeViewModel: ObservableObject {
             currencyCode: effectiveCurrencyCode,
             category: previewCategory,
             note: parsingResult.note,
-            createdAt: Date()
+            createdAt: selectedTransactionDate
         )
     }
 
@@ -528,6 +572,12 @@ final class HomeViewModel: ObservableObject {
 
     private func decimalText(_ value: Decimal) -> String {
         NSDecimalNumber(decimal: value).stringValue
+    }
+
+    private func normalizedCategoryName(_ value: String) -> String {
+        value
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+            .folding(options: [.caseInsensitive, .diacriticInsensitive], locale: .current)
     }
 
     private var igguDailyState: IgguDailyState {

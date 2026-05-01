@@ -42,6 +42,8 @@
 "common.color" = "Color";
 "common.amount" = "Amount";
 "common.note" = "Note";
+"common.change_time" = "Change time";
+"common.cancel_time_changes" = "Cancel changes";
 "common.category" = "Category";
 "onboarding.initial_message" = "Just log your expenses.\nStart with one";
 "onboarding.initial_home_cta" = "Tap here to add your first expense";

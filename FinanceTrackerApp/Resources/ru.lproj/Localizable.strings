@@ -42,6 +42,8 @@
 "common.color" = "Цвет";
 "common.amount" = "Сумма";
 "common.note" = "Заметка";
+"common.change_time" = "Изменить время";
+"common.cancel_time_changes" = "Отменить изменения";
 "common.category" = "Категория";
 "onboarding.initial_message" = "Просто записывай траты.\nНачни с одной";
 "onboarding.initial_home_cta" = "Нажми сюда, чтобы добавить первый расход";
