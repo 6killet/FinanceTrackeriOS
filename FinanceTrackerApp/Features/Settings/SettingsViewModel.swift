@@ -277,6 +277,10 @@ struct AppCopy {
             return localized("iggu.day1.after_first_entry", fallback: "Nice. Now you know at least one expense. Tomorrow we add one more.")
         }
 
+        if (3...4).contains(todayEntriesCount) {
+            return randomizedIgguThirdFourthEntryMessage(dayNumber: dayNumber, todayEntriesCount: todayEntriesCount)
+        }
+
         switch dayNumber {
         case 2...10:
             return localized("iggu.day\(dayNumber).\(igguStateKey(state))", fallback: randomizedIgguMessage(state: state, dayNumber: dayNumber, todayEntriesCount: todayEntriesCount))
@@ -324,6 +328,21 @@ struct AppCopy {
         }
 
         let index = abs(dayNumber * offset + todayEntriesCount) % phrases.count
+        return phrases[index]
+    }
+
+    private func randomizedIgguThirdFourthEntryMessage(dayNumber: Int, todayEntriesCount: Int) -> String {
+        let phrases = localizedOptions(
+            "iggu.random.third_fourth_entry",
+            count: 100,
+            fallback: []
+        )
+
+        guard phrases.isEmpty == false else {
+            return randomizedIgguMessage(state: .few, dayNumber: dayNumber, todayEntriesCount: todayEntriesCount)
+        }
+
+        let index = abs(dayNumber * 89 + todayEntriesCount * 31) % phrases.count
         return phrases[index]
     }
 
