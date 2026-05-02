@@ -29,7 +29,11 @@ struct BigPictureView: View {
         self.transactions = transactions
         self.categories = categories
 
-        let initialVisibleKinds = BigPictureWidgetCatalog.visibleKinds(for: transactions, now: Date())
+        let initialVisibleKinds = BigPictureWidgetCatalog.visibleKinds(
+            for: transactions,
+            now: Date(),
+            pictureLevel: BigPictureWidgetCatalog.pictureLevel(from: transactions)
+        )
         let initialStreak = BigPictureWidgetCatalog.currentStreak(from: transactions, now: Date())
         _widgets = State(
             initialValue: BigPictureWidgetCatalog.defaultItems(
@@ -223,7 +227,11 @@ struct BigPictureView: View {
 
     private func applyUnlockRules() {
         let streakCount = BigPictureWidgetCatalog.currentStreak(from: transactions, now: Date())
-        let visibleKinds = BigPictureWidgetCatalog.visibleKinds(for: transactions, now: Date())
+        let visibleKinds = BigPictureWidgetCatalog.visibleKinds(
+            for: transactions,
+            now: Date(),
+            pictureLevel: environment.container.transactionStore.streak().pictureLevel
+        )
         widgets = BigPictureWidgetCatalog.defaultItems(
             visibleKinds: visibleKinds,
             streakCount: streakCount

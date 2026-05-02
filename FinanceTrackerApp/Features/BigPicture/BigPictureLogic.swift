@@ -1,12 +1,20 @@
 import SwiftUI
 
-private func historicalStreakCount(from transactions: [Transaction]) -> Int {
-    let uniqueDays = Set(transactions.map { Calendar.current.startOfDay(for: $0.occurredAt) }).sorted()
+private func currentStreakCount(from transactions: [Transaction], now: Date) -> Int {
+    let calendar = Calendar.current
+    let uniqueDays = Set(transactions.map { calendar.startOfDay(for: $0.occurredAt) }).sorted()
     let streakCalculator = StreakCalculator()
-
-    return uniqueDays.reduce(Streak()) { current, day in
+    let historicalStreak = uniqueDays.reduce(Streak()) { current, day in
         streakCalculator.updateStreak(current: current, newTransactionDate: day)
-    }.currentCount
+    }
+
+    guard let lastActivityDate = historicalStreak.lastActivityDate else { return 0 }
+
+    let today = calendar.startOfDay(for: now)
+    let lastDay = calendar.startOfDay(for: lastActivityDate)
+    let daysSinceLastActivity = calendar.dateComponents([.day], from: lastDay, to: today).day ?? 0
+
+    return daysSinceLastActivity <= 1 ? historicalStreak.currentCount : 0
 }
 
 enum BigPictureResizeAxisLock: Equatable {
@@ -42,16 +50,16 @@ enum BigPictureWidgetCatalog {
         ]
     }
 
-    static func visibleKinds(for transactions: [Transaction], now: Date) -> [BigPictureWidgetKind] {
-        visibleKinds(for: transactions, now: now, forceAllUnlocked: false)
+    static func visibleKinds(for transactions: [Transaction], now: Date, pictureLevel: Int? = nil) -> [BigPictureWidgetKind] {
+        visibleKinds(for: transactions, now: now, pictureLevel: pictureLevel, forceAllUnlocked: false)
     }
 
-    static func visibleKinds(for transactions: [Transaction], now: Date, forceAllUnlocked: Bool) -> [BigPictureWidgetKind] {
+    static func visibleKinds(for transactions: [Transaction], now: Date, pictureLevel: Int? = nil, forceAllUnlocked: Bool) -> [BigPictureWidgetKind] {
         if forceAllUnlocked {
             return BigPictureWidgetKind.allCases
         }
 
-        let metrics = BigPictureUnlockMetrics.make(transactions: transactions, now: now)
+        let metrics = BigPictureUnlockMetrics.make(transactions: transactions, now: now, pictureLevel: pictureLevel)
         let baseKinds: [BigPictureWidgetKind] = [.character, .streak]
         let additionalKinds = BigPictureWidgetKind.unlockableCases
             .filter { isUnlocked($0, metrics: metrics) }
@@ -99,7 +107,7 @@ enum BigPictureWidgetCatalog {
     }
 
     private static func isUnlocked(_ kind: BigPictureWidgetKind, metrics: BigPictureUnlockMetrics) -> Bool {
-        guard metrics.streakCount >= unlockThreshold(for: kind) else { return false }
+        guard metrics.pictureLevel >= unlockThreshold(for: kind) else { return false }
 
         switch kind {
         case .character, .streak:
@@ -154,7 +162,11 @@ enum BigPictureWidgetCatalog {
 
     static func currentStreak(from transactions: [Transaction], now: Date) -> Int {
         let activeTransactions = transactions.filter { $0.deletedAt == nil }
-        return historicalStreakCount(from: activeTransactions)
+        return currentStreakCount(from: activeTransactions, now: now)
+    }
+
+    static func pictureLevel(from transactions: [Transaction]) -> Int {
+        Set(transactions.filter { $0.deletedAt == nil }.map { Calendar.current.startOfDay(for: $0.occurredAt) }).count
     }
 }
 
@@ -199,6 +211,7 @@ enum BigPictureWidgetKind: String, CaseIterable, Hashable {
 
 private struct BigPictureUnlockMetrics {
     let streakCount: Int
+    let pictureLevel: Int
     let totalTransactionsCount: Int
     let expenseTransactionsCount: Int
     let expenseTransactionsWithCategoriesCount: Int
@@ -208,7 +221,7 @@ private struct BigPictureUnlockMetrics {
     let daysWithExpenseDataCount: Int
     let elapsedDaysSinceFirstTransaction: Int
 
-    static func make(transactions: [Transaction], now: Date) -> BigPictureUnlockMetrics {
+    static func make(transactions: [Transaction], now: Date, pictureLevel: Int? = nil) -> BigPictureUnlockMetrics {
         let calendar = Calendar.current
         let activeTransactions = transactions.filter { $0.deletedAt == nil }
         let groupedByDay = Dictionary(grouping: activeTransactions) { transaction in
@@ -217,6 +230,7 @@ private struct BigPictureUnlockMetrics {
         let expenseTransactions = activeTransactions.filter { $0.type == .expense }
         let incomeTransactions = activeTransactions.filter { $0.type == .income }
         let streakCount = BigPictureWidgetCatalog.currentStreak(from: activeTransactions, now: now)
+        let resolvedPictureLevel = max(pictureLevel ?? 0, groupedByDay.count)
         let firstTransactionDate = activeTransactions.map(\.occurredAt).min()
         let elapsedDaysSinceFirstTransaction: Int
 
@@ -230,6 +244,7 @@ private struct BigPictureUnlockMetrics {
 
         return BigPictureUnlockMetrics(
             streakCount: streakCount,
+            pictureLevel: resolvedPictureLevel,
             totalTransactionsCount: activeTransactions.count,
             expenseTransactionsCount: expenseTransactions.count,
             expenseTransactionsWithCategoriesCount: expenseTransactions.filter { $0.category.name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty == false }.count,
@@ -423,7 +438,7 @@ struct BigPictureSnapshot {
         let averageDailyExpense = max(lastThirtyDayExpenses.reduce(0) { $0 + normalizedMinorUnits(for: $1) } / 30, 1)
         let todayTransactionCount = todayTransactions.count
         let averageEntriesPerDay = activeTransactions.isEmpty ? 0 : Double(activeTransactions.count) / Double(max(BigPictureUnlockMetrics.make(transactions: activeTransactions, now: now).activeDaysCount, 1))
-        let streakCount = historicalStreakCount(from: activeTransactions)
+        let streakCount = currentStreakCount(from: activeTransactions, now: now)
         let unlockMetrics = BigPictureUnlockMetrics.make(transactions: activeTransactions, now: now)
 
         let burnRate = Double(todayExpenseTotal) / Double(max(averageDailyExpense, 1))
@@ -544,15 +559,6 @@ struct BigPictureSnapshot {
         }
 
         return prefix + numberText
-    }
-
-    private static func historicalStreakCount(from transactions: [Transaction]) -> Int {
-        let uniqueDays = Set(transactions.map { Calendar.current.startOfDay(for: $0.occurredAt) }).sorted()
-        let streakCalculator = StreakCalculator()
-
-        return uniqueDays.reduce(Streak()) { current, day in
-            streakCalculator.updateStreak(current: current, newTransactionDate: day)
-        }.currentCount
     }
 
     private static func appDayNumber(from transactions: [Transaction], now: Date, calendar: Calendar) -> Int {

@@ -43,7 +43,7 @@ final class TransactionStore: ObservableObject {
     func load() {
         categories = categoryRepository.getAll()
         transactions = repository.getAll()
-        streakRepository.save(makeStreak(from: transactions))
+        streakRepository.save(makeStreak(from: transactions, previousStreak: streakRepository.get()))
     }
 
     func add(_ transaction: Transaction) {
@@ -129,11 +129,38 @@ final class TransactionStore: ObservableObject {
         load()
     }
 
-    private func makeStreak(from transactions: [Transaction]) -> Streak {
-        let uniqueDays = Set(transactions.map { Calendar.current.startOfDay(for: $0.createdAt) }).sorted()
-
-        return uniqueDays.reduce(Streak()) { current, day in
+    private func makeStreak(from transactions: [Transaction], previousStreak: Streak = Streak()) -> Streak {
+        let calendar = Calendar.current
+        let uniqueDays = Set(transactions.map { calendar.startOfDay(for: $0.createdAt) }).sorted()
+        let transactionDayKeys = Set(uniqueDays.map { Streak.pictureDayKey(for: $0, calendar: calendar) })
+        let pictureActiveDayKeys = previousStreak.pictureActiveDayKeys.union(transactionDayKeys)
+        let historicalStreak = uniqueDays.reduce(
+            Streak(
+                pictureLevel: previousStreak.pictureLevel,
+                pictureActiveDayKeys: pictureActiveDayKeys
+            )
+        ) { current, day in
             streakCalculator.updateStreak(current: current, newTransactionDate: day)
         }
+        let pictureLevel = max(previousStreak.pictureLevel, pictureActiveDayKeys.count)
+
+        guard let lastActivityDate = historicalStreak.lastActivityDate else {
+            return Streak(
+                pictureLevel: pictureLevel,
+                pictureActiveDayKeys: pictureActiveDayKeys
+            )
+        }
+
+        let today = calendar.startOfDay(for: Date())
+        let lastDay = calendar.startOfDay(for: lastActivityDate)
+        let daysSinceLastActivity = calendar.dateComponents([.day], from: lastDay, to: today).day ?? 0
+        let currentCount = daysSinceLastActivity <= 1 ? historicalStreak.currentCount : 0
+
+        return Streak(
+            currentCount: currentCount,
+            lastActivityDate: lastActivityDate,
+            pictureLevel: pictureLevel,
+            pictureActiveDayKeys: pictureActiveDayKeys
+        )
     }
 }

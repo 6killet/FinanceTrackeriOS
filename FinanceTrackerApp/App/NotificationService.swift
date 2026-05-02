@@ -232,8 +232,8 @@ final class NotificationService {
         let calendar = makeCalendar(timezoneIdentifier: profile.timezoneIdentifier)
 
         let streakMilestones = [3, 7, 14, 30]
-        let previousStreak = currentStreak(from: previousTransactions, calendar: calendar)
-        let currentStreak = currentStreak(from: currentTransactions, calendar: calendar)
+        let previousStreak = currentStreak(from: previousTransactions, now: now, calendar: calendar)
+        let currentStreak = currentStreak(from: currentTransactions, now: now, calendar: calendar)
 
         if let milestone = streakMilestones.first(where: { previousStreak < $0 && currentStreak >= $0 }) {
             return .streak(milestone)
@@ -328,13 +328,20 @@ final class NotificationService {
         return 0
     }
 
-    private func currentStreak(from transactions: [Transaction], calendar: Calendar) -> Int {
+    private func currentStreak(from transactions: [Transaction], now: Date, calendar: Calendar) -> Int {
         let uniqueDays = Set(transactions.map { calendar.startOfDay(for: $0.occurredAt) }).sorted()
         let calculator = StreakCalculator(calendar: calendar)
-
-        return uniqueDays.reduce(Streak()) { current, day in
+        let historicalStreak = uniqueDays.reduce(Streak()) { current, day in
             calculator.updateStreak(current: current, newTransactionDate: day)
-        }.currentCount
+        }
+
+        guard let lastActivityDate = historicalStreak.lastActivityDate else { return 0 }
+
+        let today = calendar.startOfDay(for: now)
+        let lastDay = calendar.startOfDay(for: lastActivityDate)
+        let daysSinceLastActivity = calendar.dateComponents([.day], from: lastDay, to: today).day ?? 0
+
+        return daysSinceLastActivity <= 1 ? historicalStreak.currentCount : 0
     }
 
     private func entriesCount(on day: Date, transactions: [Transaction], calendar: Calendar) -> Int {

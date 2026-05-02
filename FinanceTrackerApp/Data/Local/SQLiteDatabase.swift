@@ -3,7 +3,7 @@ import SQLite3
 
 final class SQLiteDatabase {
     private enum SchemaVersion {
-        static let current = 5
+        static let current = 7
     }
 
     enum DatabaseError: Error {
@@ -145,6 +145,16 @@ final class SQLiteDatabase {
                 try migrateToV5()
                 try setSchemaVersion(5)
             }
+
+            if currentVersion < 6 {
+                try migrateToV6()
+                try setSchemaVersion(6)
+            }
+
+            if currentVersion < 7 {
+                try migrateToV7()
+                try setSchemaVersion(7)
+            }
         }
     }
 
@@ -170,7 +180,9 @@ final class SQLiteDatabase {
             CREATE TABLE IF NOT EXISTS streak_state (
                 id INTEGER PRIMARY KEY CHECK (id = 1),
                 current_count INTEGER NOT NULL,
-                last_activity_date REAL
+                last_activity_date REAL,
+                picture_level INTEGER NOT NULL DEFAULT 0,
+                picture_active_day_keys TEXT NOT NULL DEFAULT ''
             );
             """
         )
@@ -232,6 +244,14 @@ final class SQLiteDatabase {
 
     private func migrateToV5() throws {
         try addColumnIfNeeded(table: "transactions", column: "currency_code", definition: "TEXT NOT NULL DEFAULT 'USD'")
+    }
+
+    private func migrateToV6() throws {
+        try addColumnIfNeeded(table: "streak_state", column: "picture_level", definition: "INTEGER NOT NULL DEFAULT 0")
+    }
+
+    private func migrateToV7() throws {
+        try addColumnIfNeeded(table: "streak_state", column: "picture_active_day_keys", definition: "TEXT NOT NULL DEFAULT ''")
     }
 
     private func schemaVersion() throws -> Int {

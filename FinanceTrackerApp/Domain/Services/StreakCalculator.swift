@@ -8,12 +8,26 @@ struct StreakCalculator {
     }
 
     func updateStreak(current: Streak, newTransactionDate: Date) -> Streak {
+        let pictureActiveDayKeys = current.pictureActiveDayKeys.union([
+            Streak.pictureDayKey(for: newTransactionDate, calendar: calendar)
+        ])
+
         guard let lastActivityDate = current.lastActivityDate else {
-            return Streak(currentCount: 1, lastActivityDate: newTransactionDate)
+            return Streak(
+                currentCount: 1,
+                lastActivityDate: newTransactionDate,
+                pictureLevel: max(current.pictureLevel, pictureActiveDayKeys.count),
+                pictureActiveDayKeys: pictureActiveDayKeys
+            )
         }
 
         if calendar.isDate(lastActivityDate, inSameDayAs: newTransactionDate) {
-            return current
+            return Streak(
+                currentCount: current.currentCount,
+                lastActivityDate: current.lastActivityDate,
+                pictureLevel: max(current.pictureLevel, pictureActiveDayKeys.count),
+                pictureActiveDayKeys: pictureActiveDayKeys
+            )
         }
 
         let lastDay = calendar.startOfDay(for: lastActivityDate)
@@ -23,10 +37,17 @@ struct StreakCalculator {
         if dayDifference == 1 {
             return Streak(
                 currentCount: current.currentCount + 1,
-                lastActivityDate: newTransactionDate
+                lastActivityDate: newTransactionDate,
+                pictureLevel: max(current.pictureLevel, pictureActiveDayKeys.count),
+                pictureActiveDayKeys: pictureActiveDayKeys
             )
         }
 
-        return Streak(currentCount: 1, lastActivityDate: newTransactionDate)
+        return Streak(
+            currentCount: 1,
+            lastActivityDate: newTransactionDate,
+            pictureLevel: max(current.pictureLevel, pictureActiveDayKeys.count),
+            pictureActiveDayKeys: pictureActiveDayKeys
+        )
     }
 }
