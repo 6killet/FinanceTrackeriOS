@@ -1,0 +1,35 @@
+# macOS
+.DS_Store
+
+# Xcode user state
+*.xcuserstate
+*.xcscmblueprint
+xcuserdata/
+*.xccheckout
+
+# Xcode build products and caches
+.build/
+Build/
+BuildArtifacts/
+DerivedData/
+*.build/
+*.pbxuser
+*.mode1v3
+*.mode2v3
+*.perspectivev3
+
+# Swift Package Manager
+.swiftpm/
+Packages/
+
+# App archives and signing exports
+*.xcarchive
+*.ipa
+*.dSYM.zip
+*.dSYM
+ExportOptions.plist
+
+# Logs and temporary files
+*.log
+tmp/
+temp/

@@ -1,2 +1,0 @@
-Target dependency graph (1 target)
-Target 'FinanceTrackerApp' in project 'FinanceTrackerApp' (no dependencies)
