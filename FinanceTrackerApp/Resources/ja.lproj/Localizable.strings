@@ -62,9 +62,6 @@
 "home.composer_save" = "記録を保存";
 "home.incomplete_entry_warning" = "保存するには情報が足りないようです";
 "home.type_amount_first" = "まず金額を入力してください";
-"history.coach_intro" = "お金が本当に消えていく場所はここです";
-"history.coach_picture_prompt" = "こちらに切り替え\nここで全体像が見えます";
-"history.coach_picture_intro" = "大事なものはすべてここに\n記録するほど理解が深まります";
 "history.empty_title" = "まだ何もありません";
 "history.empty_subtitle" = "支出と収入を記録すると、お金の履歴がここに表示されます。";
 "history.edit_transaction" = "取引を編集";

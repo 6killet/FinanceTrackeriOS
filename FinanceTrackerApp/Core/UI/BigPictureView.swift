@@ -19,10 +19,6 @@ struct BigPictureView: View {
     @State private var resizingPreviewSize: BigPictureWidgetSize?
     @State private var resizingTranslation: CGSize = .zero
     @State private var resizingAxisLock: BigPictureResizeAxisLock?
-    @State private var coachAnimationTrigger = 0
-    @State private var coachTask: Task<Void, Never>?
-    @State private var coachOverlayVisible = false
-    @State private var coachOverlayTask: Task<Void, Never>?
 
     init(copy: AppCopy, transactions: [Transaction], categories: [Category]) {
         self.copy = copy
@@ -101,13 +97,6 @@ struct BigPictureView: View {
                 .padding(.bottom, bottomPadding)
                 .frame(maxWidth: .infinity, alignment: .topLeading)
             }
-            .allowsHitTesting(isPictureCoachActive == false)
-            .overlay {
-                if isPictureCoachActive {
-                    Color.black.opacity(0.001)
-                        .ignoresSafeArea()
-                }
-            }
             .onDisappear {
                 draggedWidgetID = nil
                 draggedWidgetStartFrame = .zero
@@ -118,21 +107,12 @@ struct BigPictureView: View {
                 resizingPreviewSize = nil
                 resizingTranslation = .zero
                 resizingAxisLock = nil
-                coachTask?.cancel()
-                coachOverlayTask?.cancel()
-                coachOverlayVisible = false
             }
             .onAppear {
                 applyUnlockRules()
-                updateCoachTask()
-                updateCoachOverlayVisibility()
             }
             .onChange(of: transactions) { _, _ in
                 applyUnlockRules()
-            }
-            .onChange(of: environment.historyCoachPhase) { _, _ in
-                updateCoachTask()
-                updateCoachOverlayVisibility()
             }
         }
         .background {
@@ -160,68 +140,6 @@ struct BigPictureView: View {
                     .offset(x: 155, y: 330)
             }
             .ignoresSafeArea()
-        }
-        .overlay {
-            if isPictureCoachActive && coachOverlayVisible {
-                GeometryReader { proxy in
-                    IgguCoachOverlayCard(
-                        text: environment.copy.historyCoachPictureIntroMessage,
-                        animationTrigger: coachAnimationTrigger,
-                        copy: copy,
-                        textSize: 19,
-                        millisecondsPerCharacter: 70
-                    )
-                    .padding(.horizontal, 18)
-                    .padding(.top, max(proxy.safeAreaInsets.top + 118, 140))
-                }
-                .animation(.spring(response: 0.46, dampingFraction: 0.86), value: environment.historyCoachPhase)
-            }
-        }
-    }
-
-    private var isPictureCoachActive: Bool {
-        environment.historyCoachPhase == .pictureIntro
-    }
-
-    private func updateCoachTask() {
-        coachTask?.cancel()
-
-        guard environment.historyCoachPhase == .pictureIntro else { return }
-        coachAnimationTrigger += 1
-        let message = environment.copy.historyCoachPictureIntroMessage
-
-        coachTask = Task {
-            let delay = UInt64(message.count) * 70 + 1_000
-            try? await Task.sleep(nanoseconds: delay * 1_000_000)
-            guard Task.isCancelled == false else { return }
-
-            await MainActor.run {
-                environment.finishHistoryCoach()
-            }
-        }
-    }
-
-    private func updateCoachOverlayVisibility() {
-        coachOverlayTask?.cancel()
-
-        guard isPictureCoachActive else {
-            withAnimation(.easeOut(duration: 0.18)) {
-                coachOverlayVisible = false
-            }
-            return
-        }
-
-        guard coachOverlayVisible == false else { return }
-
-        coachOverlayTask = Task {
-            try? await Task.sleep(nanoseconds: 100_000_000)
-            guard Task.isCancelled == false else { return }
-
-            await MainActor.run {
-                withAnimation(.spring(response: 0.46, dampingFraction: 0.86)) {
-                    coachOverlayVisible = true
-                }
-            }
         }
     }
 

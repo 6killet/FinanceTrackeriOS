@@ -14,6 +14,18 @@ struct HomeView: View {
     @State private var promptShimmerOffset: CGFloat = -220
     @State private var onboardingCTAAccentOpacity: CGFloat = 0.2
     @State private var onboardingCTAUnderlineScale: CGFloat = 0.88
+    @State private var interfaceIntroAnimationTrigger = 0
+    @State private var isInterfaceIntroTextFinished = false
+    @State private var isInterfaceIntroSkipVisible = false
+    @State private var hasInterfaceIntroInteractionStarted = false
+    @State private var interfaceIntroPulseScale: CGFloat = 1
+    @State private var parserDemoHintTrigger = 0
+    @State private var isParserDemoHintVisible = false
+    @State private var hasParserDemoRun = false
+    @State private var isParserDemoRunning = false
+    @State private var isApplyingParserDemoInput = false
+    @State private var parserDemoExpectedInput: String?
+    @State private var parserDemoTask: Task<Void, Never>?
     @State private var composerShakeTrigger = 0
     @State private var validationBannerText: String?
     @State private var validationBannerStyle: ComposerBannerStyle = .warning
@@ -65,15 +77,26 @@ struct HomeView: View {
         }
         .overlay(alignment: .bottom) {
             GeometryReader { proxy in
+                let bottomPadding = composerBottomPadding(safeAreaBottom: proxy.safeAreaInsets.bottom)
+
                 composerPanel
                     .modifier(HomeShakeEffect(trigger: CGFloat(composerShakeTrigger)))
                     .padding(.horizontal, 18)
-                    .padding(.bottom, composerBottomPadding(safeAreaBottom: proxy.safeAreaInsets.bottom))
+                    .padding(.bottom, bottomPadding)
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
                     .offset(y: isComposerPresented ? 0 : 420)
                     .opacity(isComposerPresented ? 1 : 0)
                     .allowsHitTesting(isComposerPresented)
                     .animation(.spring(response: 0.2, dampingFraction: 0.92), value: isComposerPresented)
+
+                if isParserDemoHintVisible {
+                    parserDemoHint
+                        .padding(.horizontal, 18)
+                        .padding(.top, max(proxy.safeAreaInsets.top + 12, 72))
+                        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+                        .transition(.move(edge: .top).combined(with: .opacity))
+                        .allowsHitTesting(false)
+                }
             }
         }
         .overlay {
@@ -171,14 +194,29 @@ struct HomeView: View {
         .onChange(of: viewModel.todayEntriesCount) { _, _ in
             triggerIgguMessageAnimation()
         }
+        .onChange(of: viewModel.rawInput) { _, _ in
+            guard isParserDemoRunning, isApplyingParserDemoInput == false else { return }
+            guard viewModel.rawInput != parserDemoExpectedInput else { return }
+            cancelParserDemo(transferFocusToUser: true, clearsInput: false)
+        }
         .onChange(of: environment.initialOnboardingStep) { _, newValue in
             startOnboardingCTAGlowIfNeeded()
+            updateInterfaceIntroPulse()
+            if newValue == .interfaceIntro {
+                interfaceIntroAnimationTrigger += 1
+                isInterfaceIntroTextFinished = false
+                isInterfaceIntroSkipVisible = false
+                hasInterfaceIntroInteractionStarted = false
+                hasParserDemoRun = false
+                cancelParserDemo(transferFocusToUser: false, clearsInput: true)
+            }
             if newValue == nil {
                 triggerIgguMessageAnimation()
             }
         }
         .onChange(of: environment.router.selectedScreen) { _, _ in
             startOnboardingCTAGlowIfNeeded()
+            updateInterfaceIntroPulse()
             scheduleInputWarmupIfNeeded()
         }
     }
@@ -188,9 +226,15 @@ struct HomeView: View {
                 VStack(spacing: 0) {
                     Spacer(minLength: max(proxy.size.height * 0.04, 20))
 
-                igguHeroTile(screenHeight: proxy.size.height)
+                if isInterfaceIntroActive == false {
+                    igguHeroTile(screenHeight: proxy.size.height)
+                }
 
-                homeStatsRow
+                if isInterfaceIntroActive {
+                    interfaceIntroIgguBlock
+                } else {
+                    homeStatsRow
+                }
 
                 Spacer(minLength: max(proxy.size.height * 0.04, 18))
 
@@ -270,6 +314,80 @@ struct HomeView: View {
             )
         }
         .padding(.top, 10)
+    }
+
+    private var interfaceIntroIgguBlock: some View {
+        VStack(spacing: 12) {
+            VStack(alignment: .leading, spacing: 12) {
+                Text(environment.copy.igguLabel)
+                    .font(.system(size: 11, weight: .black, design: .rounded))
+                    .foregroundStyle(AppPalette.orange.opacity(0.78))
+                    .tracking(1.2)
+
+                HomeInterfaceIntroTypewriterText(
+                    segments: [
+                        .init(text: environment.copy.onboardingInterfaceLine1, pauseAfterMilliseconds: 700),
+                        .init(text: "\n\(environment.copy.onboardingInterfaceLine2)", pauseAfterMilliseconds: 700),
+                        .init(text: "\n\(environment.copy.onboardingInterfaceLine3)", pauseAfterMilliseconds: 700),
+                        .init(text: "\n\(environment.copy.onboardingInterfaceLine4)", pauseAfterMilliseconds: 700),
+                        .init(text: "\n\(environment.copy.onboardingInterfaceLine5)", pauseAfterMilliseconds: 0)
+                    ],
+                    animationTrigger: interfaceIntroAnimationTrigger,
+                    font: .system(size: 19, weight: .black, design: .rounded),
+                    color: homeLauncherTextColor,
+                    lineSpacing: 5,
+                    onFinished: {
+                        guard isInterfaceIntroActive else { return }
+                        withAnimation(.easeOut(duration: 0.24)) {
+                            isInterfaceIntroTextFinished = true
+                        }
+                        updateInterfaceIntroPulse()
+                        Task {
+                            try? await Task.sleep(for: .seconds(5))
+                            guard Task.isCancelled == false else { return }
+                            await MainActor.run {
+                                guard isInterfaceIntroActive else { return }
+                                withAnimation(.easeOut(duration: 0.24)) {
+                                    isInterfaceIntroSkipVisible = true
+                                }
+                            }
+                        }
+                    }
+                )
+                .fixedSize(horizontal: false, vertical: true)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.horizontal, 18)
+            .padding(.vertical, 18)
+            .background(
+                RoundedRectangle(cornerRadius: 24, style: .continuous)
+                    .fill(Color.white.opacity(0.70))
+            )
+            .overlay(
+                RoundedRectangle(cornerRadius: 24, style: .continuous)
+                    .stroke(Color.white.opacity(0.72), lineWidth: 1)
+            )
+            .shadow(color: AppPalette.orange.opacity(0.10), radius: 22, x: 0, y: 12)
+
+            Button {
+                environment.completeInitialInterfaceIntro()
+            } label: {
+                Text(environment.copy.onboardingInterfaceSkip)
+                    .font(.system(size: 13, weight: .bold, design: .rounded))
+                    .foregroundStyle(homeLauncherPlaceholderColor.opacity(0.72))
+            }
+            .buttonStyle(.plain)
+            .opacity(isInterfaceIntroSkipVisible ? 1 : 0)
+            .allowsHitTesting(isInterfaceIntroSkipVisible)
+        }
+        .padding(.top, 10)
+        .onAppear {
+            interfaceIntroAnimationTrigger += 1
+            isInterfaceIntroTextFinished = false
+            isInterfaceIntroSkipVisible = false
+            hasInterfaceIntroInteractionStarted = false
+            updateInterfaceIntroPulse()
+        }
     }
 
     private var igguDailyMessage: String {
@@ -371,6 +489,7 @@ struct HomeView: View {
 
     private func quickInputLauncher(screenHeight: CGFloat) -> some View {
         Button {
+            handleInterfaceIntroInteractionIfNeeded()
             openComposer(selectionMode: false)
         } label: {
             Group {
@@ -400,6 +519,7 @@ struct HomeView: View {
             .shadow(color: onboardingCTAActive ? AppPalette.orange.opacity(0.18 + (0.10 * onboardingCTAAccentOpacity)) : .clear, radius: onboardingCTAActive ? 18 : 0)
             .shadow(color: onboardingCTAActive ? AppPalette.orange.opacity(0.08 + (0.06 * onboardingCTAAccentOpacity)) : .clear, radius: onboardingCTAActive ? 30 : 0)
         }
+        .scaleEffect(isInterfaceIntroAttentionActive ? interfaceIntroPulseScale : 1)
         .buttonStyle(.plain)
     }
 
@@ -519,6 +639,7 @@ struct HomeView: View {
         screenHeight: CGFloat
     ) -> some View {
         Button {
+            handleInterfaceIntroInteractionIfNeeded()
             viewModel.selectKindAndContinue(kind)
             openComposer(selectionMode: true)
         } label: {
@@ -542,6 +663,7 @@ struct HomeView: View {
             )
             .shadow(color: tint.opacity(0.10), radius: 22, y: 12)
         }
+        .scaleEffect(isInterfaceIntroAttentionActive ? interfaceIntroPulseScale : 1)
         .buttonStyle(.plain)
     }
 
@@ -554,7 +676,7 @@ struct HomeView: View {
     }
 
     private var composerPanel: some View {
-        VStack(alignment: .leading, spacing: 14) {
+        VStack(alignment: .leading, spacing: composerPanelSpacing) {
             if isValidationBannerVisible, let validationBannerText {
                 validationBanner(text: validationBannerText)
                     .transition(.move(edge: .top).combined(with: .opacity))
@@ -617,7 +739,7 @@ struct HomeView: View {
 
             previewActionSlot
         }
-        .padding(18)
+        .padding(composerPanelPadding)
         .background(
             ZStack {
                 Ellipse()
@@ -657,10 +779,13 @@ struct HomeView: View {
                     .textInputAutocapitalization(.never)
                     .autocorrectionDisabled()
                     .keyboardType(.default)
-                    .font(.system(size: 28, weight: .bold, design: .rounded))
+                    .font(.system(size: composerInputFontSize, weight: .bold, design: .rounded))
                     .foregroundStyle(composerPrimaryTextColor)
                     .focused($isQuickInputFocused)
                     .submitLabel(.done)
+                    .onTapGesture {
+                        cancelParserDemo(transferFocusToUser: true, clearsInput: true)
+                    }
                     .onSubmit {
                         handleKeyboardSubmit()
                     }
@@ -675,21 +800,21 @@ struct HomeView: View {
             } label: {
                 HStack(spacing: 6) {
                     Text(viewModel.selectedCurrency)
-                        .font(.headline.weight(.bold))
+                        .font(composerCurrencyFont)
                     Image(systemName: "chevron.down")
                         .font(.caption.weight(.bold))
                 }
                 .foregroundStyle(composerPrimaryTextColor)
-                .padding(.horizontal, 12)
-                .padding(.vertical, 10)
+                .padding(.horizontal, isOnboardingComposerCompact ? 10 : 12)
+                .padding(.vertical, isOnboardingComposerCompact ? 8 : 10)
                 .background(
                     Capsule(style: .continuous)
                         .fill(Color.white.opacity(0.72))
                 )
             }
         }
-        .padding(.horizontal, 18)
-        .padding(.vertical, 12)
+        .padding(.horizontal, isOnboardingComposerCompact ? 14 : 18)
+        .padding(.vertical, isOnboardingComposerCompact ? 8 : 12)
         .overlay(alignment: .bottom) {
             Capsule(style: .continuous)
                 .fill(composerDividerColor)
@@ -698,8 +823,34 @@ struct HomeView: View {
         }
     }
 
+    private var parserDemoHint: some View {
+        HomeInterfaceIntroTypewriterText(
+            segments: [
+                .init(text: environment.copy.onboardingParserHint, pauseAfterMilliseconds: 0)
+            ],
+            animationTrigger: parserDemoHintTrigger,
+            font: .system(size: 16, weight: .black, design: .rounded),
+            color: composerPrimaryTextColor,
+            lineSpacing: 3,
+            onFinished: {
+                scheduleParserDemoAfterHint()
+            }
+        )
+        .padding(.horizontal, 14)
+        .padding(.vertical, 10)
+        .background(
+            RoundedRectangle(cornerRadius: 18, style: .continuous)
+                .fill(Color.white.opacity(0.78))
+        )
+        .overlay(
+            RoundedRectangle(cornerRadius: 18, style: .continuous)
+                .stroke(AppPalette.orange.opacity(0.24), lineWidth: 1)
+        )
+        .shadow(color: AppPalette.orange.opacity(0.10), radius: 14, y: 6)
+    }
+
     private var composerCategorySection: some View {
-        VStack(alignment: .leading, spacing: 10) {
+        VStack(alignment: .leading, spacing: isOnboardingComposerCompact ? 8 : 10) {
             HStack(spacing: composerCategoryTileSpacing) {
                 ForEach(viewModel.primaryCategoriesForSelectedKind) { category in
                     composerCategoryButton(for: category)
@@ -765,12 +916,12 @@ struct HomeView: View {
         return Button {
             viewModel.selectCategory(category)
         } label: {
-            VStack(spacing: 6) {
+            VStack(spacing: isOnboardingComposerCompact ? 4 : 6) {
                 Image(systemName: category.icon)
-                    .font(.headline.weight(.bold))
+                    .font(isOnboardingComposerCompact ? .subheadline.weight(.bold) : .headline.weight(.bold))
 
                 Text(environment.copy.localizedCategoryName(category.name))
-                    .font(.caption.weight(.semibold))
+                    .font(isOnboardingComposerCompact ? .caption2.weight(.semibold) : .caption.weight(.semibold))
                     .lineLimit(1)
                     .minimumScaleFactor(0.8)
             }
@@ -800,12 +951,12 @@ struct HomeView: View {
                 viewModel.isRecentCategoriesExpanded.toggle()
             }
         } label: {
-            VStack(spacing: 6) {
+            VStack(spacing: isOnboardingComposerCompact ? 4 : 6) {
                 Image(systemName: "square.grid.2x2")
-                    .font(.headline.weight(.bold))
+                    .font(isOnboardingComposerCompact ? .subheadline.weight(.bold) : .headline.weight(.bold))
 
                 Text(environment.copy.more)
-                    .font(.caption.weight(.semibold))
+                    .font(isOnboardingComposerCompact ? .caption2.weight(.semibold) : .caption.weight(.semibold))
                     .lineLimit(1)
             }
             .foregroundStyle(composerPrimaryTextColor)
@@ -1180,16 +1331,16 @@ struct HomeView: View {
         } label: {
             HStack {
                 Text(title)
-                    .font(.headline.weight(.bold))
+                    .font(isOnboardingComposerCompact ? .subheadline.weight(.bold) : .headline.weight(.bold))
 
                 Spacer(minLength: 0)
 
                 Image(systemName: isSelected ? "checkmark.circle.fill" : "circle")
-                    .font(.title3.weight(.bold))
+                    .font(isOnboardingComposerCompact ? .body.weight(.bold) : .title3.weight(.bold))
             }
             .foregroundStyle(isSelected ? .white : tint)
-            .padding(.horizontal, 16)
-            .padding(.vertical, 14)
+            .padding(.horizontal, isOnboardingComposerCompact ? 14 : 16)
+            .padding(.vertical, isOnboardingComposerCompact ? 10 : 14)
             .background(
                 RoundedRectangle(cornerRadius: 20, style: .continuous)
                     .fill(isSelected ? tint : Color.white.opacity(0.68))
@@ -1208,7 +1359,7 @@ struct HomeView: View {
             }
         }
         .frame(maxWidth: .infinity)
-        .frame(height: 44)
+        .frame(height: isOnboardingComposerCompact ? 34 : 44)
     }
 
     private func liveParserLine(for preview: HomeParserPreview) -> some View {
@@ -1233,7 +1384,7 @@ struct HomeView: View {
                 + Text("\(preview.amountText) \(preview.currencyCode)")
                     .foregroundStyle(composerPrimaryTextColor)
             )
-            .font(.subheadline.weight(.bold))
+            .font(isOnboardingComposerCompact ? .caption.weight(.bold) : .subheadline.weight(.bold))
 
             if preview.noteText.isEmpty == false {
                 Text(preview.noteText)
@@ -1255,13 +1406,14 @@ struct HomeView: View {
     private var previewActionRow: some View {
         Button {
             viewModel.confirmPreview()
+            completeInterfaceIntroAfterFirstEntryIfNeeded()
             closeComposer()
         } label: {
             Text(environment.copy.previewConfirm)
                 .font(.headline.weight(.bold))
                 .foregroundStyle(.white)
                 .frame(maxWidth: .infinity)
-                .padding(.vertical, 14)
+                .padding(.vertical, isOnboardingComposerCompact ? 11 : 14)
                 .background(
                     RoundedRectangle(cornerRadius: 20, style: .continuous)
                         .fill(viewModel.selectedKind == .income ? AppPalette.green : AppPalette.red)
@@ -1283,9 +1435,11 @@ struct HomeView: View {
     }
 
     private func handleKeyboardSubmit() {
+        cancelParserDemo(transferFocusToUser: true, clearsInput: false)
         if viewModel.canSave {
             isQuickInputFocused = false
             viewModel.confirmPreview()
+            completeInterfaceIntroAfterFirstEntryIfNeeded()
             closeComposer()
             return
         }
@@ -1301,13 +1455,12 @@ struct HomeView: View {
             isComposerPresented = true
         }
 
-        if onboardingCTAActive {
-            showComposerBanner(text: environment.copy.initialComposerHint, style: .tutorial)
-            environment.consumeInitialHomeCTA()
-        }
+        startParserDemoIfNeeded()
 
         if selectionMode, viewModel.isQuickGestureTutorialActive {
-            showComposerBanner(text: environment.copy.quickGestureDiscoveryHint, style: .tutorial)
+            if isInterfaceIntroActive == false {
+                showComposerBanner(text: environment.copy.quickGestureDiscoveryHint, style: .tutorial)
+            }
         }
 
         let focusWorkItem = DispatchWorkItem {
@@ -1319,6 +1472,7 @@ struct HomeView: View {
     }
 
     private func closeComposer() {
+        cancelParserDemo(transferFocusToUser: false, clearsInput: true)
         focusComposerWorkItem?.cancel()
         focusComposerWorkItem = nil
         viewModel.dismissComposer()
@@ -1334,7 +1488,123 @@ struct HomeView: View {
         validationBannerText = nil
     }
 
+    private func startParserDemoIfNeeded() {
+        guard isInterfaceIntroActive, hasParserDemoRun == false else { return }
+        hasParserDemoRun = true
+        isParserDemoHintVisible = true
+        parserDemoHintTrigger += 1
+    }
+
+    private func scheduleParserDemoAfterHint() {
+        guard isComposerPresented, isInterfaceIntroActive, isParserDemoHintVisible else { return }
+
+        parserDemoTask?.cancel()
+        parserDemoTask = Task {
+            try? await Task.sleep(for: .milliseconds(800))
+            guard Task.isCancelled == false else { return }
+            await MainActor.run {
+                isParserDemoRunning = true
+            }
+
+            await runParserDemoEntry(text: "350 кофе")
+            guard Task.isCancelled == false else { return }
+            try? await Task.sleep(for: .milliseconds(1_200))
+            await clearParserDemoInput()
+
+            await runParserDemoEntry(text: "100000 зарплата")
+            guard Task.isCancelled == false else { return }
+            try? await Task.sleep(for: .milliseconds(1_200))
+            await clearParserDemoInput()
+
+            guard Task.isCancelled == false else { return }
+            await MainActor.run {
+                withAnimation(.easeOut(duration: 0.18)) {
+                    isParserDemoHintVisible = false
+                }
+                isParserDemoRunning = false
+                isApplyingParserDemoInput = false
+                parserDemoExpectedInput = nil
+                viewModel.selectKindAndContinue(.expense)
+                isQuickInputFocused = true
+            }
+        }
+    }
+
+    private func runParserDemoEntry(text: String) async {
+        await MainActor.run {
+            isQuickInputFocused = true
+            applyParserDemoInput("")
+        }
+
+        var typed = ""
+        for character in text {
+            guard Task.isCancelled == false else { return }
+            typed.append(character)
+            await MainActor.run {
+                applyParserDemoInput(typed)
+            }
+            try? await Task.sleep(for: .milliseconds(150))
+
+            if text == "350 кофе", typed == "350" {
+                try? await Task.sleep(for: .milliseconds(900))
+            } else if text == "100000 зарплата", typed == "100000" {
+                try? await Task.sleep(for: .milliseconds(900))
+            }
+        }
+    }
+
+    private func clearParserDemoInput() async {
+        while await currentParserDemoInput().isEmpty == false {
+            guard Task.isCancelled == false else { return }
+            let currentInput = await currentParserDemoInput()
+            let shortened = String(currentInput.dropLast())
+            await MainActor.run {
+                applyParserDemoInput(shortened)
+            }
+            try? await Task.sleep(for: .milliseconds(35))
+        }
+
+        try? await Task.sleep(for: .milliseconds(160))
+    }
+
+    @MainActor
+    private func currentParserDemoInput() -> String {
+        viewModel.rawInput
+    }
+
+    private func applyParserDemoInput(_ text: String) {
+        parserDemoExpectedInput = text
+        isApplyingParserDemoInput = true
+        viewModel.rawInput = text
+        DispatchQueue.main.async {
+            isApplyingParserDemoInput = false
+        }
+    }
+
+    private func cancelParserDemo(
+        transferFocusToUser: Bool,
+        clearsInput: Bool = false
+    ) {
+        guard isParserDemoRunning || isParserDemoHintVisible else { return }
+        parserDemoTask?.cancel()
+        parserDemoTask = nil
+        isParserDemoRunning = false
+        isApplyingParserDemoInput = false
+        parserDemoExpectedInput = nil
+        withAnimation(.easeOut(duration: 0.12)) {
+            isParserDemoHintVisible = false
+        }
+        if clearsInput {
+            viewModel.rawInput = ""
+            viewModel.selectKindAndContinue(.expense)
+        }
+        if transferFocusToUser {
+            isQuickInputFocused = true
+        }
+    }
+
     private func enterHibernationMode() {
+        cancelParserDemo(transferFocusToUser: false, clearsInput: true)
         onboardingGlowTask?.cancel()
         onboardingGlowTask = nil
         focusComposerWorkItem?.cancel()
@@ -1415,15 +1685,43 @@ struct HomeView: View {
     }
 
     private var onboardingCTAActive: Bool {
-        environment.initialOnboardingStep == .homeCTA
+        false
     }
 
     private var isInitialOnboardingActive: Bool {
         environment.initialOnboardingStep != nil
     }
 
+    private var isInterfaceIntroActive: Bool {
+        environment.initialOnboardingStep == .interfaceIntro
+    }
+
+    private var isInterfaceIntroAttentionActive: Bool {
+        isInterfaceIntroActive && isInterfaceIntroTextFinished && hasInterfaceIntroInteractionStarted == false
+    }
+
+    private var isOnboardingComposerCompact: Bool {
+        isInterfaceIntroActive && isComposerPresented
+    }
+
     private var isHomeScreenActive: Bool {
         environment.scenePhase == .active && environment.router.selectedScreen == .home
+    }
+
+    private var composerPanelSpacing: CGFloat {
+        isOnboardingComposerCompact ? 9 : 14
+    }
+
+    private var composerPanelPadding: CGFloat {
+        isOnboardingComposerCompact ? 14 : 18
+    }
+
+    private var composerInputFontSize: CGFloat {
+        isOnboardingComposerCompact ? 24 : 28
+    }
+
+    private var composerCurrencyFont: Font {
+        isOnboardingComposerCompact ? .subheadline.weight(.bold) : .headline.weight(.bold)
     }
 
     private var shouldRunInputWarmup: Bool {
@@ -1542,15 +1840,15 @@ struct HomeView: View {
     }
 
     private var composerCategoryTileWidth: CGFloat {
-        76
+        isOnboardingComposerCompact ? 70 : 76
     }
 
     private var composerCategoryTileHeight: CGFloat {
-        56
+        isOnboardingComposerCompact ? 48 : 56
     }
 
     private var composerCategoryTileSpacing: CGFloat {
-        8
+        isOnboardingComposerCompact ? 7 : 8
     }
 
     private var composerOverflowPanelWidth: CGFloat {
@@ -1640,6 +1938,105 @@ struct HomeView: View {
             return max(baseSize - 5, 11)
         }
     }
+
+    private func updateInterfaceIntroPulse() {
+        guard isInterfaceIntroAttentionActive, isHomeScreenActive else {
+            withAnimation(.easeOut(duration: 0.18)) {
+                interfaceIntroPulseScale = 1
+            }
+            return
+        }
+
+        withAnimation(.easeInOut(duration: 0.82).repeatForever(autoreverses: true)) {
+            interfaceIntroPulseScale = 1.035
+        }
+    }
+
+    private func handleInterfaceIntroInteractionIfNeeded() {
+        guard isInterfaceIntroActive else { return }
+        withAnimation(.easeOut(duration: 0.16)) {
+            hasInterfaceIntroInteractionStarted = true
+            interfaceIntroPulseScale = 1
+        }
+    }
+
+    private func completeInterfaceIntroAfterFirstEntryIfNeeded() {
+        guard isInterfaceIntroActive else { return }
+        environment.completeInitialInterfaceIntro()
+    }
+}
+
+private struct HomeInterfaceIntroTypewriterSegment: Hashable {
+    let text: String
+    let pauseAfterMilliseconds: UInt64
+}
+
+private struct HomeInterfaceIntroTypewriterText: View {
+    let segments: [HomeInterfaceIntroTypewriterSegment]
+    let animationTrigger: Int
+    let font: Font
+    let color: Color
+    var lineSpacing: CGFloat = 0
+    var onFinished: (() -> Void)?
+
+    @State private var displayedText = ""
+
+    private var fullText: String {
+        segments.map(\.text).joined()
+    }
+
+    var body: some View {
+        ZStack(alignment: .topLeading) {
+            Text(fullText)
+                .font(font)
+                .lineSpacing(lineSpacing)
+                .fixedSize(horizontal: false, vertical: true)
+                .hidden()
+
+            Text(displayedText)
+                .font(font)
+                .foregroundStyle(color)
+                .lineSpacing(lineSpacing)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .task(id: "\(animationTrigger)-\(fullText)") {
+            await animateTyping()
+        }
+    }
+
+    private func animateTyping() async {
+        displayedText = ""
+
+        for segment in segments {
+            for character in segment.text {
+                guard Task.isCancelled == false else { return }
+                displayedText.append(character)
+                try? await Task.sleep(for: .milliseconds(delay(for: character)))
+            }
+
+            if segment.pauseAfterMilliseconds > 0 {
+                try? await Task.sleep(for: .milliseconds(segment.pauseAfterMilliseconds))
+            }
+        }
+
+        guard Task.isCancelled == false else { return }
+        await MainActor.run {
+            onFinished?()
+        }
+    }
+
+    private func delay(for character: Character) -> UInt64 {
+        if character.isWhitespace {
+            return 80
+        }
+
+        if [".", ",", "—", "-", "!", "?", ":", ";"].contains(String(character)) {
+            return 200
+        }
+
+        return 40
+    }
 }
 
 private struct HiddenKeyboardWarmupView: UIViewRepresentable {
@@ -1705,6 +2102,7 @@ private struct HiddenKeyboardWarmupView: UIViewRepresentable {
             }
         }
     }
+
 }
 
 private enum ComposerBannerStyle {

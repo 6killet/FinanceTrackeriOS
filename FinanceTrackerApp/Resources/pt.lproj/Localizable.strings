@@ -62,9 +62,6 @@
 "home.composer_save" = "Guardar registo";
 "home.incomplete_entry_warning" = "Ups, parece que não introduziu informação suficiente para guardar";
 "home.type_amount_first" = "Introduza primeiro o valor";
-"history.coach_intro" = "É aqui que o dinheiro realmente vai";
-"history.coach_picture_prompt" = "Mude para aqui\nAqui vê o quadro completo";
-"history.coach_picture_intro" = "Tudo o que importa está aqui\nQuanto mais regista, mais entende";
 "history.empty_title" = "Ainda não há nada aqui";
 "history.empty_subtitle" = "Registe as suas despesas e receitas, e o histórico do seu dinheiro aparecerá aqui.";
 "history.edit_transaction" = "Editar transação";

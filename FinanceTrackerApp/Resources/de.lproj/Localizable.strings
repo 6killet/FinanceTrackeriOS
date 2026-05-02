@@ -62,9 +62,6 @@
 "home.composer_save" = "Eintrag speichern";
 "home.incomplete_entry_warning" = "Ups, es sieht so aus, als hättest du nicht genug Informationen zum Speichern eingegeben";
 "home.type_amount_first" = "Gib zuerst den Betrag ein";
-"history.coach_intro" = "Hierhin geht dein Geld wirklich";
-"history.coach_picture_prompt" = "Wechsle hierher\nHier siehst du das ganze Bild";
-"history.coach_picture_intro" = "Hier ist alles Wichtige\nJe mehr du erfasst, desto mehr verstehst du";
 "history.empty_title" = "Hier ist noch nichts";
 "history.empty_subtitle" = "Erfasse deine Ausgaben und Einnahmen, und hier erscheint der Verlauf deines Geldes.";
 "history.edit_transaction" = "Transaktion bearbeiten";

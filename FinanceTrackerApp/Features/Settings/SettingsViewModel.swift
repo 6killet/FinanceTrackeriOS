@@ -447,6 +447,114 @@ struct AppCopy {
         localized("common.ok", fallback: "OK")
     }
 
+    var onboardingWelcomeTitle: String {
+        localized("onboarding.welcome.title", fallback: "Hi! I'm Iggu.")
+    }
+
+    var onboardingWelcomeBody: String {
+        localized("onboarding.welcome.body", fallback: "I'll keep an eye on your money.\nWell, help keep an eye on it — you're in charge.\nShall we start?")
+    }
+
+    var onboardingWelcomeHello: String {
+        localized("onboarding.welcome.hello", fallback: "Hi!")
+    }
+
+    var onboardingWelcomeIggu: String {
+        localized("onboarding.welcome.iggu", fallback: "I'm Iggu!")
+    }
+
+    var onboardingWelcomeMoneyLine: String {
+        localized("onboarding.welcome.money_line", fallback: "I'll keep an eye on your money.")
+    }
+
+    var onboardingWelcomeWell: String {
+        localized("onboarding.welcome.well", fallback: "Well,")
+    }
+
+    var onboardingWelcomeHelpWatch: String {
+        localized("onboarding.welcome.help_watch", fallback: "help keep an eye on it")
+    }
+
+    var onboardingWelcomeUserInCharge: String {
+        localized("onboarding.welcome.user_in_charge", fallback: "you're in charge.")
+    }
+
+    var onboardingWelcomeQuestion: String {
+        localized("onboarding.welcome.question", fallback: "Shall we start?")
+    }
+
+    var onboardingWelcomeButton: String {
+        localized("onboarding.welcome.button", fallback: "Start")
+    }
+
+    var onboardingCurrencyTitle: String {
+        localized("onboarding.currency.title", fallback: "Which currency should we use?")
+    }
+
+    var onboardingCurrencyBody: String {
+        localized("onboarding.currency.body", fallback: "You can change it later in settings.")
+    }
+
+    var onboardingCurrencyButton: String {
+        localized("onboarding.currency.button", fallback: "Done")
+    }
+
+    var onboardingCurrencySearchPlaceholder: String {
+        localized("onboarding.currency.search", fallback: "Search currency")
+    }
+
+    var onboardingNotificationsTitle: String {
+        localized("onboarding.notifications.title", fallback: "Allow reminders")
+    }
+
+    var onboardingNotificationsBody: String {
+        localized("onboarding.notifications.body", fallback: "Without them you'll definitely forget to log it.\nI checked.")
+    }
+
+    var onboardingNotificationsForgetLine: String {
+        localized("onboarding.notifications.forget_line", fallback: "Without them you'll definitely forget to log it.")
+    }
+
+    var onboardingNotificationsCheckedLine: String {
+        localized("onboarding.notifications.checked_line", fallback: "I checked.")
+    }
+
+    var onboardingNotificationsButton: String {
+        localized("onboarding.notifications.button", fallback: "Enable notifications")
+    }
+
+    var onboardingNotificationsSkip: String {
+        localized("onboarding.notifications.skip", fallback: "Skip")
+    }
+
+    var onboardingInterfaceLine1: String {
+        localized("onboarding.interface.line1", fallback: "This is the main screen.")
+    }
+
+    var onboardingInterfaceLine2: String {
+        localized("onboarding.interface.line2", fallback: "All your money lives here.")
+    }
+
+    var onboardingInterfaceLine3: String {
+        localized("onboarding.interface.line3", fallback: "Tap \"Expense\" or \"Income\" below —")
+    }
+
+    var onboardingInterfaceLine4: String {
+        localized("onboarding.interface.line4", fallback: "or directly on the text in the middle.")
+    }
+
+    var onboardingInterfaceLine5: String {
+        localized("onboarding.interface.line5", fallback: "Try it right now. 👇")
+    }
+
+    var onboardingInterfaceSkip: String {
+        localized("onboarding.interface.skip", fallback: "Skip")
+    }
+
+    var onboardingParserHint: String {
+        localized("onboarding.parser.hint", fallback: "Just write what you bought — I'll figure it out.")
+    }
+
     var initialHomeCTA: String {
         localized("onboarding.initial_home_cta", fallback: "Tap here to add your first expense")
     }
@@ -541,18 +649,6 @@ struct AppCopy {
 
     var history: String {
         localized("common.history", fallback: "History")
-    }
-
-    var historyCoachIntroMessage: String {
-        localized("history.coach_intro", fallback: "This is where the money really goes")
-    }
-
-    var historyCoachPicturePromptMessage: String {
-        localized("history.coach_picture_prompt", fallback: "Switch here\nHere you see the whole PICTURE")
-    }
-
-    var historyCoachPictureIntroMessage: String {
-        localized("history.coach_picture_intro", fallback: "Everything important is here\nThe more you log, the more you understand")
     }
 
     var overview: String {

@@ -62,9 +62,6 @@
 "home.composer_save" = "บันทึกรายการ";
 "home.incomplete_entry_warning" = "อุ๊ปส์ ดูเหมือนว่าคุณกรอกข้อมูลไม่พอสำหรับการบันทึก";
 "home.type_amount_first" = "ใส่จำนวนเงินก่อน";
-"history.coach_intro" = "นี่แหละคือที่ที่เงินหายไปจริง ๆ";
-"history.coach_picture_prompt" = "สลับมาที่นี่\nตรงนี้คุณจะเห็นภาพทั้งหมด";
-"history.coach_picture_intro" = "ทุกอย่างสำคัญอยู่ที่นี่\nยิ่งคุณบันทึกมาก คุณก็ยิ่งเข้าใจมากขึ้น";
 "history.empty_title" = "ตอนนี้ยังไม่มีอะไรตรงนี้";
 "history.empty_subtitle" = "บันทึกรายรับรายจ่ายของคุณ แล้วประวัติการเคลื่อนไหวของเงินจะมาแสดงที่นี่";
 "history.edit_transaction" = "แก้ไขรายการ";

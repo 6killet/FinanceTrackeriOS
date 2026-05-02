@@ -87,15 +87,11 @@ final class AppEnvironment: ObservableObject {
         let actionTitle: String
     }
 
-    enum HistoryCoachPhase: Equatable {
-        case historyIntro
-        case historyPicturePrompt
-        case pictureIntro
-    }
-
     enum InitialOnboardingStep: Equatable {
-        case intro
-        case homeCTA
+        case welcome
+        case currency
+        case notifications
+        case interfaceIntro
     }
 
     @Published private(set) var appLanguage: AppLanguage
@@ -107,7 +103,6 @@ final class AppEnvironment: ObservableObject {
     @Published private(set) var exchangeRateSnapshot: ExchangeRateSnapshot?
     @Published private(set) var scenePhase: ScenePhase = .active
     @Published private(set) var userProfile: UserProfile
-    @Published var historyCoachPhase: HistoryCoachPhase?
     @Published private(set) var initialOnboardingStep: InitialOnboardingStep?
     @Published private(set) var launchFailure: LaunchFailure?
     @Published var notificationPermissionPrompt: NotificationPermissionPrompt?
@@ -165,7 +160,7 @@ final class AppEnvironment: ObservableObject {
             container.appSettingsRepository.saveValue("1", for: CoachStorageKeys.initialHomeOnboardingCompleted)
         }
 
-        self.initialOnboardingStep = (initialHomeOnboardingCompleted || legacyOnboardingCompleted) ? nil : .intro
+        self.initialOnboardingStep = (initialHomeOnboardingCompleted || legacyOnboardingCompleted) ? nil : .welcome
 
         router.objectWillChange
             .sink { [weak self] _ in
@@ -195,7 +190,7 @@ final class AppEnvironment: ObservableObject {
 
         guard launchFailure == nil else { return }
 
-        if initialOnboardingStep == .intro {
+        if initialOnboardingStep == .welcome {
             analyticsStore.track("onboarding_started")
         }
 
@@ -451,19 +446,67 @@ final class AppEnvironment: ObservableObject {
         }
     }
 
-    var shouldHighlightOverviewInAnalyzeHeader: Bool {
-        historyCoachPhase == .historyPicturePrompt
+    func advanceInitialOnboardingFromWelcome() {
+        guard initialOnboardingStep == .welcome else { return }
+        initialOnboardingStep = .currency
     }
 
-    func startHistoryCoachIfNeeded() {
-        guard historyCoachPhase == nil else { return }
-        guard container.appSettingsRepository.getValue(for: CoachStorageKeys.historyFirstVisitCompleted) != "1" else { return }
-        historyCoachPhase = .historyIntro
+    func completeInitialOnboardingCurrency(_ currencyCode: String) {
+        guard initialOnboardingStep == .currency else { return }
+        applyBaseCurrency(currencyCode)
+        initialOnboardingStep = .notifications
     }
 
-    func completeInitialOnboardingIntro() {
-        guard initialOnboardingStep == .intro else { return }
+    func requestInitialOnboardingNotifications() {
+        guard initialOnboardingStep == .notifications else { return }
 
+        Task { [weak self] in
+            guard let self else { return }
+            let granted = await notificationService.requestAuthorizationIfNeeded()
+
+            await MainActor.run {
+                self.analyticsStore.track(granted ? "notification_permission_allowed" : "notification_permission_denied")
+                self.updateRemindersEnabled(granted)
+                self.advanceInitialOnboardingToInterfaceIntro()
+            }
+
+            await notificationService.refreshScheduledNotifications()
+        }
+    }
+
+    func skipInitialOnboardingNotifications() {
+        guard initialOnboardingStep == .notifications else { return }
+        updateRemindersEnabled(false)
+        advanceInitialOnboardingToInterfaceIntro()
+        scheduleNotificationRefresh()
+    }
+
+    func completeInitialInterfaceIntro() {
+        guard initialOnboardingStep == .interfaceIntro else { return }
+        completeInitialOnboarding()
+    }
+
+    func resetOnboardingProgress() {
+        initialOnboardingStep = .welcome
+        analyticsStore.track("onboarding_started", metadata: ["source": "settings_reset"])
+        container.appSettingsRepository.saveValue(nil, for: CoachStorageKeys.initialHomeOnboardingCompleted)
+
+        let profile = userProfile
+        saveUserProfile(
+            UserProfile(
+                id: profile.id,
+                createdAt: profile.createdAt,
+                updatedAt: Date(),
+                language: profile.language,
+                timezoneIdentifier: profile.timezoneIdentifier,
+                baseCurrency: profile.baseCurrency,
+                onboardingCompleted: false,
+                remindersEnabled: profile.remindersEnabled
+            )
+        )
+    }
+
+    private func completeInitialOnboarding() {
         container.appSettingsRepository.saveValue("1", for: CoachStorageKeys.initialHomeOnboardingCompleted)
 
         let profile = userProfile
@@ -481,51 +524,13 @@ final class AppEnvironment: ObservableObject {
         )
 
         router.open(.home)
-        initialOnboardingStep = .homeCTA
+        initialOnboardingStep = nil
         analyticsStore.track("onboarding_completed")
     }
 
-    func consumeInitialHomeCTA() {
-        guard initialOnboardingStep == .homeCTA else { return }
-        initialOnboardingStep = nil
-    }
-
-    func advanceHistoryCoachToPicturePrompt() {
-        guard historyCoachPhase == .historyIntro else { return }
-        historyCoachPhase = .historyPicturePrompt
-    }
-
-    func advanceHistoryCoachToPicture() {
-        guard historyCoachPhase == .historyPicturePrompt else { return }
-        router.open(.overview)
-        historyCoachPhase = .pictureIntro
-    }
-
-    func finishHistoryCoach() {
-        historyCoachPhase = nil
-        container.appSettingsRepository.saveValue("1", for: CoachStorageKeys.historyFirstVisitCompleted)
-    }
-
-    func resetOnboardingProgress() {
-        historyCoachPhase = nil
-        initialOnboardingStep = .intro
-        analyticsStore.track("onboarding_started", metadata: ["source": "settings_reset"])
-        container.appSettingsRepository.saveValue(nil, for: CoachStorageKeys.initialHomeOnboardingCompleted)
-        container.appSettingsRepository.saveValue(nil, for: CoachStorageKeys.historyFirstVisitCompleted)
-
-        let profile = userProfile
-        saveUserProfile(
-            UserProfile(
-                id: profile.id,
-                createdAt: profile.createdAt,
-                updatedAt: Date(),
-                language: profile.language,
-                timezoneIdentifier: profile.timezoneIdentifier,
-                baseCurrency: profile.baseCurrency,
-                onboardingCompleted: false,
-                remindersEnabled: profile.remindersEnabled
-            )
-        )
+    private func advanceInitialOnboardingToInterfaceIntro() {
+        router.open(.home)
+        initialOnboardingStep = .interfaceIntro
     }
 
     func dismissNotificationPermissionPrompt() {
@@ -692,7 +697,6 @@ enum ExchangeRateStorageKeys {
 
 enum CoachStorageKeys {
     static let initialHomeOnboardingCompleted = "coach.initialHomeOnboardingCompleted"
-    static let historyFirstVisitCompleted = "coach.historyFirstVisitCompleted"
 }
 
 struct OpenExchangeRateResponse: Decodable {

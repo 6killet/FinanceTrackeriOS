@@ -1,5 +1,6 @@
 import Charts
 import SwiftUI
+import UIKit
 
 struct RootTabView: View {
     @EnvironmentObject private var environment: AppEnvironment
@@ -18,6 +19,15 @@ struct RootTabView: View {
     @State private var isAddDragSelecting = false
     @State private var addMenuItemFrames: [QuickTransactionKind: CGRect] = [:]
     @State private var onboardingAnimationTrigger = 0
+    @State private var onboardingCurrencySearchText = ""
+    @State private var selectedOnboardingCurrencyCode = ""
+    @State private var isWelcomeButtonVisible = false
+    @State private var isCurrencyBodyVisible = false
+    @State private var isCurrencyListVisible = false
+    @State private var isCurrencyDoneButtonVisible = false
+    @State private var isNotificationsPrimaryButtonVisible = false
+    @State private var isNotificationsSkipButtonVisible = false
+    @FocusState private var isOnboardingCurrencySearchFocused: Bool
 
     private let managementTools: [AnalyzeTool] = []
     private let analyzeTools: [AnalyzeTool] = [
@@ -100,7 +110,7 @@ struct RootTabView: View {
                 .frame(width: proxy.size.width, height: proxy.size.height)
                 .zIndex(3)
 
-                if environment.initialOnboardingStep == .intro {
+                if environment.initialOnboardingStep != nil && environment.initialOnboardingStep != .interfaceIntro {
                     initialOnboardingOverlay
                         .frame(width: proxy.size.width, height: proxy.size.height)
                         .zIndex(20)
@@ -129,47 +139,430 @@ struct RootTabView: View {
         }
         .onAppear {
             onboardingAnimationTrigger += 1
+            selectedOnboardingCurrencyCode = ""
+            resetInitialOnboardingAnimationState(for: environment.initialOnboardingStep)
         }
         .onChange(of: environment.initialOnboardingStep) { _, newValue in
-            guard newValue == .intro else { return }
             onboardingAnimationTrigger += 1
+            resetInitialOnboardingAnimationState(for: newValue)
+
+            if newValue == .currency {
+                selectedOnboardingCurrencyCode = ""
+            }
         }
     }
 
     private var initialOnboardingOverlay: some View {
         ZStack {
-            Color.white
+            onboardingLightBackground
                 .ignoresSafeArea()
 
-            VStack(spacing: 34) {
-                InitialOnboardingTypewriterText(
-                    text: environment.copy.initialOnboardingMessage,
-                    animationTrigger: onboardingAnimationTrigger
-                )
-                .frame(maxWidth: 320)
-
-                Button {
-                    environment.completeInitialOnboardingIntro()
-                } label: {
-                    Text(environment.copy.initialOnboardingOkay)
-                        .font(.system(size: 20, weight: .black, design: .rounded))
-                        .foregroundStyle(Color.white)
-                        .frame(width: 140, height: 56)
-                        .background(
-                            Capsule(style: .continuous)
-                                .fill(AppPalette.orangeGradient)
-                        )
-                        .overlay(
-                            Capsule(style: .continuous)
-                                .stroke(Color.white.opacity(0.72), lineWidth: 1)
-                        )
-                        .shadow(color: AppPalette.orange.opacity(0.18), radius: 18, y: 10)
-                }
-                .buttonStyle(.plain)
+            switch environment.initialOnboardingStep {
+            case .welcome:
+                onboardingWelcomeStep
+            case .currency:
+                onboardingCurrencyStep
+            case .notifications:
+                onboardingNotificationsStep
+            case .interfaceIntro:
+                EmptyView()
+            case nil:
+                EmptyView()
             }
-            .padding(.horizontal, 24)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .center)
+        .preferredColorScheme(.light)
+    }
+
+    private var onboardingLightBackground: some View {
+        ZStack {
+            LinearGradient(
+                colors: [
+                    Color(red: 0.945, green: 0.961, blue: 0.976),
+                    Color(red: 0.871, green: 0.898, blue: 0.969),
+                    Color(red: 0.796, green: 0.835, blue: 0.961)
+                ],
+                startPoint: .top,
+                endPoint: .bottom
+            )
+
+            Circle()
+                .fill(Color(red: 0.227, green: 0.525, blue: 1.0).opacity(0.10))
+                .frame(width: 320, height: 320)
+                .blur(radius: 38)
+                .offset(x: -150, y: -240)
+
+            Circle()
+                .fill(Color(red: 0.482, green: 0.380, blue: 1.0).opacity(0.10))
+                .frame(width: 340, height: 340)
+                .blur(radius: 42)
+                .offset(x: 160, y: 300)
+        }
+    }
+
+    private var onboardingPrimaryTextColor: Color {
+        Color(red: 0.10, green: 0.13, blue: 0.17)
+    }
+
+    private var onboardingSecondaryTextColor: Color {
+        Color(red: 0.34, green: 0.39, blue: 0.48)
+    }
+
+    private var onboardingMutedTextColor: Color {
+        Color(red: 0.52, green: 0.57, blue: 0.66)
+    }
+
+    private var onboardingWelcomeStep: some View {
+        onboardingStepContainer {
+            VStack(spacing: 26) {
+                onboardingIgguIcon
+
+                OnboardingTimelineTypewriterText(
+                    segments: [
+                        .init(text: environment.copy.onboardingWelcomeHello, pauseAfterMilliseconds: 650),
+                        .init(text: "\n\(environment.copy.onboardingWelcomeIggu)", pauseAfterMilliseconds: 800),
+                        .init(text: "\n\n\(environment.copy.onboardingWelcomeMoneyLine)", pauseAfterMilliseconds: 700),
+                        .init(text: "\n\(environment.copy.onboardingWelcomeWell)", pauseAfterMilliseconds: 520),
+                        .init(text: " \(environment.copy.onboardingWelcomeHelpWatch)", pauseAfterMilliseconds: 520),
+                        .init(text: " - \(environment.copy.onboardingWelcomeUserInCharge)", pauseAfterMilliseconds: 750),
+                        .init(text: "\n\(environment.copy.onboardingWelcomeQuestion)", pauseAfterMilliseconds: 1_500)
+                    ],
+                    animationTrigger: onboardingAnimationTrigger,
+                    font: .system(size: 24, weight: .black, design: .rounded),
+                    color: onboardingPrimaryTextColor,
+                    textAlignment: .center,
+                    lineSpacing: 6,
+                    millisecondsPerCharacter: 72,
+                    onFinished: {
+                        withAnimation(.easeOut(duration: 0.28)) {
+                            isWelcomeButtonVisible = true
+                        }
+                    }
+                )
+                .fixedSize(horizontal: false, vertical: true)
+
+                onboardingPrimaryButton(title: environment.copy.onboardingWelcomeButton) {
+                    environment.advanceInitialOnboardingFromWelcome()
+                }
+                .opacity(isWelcomeButtonVisible ? 1 : 0)
+                .allowsHitTesting(isWelcomeButtonVisible)
+            }
+            .frame(maxWidth: 340)
+        }
+    }
+
+    private var onboardingIgguIcon: some View {
+        ZStack {
+            Circle()
+                .fill(Color.white.opacity(0.82))
+                .frame(width: 72, height: 72)
+                .shadow(color: AppPalette.orange.opacity(0.14), radius: 18, y: 10)
+
+            IguanaMark()
+                .frame(width: 46, height: 46)
+        }
+        .overlay(
+            Circle()
+                .stroke(Color.white.opacity(0.76), lineWidth: 1)
+        )
+    }
+
+    private var onboardingCurrencyStep: some View {
+        onboardingStepContainer(centersVertically: false) {
+            VStack(spacing: 18) {
+                VStack(spacing: 8) {
+                    OnboardingTypewriterText(
+                        text: environment.copy.onboardingCurrencyTitle,
+                        animationTrigger: onboardingAnimationTrigger,
+                        font: .system(size: 31, weight: .black, design: .rounded),
+                        color: onboardingPrimaryTextColor,
+                        textAlignment: .center,
+                        millisecondsPerCharacter: 72,
+                        pauseAfterMilliseconds: 650,
+                        onFinished: {
+                            withAnimation(.easeOut(duration: 0.26)) {
+                                isCurrencyBodyVisible = true
+                            }
+
+                            Task {
+                                try? await Task.sleep(for: .milliseconds(200))
+                                guard Task.isCancelled == false else { return }
+                                await MainActor.run {
+                                    withAnimation(.easeOut(duration: 0.34)) {
+                                        isCurrencyListVisible = true
+                                    }
+                                }
+                            }
+                        }
+                    )
+                    .fixedSize(horizontal: false, vertical: true)
+
+                    Text(environment.copy.onboardingCurrencyBody)
+                        .font(.system(size: 16, weight: .bold, design: .rounded))
+                        .foregroundStyle(onboardingSecondaryTextColor)
+                        .multilineTextAlignment(.center)
+                        .opacity(isCurrencyBodyVisible ? 1 : 0)
+                }
+                .padding(.top, 18)
+
+                onboardingCurrencySearchField
+                    .opacity(isCurrencyListVisible ? 1 : 0)
+                    .offset(y: isCurrencyListVisible ? 0 : -8)
+
+                ScrollView(.vertical, showsIndicators: true) {
+                    LazyVStack(spacing: 8) {
+                        ForEach(filteredOnboardingCurrencies) { currency in
+                            onboardingCurrencyRow(currency)
+                        }
+                    }
+                    .padding(.vertical, 4)
+                }
+                .scrollDismissesKeyboard(.immediately)
+                .frame(maxHeight: 390)
+                .opacity(isCurrencyListVisible ? 1 : 0)
+                .offset(y: isCurrencyListVisible ? 0 : -12)
+
+                onboardingPrimaryButton(title: environment.copy.onboardingCurrencyButton) {
+                    dismissOnboardingKeyboard()
+                    environment.completeInitialOnboardingCurrency(resolvedSelectedOnboardingCurrencyCode)
+                }
+                .opacity(isCurrencyDoneButtonVisible ? 1 : 0)
+                .allowsHitTesting(isCurrencyDoneButtonVisible)
+            }
+            .frame(maxWidth: 380)
+        }
+    }
+
+    private var onboardingNotificationsStep: some View {
+        onboardingStepContainer {
+            VStack(spacing: 24) {
+                OnboardingTimelineTypewriterText(
+                    segments: [
+                        .init(text: environment.copy.onboardingNotificationsTitle, pauseAfterMilliseconds: 700),
+                        .init(text: "\n\(environment.copy.onboardingNotificationsForgetLine)", pauseAfterMilliseconds: 1_350),
+                        .init(text: "\n\(environment.copy.onboardingNotificationsCheckedLine)", pauseAfterMilliseconds: 800)
+                    ],
+                    animationTrigger: onboardingAnimationTrigger,
+                    font: .system(size: 24, weight: .black, design: .rounded),
+                    color: onboardingPrimaryTextColor,
+                    textAlignment: .center,
+                    lineSpacing: 6,
+                    millisecondsPerCharacter: 72,
+                    onFinished: {
+                        withAnimation(.easeOut(duration: 0.28)) {
+                            isNotificationsPrimaryButtonVisible = true
+                        }
+
+                        Task {
+                            try? await Task.sleep(for: .seconds(3))
+                            guard Task.isCancelled == false else { return }
+                            await MainActor.run {
+                                withAnimation(.easeOut(duration: 0.24)) {
+                                    isNotificationsSkipButtonVisible = true
+                                }
+                            }
+                        }
+                    }
+                )
+                .fixedSize(horizontal: false, vertical: true)
+
+                VStack(spacing: 12) {
+                    onboardingPrimaryButton(title: environment.copy.onboardingNotificationsButton) {
+                        environment.requestInitialOnboardingNotifications()
+                    }
+                    .opacity(isNotificationsPrimaryButtonVisible ? 1 : 0)
+                    .allowsHitTesting(isNotificationsPrimaryButtonVisible)
+
+                    Button {
+                        environment.skipInitialOnboardingNotifications()
+                    } label: {
+                        Text(environment.copy.onboardingNotificationsSkip)
+                            .font(.system(size: 13, weight: .bold, design: .rounded))
+                            .foregroundStyle(onboardingMutedTextColor.opacity(0.72))
+                    }
+                    .buttonStyle(.plain)
+                    .opacity(isNotificationsSkipButtonVisible ? 1 : 0)
+                    .allowsHitTesting(isNotificationsSkipButtonVisible)
+                }
+            }
+            .frame(maxWidth: 340)
+        }
+    }
+
+    private func onboardingStepContainer<Content: View>(
+        centersVertically: Bool = true,
+        @ViewBuilder content: () -> Content
+    ) -> some View {
+        VStack {
+            if centersVertically {
+                Spacer(minLength: 0)
+            }
+
+            content()
+                .padding(.horizontal, 24)
+
+            Spacer(minLength: 0)
+        }
+        .padding(.top, 64)
+        .padding(.bottom, 42)
+    }
+
+    private func onboardingPrimaryButton(title: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Text(title)
+                .font(.system(size: 18, weight: .black, design: .rounded))
+                .foregroundStyle(Color.white)
+                .lineLimit(1)
+                .minimumScaleFactor(0.82)
+                .frame(maxWidth: .infinity)
+                .frame(height: 56)
+                .background(
+                    Capsule(style: .continuous)
+                        .fill(AppPalette.orangeGradient)
+                )
+                .overlay(
+                    Capsule(style: .continuous)
+                        .stroke(Color.white.opacity(0.62), lineWidth: 1)
+                )
+                .shadow(color: AppPalette.orange.opacity(0.18), radius: 18, y: 10)
+        }
+        .buttonStyle(.plain)
+    }
+
+    private var onboardingCurrencySearchField: some View {
+        HStack(spacing: 10) {
+            Image(systemName: "magnifyingglass")
+                .font(.system(size: 16, weight: .bold))
+                .foregroundStyle(onboardingMutedTextColor)
+
+            TextField(environment.copy.onboardingCurrencySearchPlaceholder, text: $onboardingCurrencySearchText)
+                .textInputAutocapitalization(.characters)
+                .autocorrectionDisabled()
+                .font(.system(size: 16, weight: .bold, design: .rounded))
+                .foregroundStyle(onboardingPrimaryTextColor)
+                .focused($isOnboardingCurrencySearchFocused)
+                .submitLabel(.done)
+                .onSubmit {
+                    dismissOnboardingKeyboard()
+                }
+                .toolbar {
+                    ToolbarItemGroup(placement: .keyboard) {
+                        Spacer()
+
+                        Button(environment.copy.doneTitle) {
+                            dismissOnboardingKeyboard()
+                        }
+                    }
+                }
+        }
+        .padding(.horizontal, 16)
+        .frame(height: 50)
+        .background(
+            RoundedRectangle(cornerRadius: 18, style: .continuous)
+                .fill(Color.white.opacity(0.72))
+        )
+        .overlay(
+            RoundedRectangle(cornerRadius: 18, style: .continuous)
+                .stroke(Color.white.opacity(0.84), lineWidth: 1)
+        )
+    }
+
+    private func onboardingCurrencyRow(_ currency: OnboardingCurrencyOption) -> some View {
+        let isSelected = currency.code == selectedOnboardingCurrencyCode
+
+        return Button {
+            dismissOnboardingKeyboard()
+            selectedOnboardingCurrencyCode = currency.code
+            withAnimation(.easeOut(duration: 0.24)) {
+                isCurrencyDoneButtonVisible = true
+            }
+        } label: {
+            HStack(spacing: 12) {
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(currency.code)
+                        .font(.system(size: 16, weight: .black, design: .rounded))
+                        .foregroundStyle(onboardingPrimaryTextColor)
+
+                    Text(currency.name)
+                        .font(.system(size: 13, weight: .semibold, design: .rounded))
+                        .foregroundStyle(onboardingSecondaryTextColor)
+                        .lineLimit(1)
+                }
+
+                Spacer(minLength: 0)
+
+                Image(systemName: isSelected ? "checkmark.circle.fill" : "circle")
+                    .font(.system(size: 20, weight: .bold))
+                    .foregroundStyle(isSelected ? AppPalette.teal : onboardingMutedTextColor.opacity(0.54))
+            }
+            .padding(.horizontal, 16)
+            .frame(height: 62)
+            .background(
+                RoundedRectangle(cornerRadius: 18, style: .continuous)
+                    .fill(isSelected ? AppPalette.teal.opacity(0.12) : Color.white.opacity(0.58))
+            )
+            .overlay(
+                RoundedRectangle(cornerRadius: 18, style: .continuous)
+                    .stroke(isSelected ? AppPalette.teal.opacity(0.48) : Color.white.opacity(0.72), lineWidth: 1)
+            )
+        }
+        .buttonStyle(.plain)
+    }
+
+    private var filteredOnboardingCurrencies: [OnboardingCurrencyOption] {
+        let currencies = SettingsViewModel.supportedCurrencies
+            .map { OnboardingCurrencyOption(code: $0, name: onboardingCurrencyDisplayName(for: $0)) }
+            .sorted {
+                if $0.name == $1.name {
+                    return $0.code < $1.code
+                }
+
+                return $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending
+            }
+
+        let trimmedSearch = onboardingCurrencySearchText.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard trimmedSearch.isEmpty == false else { return currencies }
+        return currencies.filter { currency in
+            currency.code.localizedCaseInsensitiveContains(trimmedSearch)
+                || currency.name.localizedCaseInsensitiveContains(trimmedSearch)
+        }
+    }
+
+    private var resolvedSelectedOnboardingCurrencyCode: String {
+        selectedOnboardingCurrencyCode.isEmpty ? environment.userProfile.baseCurrency : selectedOnboardingCurrencyCode
+    }
+
+    private func onboardingCurrencyDisplayName(for code: String) -> String {
+        if code.uppercased() == "USDT" {
+            return "Tether USD"
+        }
+
+        let locale = Locale(identifier: environment.appLanguage.localeIdentifier)
+        return locale.localizedString(forCurrencyCode: code) ?? code
+    }
+
+    private func dismissOnboardingKeyboard() {
+        isOnboardingCurrencySearchFocused = false
+        UIApplication.shared.sendAction(
+            #selector(UIResponder.resignFirstResponder),
+            to: nil,
+            from: nil,
+            for: nil
+        )
+    }
+
+    private func resetInitialOnboardingAnimationState(for step: AppEnvironment.InitialOnboardingStep?) {
+        isWelcomeButtonVisible = false
+        isCurrencyBodyVisible = false
+        isCurrencyListVisible = false
+        isCurrencyDoneButtonVisible = false
+        isNotificationsPrimaryButtonVisible = false
+        isNotificationsSkipButtonVisible = false
+
+        if step == .currency {
+            onboardingCurrencySearchText = ""
+            dismissOnboardingKeyboard()
+        }
     }
 
     private var rootBackground: some View {
@@ -1837,24 +2230,6 @@ struct AnalyzeTopHeader: View {
                                 .minimumScaleFactor(0.82)
                                 .frame(maxWidth: .infinity, alignment: alignment(for: index))
                                 .padding(.vertical, 4)
-                                .padding(.horizontal, screen == .overview && environment.shouldHighlightOverviewInAnalyzeHeader ? 10 : 0)
-                                .background(
-                                    Capsule(style: .continuous)
-                                        .fill(
-                                            screen == .overview && environment.shouldHighlightOverviewInAnalyzeHeader
-                                            ? AppPalette.orange.opacity(0.18)
-                                            : Color.clear
-                                        )
-                                )
-                                .overlay(
-                                    Capsule(style: .continuous)
-                                        .stroke(
-                                            screen == .overview && environment.shouldHighlightOverviewInAnalyzeHeader
-                                            ? AppPalette.orange.opacity(0.72)
-                                            : Color.clear,
-                                            lineWidth: 1
-                                        )
-                                )
                         }
                         .buttonStyle(.plain)
                         .frame(width: segmentWidth)
@@ -1909,36 +2284,129 @@ struct RootTabView_Previews: PreviewProvider {
     }
 }
 
-private struct InitialOnboardingTypewriterText: View {
+private struct OnboardingCurrencyOption: Identifiable, Hashable {
+    let code: String
+    let name: String
+
+    var id: String { code }
+}
+
+private struct OnboardingTypewriterSegment: Hashable {
+    let text: String
+    let pauseAfterMilliseconds: UInt64
+}
+
+private struct OnboardingTypewriterText: View {
     let text: String
     let animationTrigger: Int
+    let font: Font
+    let color: Color
+    let textAlignment: TextAlignment
+    var lineSpacing: CGFloat = 0
+    var millisecondsPerCharacter: UInt64 = 42
+    var pauseAfterMilliseconds: UInt64 = 0
+    var onFinished: (() -> Void)?
+
     @State private var displayedText = ""
-    @State private var textOpacity = 0.16
 
     var body: some View {
-        Text(displayedText)
-            .font(.system(size: 28, weight: .black, design: .rounded))
-            .foregroundStyle(Color(red: 0.12, green: 0.20, blue: 0.17))
-            .multilineTextAlignment(.center)
-            .frame(maxWidth: .infinity, alignment: .center)
-            .fixedSize(horizontal: false, vertical: true)
-            .opacity(textOpacity)
-            .task(id: animationTrigger) {
-                await animateTyping()
-            }
+        ZStack {
+            Text(text)
+                .font(font)
+                .lineSpacing(lineSpacing)
+                .multilineTextAlignment(textAlignment)
+                .fixedSize(horizontal: false, vertical: true)
+                .hidden()
+
+            Text(displayedText)
+                .font(font)
+                .foregroundStyle(color)
+                .lineSpacing(lineSpacing)
+                .multilineTextAlignment(textAlignment)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .frame(maxWidth: .infinity)
+        .task(id: "\(animationTrigger)-\(text)") {
+            await animateTyping()
+        }
     }
 
     private func animateTyping() async {
         displayedText = ""
-        textOpacity = 0.16
 
         for character in text {
             guard Task.isCancelled == false else { return }
             displayedText.append(character)
-            withAnimation(.easeOut(duration: 0.18)) {
-                textOpacity = 1
+            try? await Task.sleep(for: .milliseconds(millisecondsPerCharacter))
+        }
+
+        if pauseAfterMilliseconds > 0 {
+            try? await Task.sleep(for: .milliseconds(pauseAfterMilliseconds))
+        }
+
+        guard Task.isCancelled == false else { return }
+        await MainActor.run {
+            onFinished?()
+        }
+    }
+}
+
+private struct OnboardingTimelineTypewriterText: View {
+    let segments: [OnboardingTypewriterSegment]
+    let animationTrigger: Int
+    let font: Font
+    let color: Color
+    let textAlignment: TextAlignment
+    var lineSpacing: CGFloat = 0
+    var millisecondsPerCharacter: UInt64 = 72
+    var onFinished: (() -> Void)?
+
+    @State private var displayedText = ""
+
+    private var fullText: String {
+        segments.map(\.text).joined()
+    }
+
+    var body: some View {
+        ZStack {
+            Text(fullText)
+                .font(font)
+                .lineSpacing(lineSpacing)
+                .multilineTextAlignment(textAlignment)
+                .fixedSize(horizontal: false, vertical: true)
+                .hidden()
+
+            Text(displayedText)
+                .font(font)
+                .foregroundStyle(color)
+                .lineSpacing(lineSpacing)
+                .multilineTextAlignment(textAlignment)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .frame(maxWidth: .infinity)
+        .task(id: "\(animationTrigger)-\(fullText)") {
+            await animateTyping()
+        }
+    }
+
+    private func animateTyping() async {
+        displayedText = ""
+
+        for segment in segments {
+            for character in segment.text {
+                guard Task.isCancelled == false else { return }
+                displayedText.append(character)
+                try? await Task.sleep(for: .milliseconds(millisecondsPerCharacter))
             }
-            try? await Task.sleep(for: .milliseconds(70))
+
+            if segment.pauseAfterMilliseconds > 0 {
+                try? await Task.sleep(for: .milliseconds(segment.pauseAfterMilliseconds))
+            }
+        }
+
+        guard Task.isCancelled == false else { return }
+        await MainActor.run {
+            onFinished?()
         }
     }
 }

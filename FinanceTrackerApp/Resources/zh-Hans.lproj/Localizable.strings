@@ -62,9 +62,6 @@
 "home.composer_save" = "保存记录";
 "home.incomplete_entry_warning" = "哎呀，看起来你输入的信息还不够，无法保存";
 "home.type_amount_first" = "请先输入金额";
-"history.coach_intro" = "这里才是真正花钱的地方";
-"history.coach_picture_prompt" = "切换到这里\n在这里你能看到完整全景";
-"history.coach_picture_intro" = "重要内容都在这里\n记录得越多，你理解得越深";
 "history.empty_title" = "这里还没有内容";
 "history.empty_subtitle" = "记录你的收入和支出，资金历史就会显示在这里。";
 "history.edit_transaction" = "编辑交易";

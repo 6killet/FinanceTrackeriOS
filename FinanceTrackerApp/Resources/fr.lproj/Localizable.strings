@@ -62,9 +62,6 @@
 "home.composer_save" = "Enregistrer l’entrée";
 "home.incomplete_entry_warning" = "Oups, il semble qu’il manque des informations pour enregistrer";
 "home.type_amount_first" = "Saisissez d’abord le montant";
-"history.coach_intro" = "C’est ici que l’argent part vraiment";
-"history.coach_picture_prompt" = "Passez ici\nIci vous voyez l’ensemble du tableau";
-"history.coach_picture_intro" = "Tout l’essentiel est ici\nPlus vous notez, plus vous comprenez";
 "history.empty_title" = "Il n’y a encore rien ici";
 "history.empty_subtitle" = "Enregistrez vos dépenses et revenus, et l’historique de votre argent apparaîtra ici.";
 "history.edit_transaction" = "Modifier la transaction";

@@ -6,10 +6,6 @@ struct HistoryView: View {
     @Environment(\.colorScheme) private var colorScheme
     @StateObject private var viewModel: HistoryViewModel
     @State private var editingDraft: HistoryTransactionDraft?
-    @State private var coachAnimationTrigger = 0
-    @State private var coachTask: Task<Void, Never>?
-    @State private var coachOverlayVisible = false
-    @State private var coachOverlayTask: Task<Void, Never>?
 
     init(viewModel: HistoryViewModel) {
         _viewModel = StateObject(wrappedValue: viewModel)
@@ -86,33 +82,8 @@ struct HistoryView: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .zIndex(2)
 
-                if isHistoryCoachActive && coachOverlayVisible {
-                    coachOverlay
-                        .zIndex(3)
-                }
             }
             .background(historyBackground)
-            .allowsHitTesting(isHistoryCoachActive == false)
-            .overlay {
-                if isHistoryCoachActive {
-                    Color.black.opacity(0.001)
-                        .ignoresSafeArea()
-                }
-            }
-            .onAppear {
-                environment.startHistoryCoachIfNeeded()
-                updateCoachTask()
-                updateCoachOverlayVisibility()
-            }
-            .onChange(of: environment.historyCoachPhase) { _, _ in
-                updateCoachTask()
-                updateCoachOverlayVisibility()
-            }
-            .onDisappear {
-                coachTask?.cancel()
-                coachOverlayTask?.cancel()
-                coachOverlayVisible = false
-            }
             .sheet(item: $editingDraft) { draft in
                     NavigationStack {
                         HistoryTransactionEditor(
@@ -132,97 +103,6 @@ struct HistoryView: View {
                     .presentationDragIndicator(.visible)
             }
         }
-    }
-
-    private var isHistoryCoachActive: Bool {
-        switch environment.historyCoachPhase {
-        case .historyIntro, .historyPicturePrompt:
-            return true
-        default:
-            return false
-        }
-    }
-
-    @ViewBuilder
-    private var coachOverlay: some View {
-        GeometryReader { proxy in
-            IgguCoachOverlayCard(
-                text: coachMessageText,
-                animationTrigger: coachAnimationTrigger,
-                copy: environment.copy,
-                textSize: 19,
-                millisecondsPerCharacter: 70
-            )
-            .padding(.horizontal, 18)
-            .padding(.top, max(proxy.safeAreaInsets.top + 118, 140))
-        }
-        .animation(.spring(response: 0.46, dampingFraction: 0.86), value: environment.historyCoachPhase)
-    }
-
-    private var coachMessageText: String {
-        switch environment.historyCoachPhase {
-        case .historyIntro:
-            return environment.copy.historyCoachIntroMessage
-        case .historyPicturePrompt:
-            return environment.copy.historyCoachPicturePromptMessage
-        default:
-            return ""
-        }
-    }
-
-    private func updateCoachTask() {
-        coachTask?.cancel()
-
-        guard let phase = environment.historyCoachPhase else { return }
-        guard phase == .historyIntro || phase == .historyPicturePrompt else { return }
-
-        coachAnimationTrigger += 1
-        let message = coachMessageText
-        coachTask = Task { [phase] in
-            let delay = coachDisplayDuration(for: message, millisecondsPerCharacter: 70)
-            try? await Task.sleep(nanoseconds: delay * 1_000_000)
-            guard Task.isCancelled == false else { return }
-
-            await MainActor.run {
-                switch phase {
-                case .historyIntro:
-                    environment.advanceHistoryCoachToPicturePrompt()
-                case .historyPicturePrompt:
-                    environment.advanceHistoryCoachToPicture()
-                default:
-                    break
-                }
-            }
-        }
-    }
-
-    private func updateCoachOverlayVisibility() {
-        coachOverlayTask?.cancel()
-
-        guard isHistoryCoachActive else {
-            withAnimation(.easeOut(duration: 0.18)) {
-                coachOverlayVisible = false
-            }
-            return
-        }
-
-        guard coachOverlayVisible == false else { return }
-
-        coachOverlayTask = Task {
-            try? await Task.sleep(nanoseconds: 100_000_000)
-            guard Task.isCancelled == false else { return }
-
-            await MainActor.run {
-                withAnimation(.spring(response: 0.46, dampingFraction: 0.86)) {
-                    coachOverlayVisible = true
-                }
-            }
-        }
-    }
-
-    private func coachDisplayDuration(for text: String, millisecondsPerCharacter: UInt64) -> UInt64 {
-        let typing = UInt64(text.count) * millisecondsPerCharacter
-        return typing + 1_000
     }
 
     private var emptyState: some View {
