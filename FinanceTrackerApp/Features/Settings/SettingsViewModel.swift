@@ -143,7 +143,19 @@ enum HomeStreakStyle: String, CaseIterable, Identifiable {
 enum AppNotificationKind: String {
     case dailySave = "daily_save"
     case latePressure = "late_pressure"
+    case recoveryDaily = "recovery_daily"
+    case recoveryLate = "recovery_late"
+    case inactiveDaily = "inactive_daily"
+    case inactiveLate = "inactive_late"
     case winProgress = "win_progress"
+}
+
+enum AppNotificationUserState: String, CaseIterable, Identifiable {
+    case active
+    case recovery
+    case inactive
+
+    var id: String { rawValue }
 }
 
 enum AppNotificationWinEvent {
@@ -1070,35 +1082,58 @@ struct AppCopy {
         }
     }
 
-    func notificationTitle(_ kind: AppNotificationKind) -> String {
+    func notificationTitle(_ kind: AppNotificationKind, seed: Int = 0, streakCount: Int = 0) -> String {
+        let variant = notificationVariant(for: kind, seed: seed)
+
         switch kind {
         case .dailySave:
-            return localized("notification.daily_save.title", fallback: "Save your streak")
+            return localized("notification.daily_save.title.\(variant)", fallback: "Money already moved")
         case .latePressure:
-            return localized("notification.late_pressure.title", fallback: "Still time today")
+            return formatted("notification.late_pressure.title.\(variant)", fallback: "%d days in a row", streakCount)
+        case .recoveryDaily:
+            return localized("notification.recovery_daily.title.\(variant)", fallback: "Start light")
+        case .recoveryLate:
+            return localized("notification.recovery_late.title.\(variant)", fallback: "Still time today")
+        case .inactiveDaily:
+            return localized("notification.inactive_daily.title.\(variant)", fallback: "Long time no see")
+        case .inactiveLate:
+            return localized("notification.inactive_late.title.\(variant)", fallback: "Still time today")
         case .winProgress:
             return localized("notification.win_progress.title", fallback: "That counts")
         }
     }
 
-    func notificationBody(_ kind: AppNotificationKind, seed: Int) -> String {
-        let keyPrefix: String
-        let count: Int
+    func notificationBody(_ kind: AppNotificationKind, seed: Int, streakCount: Int = 0) -> String {
+        let variant = notificationVariant(for: kind, seed: seed)
 
         switch kind {
         case .dailySave:
-            keyPrefix = "notification.daily_save.body"
-            count = 10
+            return localized("notification.daily_save.body.\(variant)", fallback: "One entry is enough")
         case .latePressure:
-            keyPrefix = "notification.late_pressure.body"
-            count = 10
+            return formatted("notification.late_pressure.body.\(variant)", fallback: "One entry keeps your streak alive.", streakCount)
+        case .recoveryDaily:
+            return localized("notification.recovery_daily.body.\(variant)", fallback: "One entry is enough today.")
+        case .recoveryLate:
+            return localized("notification.recovery_late.body.\(variant)", fallback: "One entry is better than nothing.")
+        case .inactiveDaily:
+            return localized("notification.inactive_daily.body.\(variant)", fallback: "Come back and log one expense.")
+        case .inactiveLate:
+            return localized("notification.inactive_late.body.\(variant)", fallback: "One entry and today counts.")
         case .winProgress:
             return ""
         }
+    }
 
+    private func notificationVariant(for kind: AppNotificationKind, seed: Int) -> Int {
+        let count: Int
+        switch kind {
+        case .dailySave, .latePressure, .recoveryDaily, .recoveryLate, .inactiveDaily, .inactiveLate:
+            count = 10
+        case .winProgress:
+            count = 1
+        }
         let index = abs(seed) % count
-        let key = "\(keyPrefix).\(index + 1)"
-        return localized(key, fallback: "")
+        return index + 1
     }
 
     func winProgressBody(_ event: AppNotificationWinEvent) -> String {

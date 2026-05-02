@@ -353,7 +353,7 @@ final class HomeViewModel: ObservableObject {
     }
 
     func setTransactionDate(_ date: Date) {
-        selectedTransactionDate = date
+        selectedTransactionDate = min(date, Date())
         hasCustomTransactionDate = true
     }
 
@@ -510,7 +510,7 @@ final class HomeViewModel: ObservableObject {
             currencyCode: effectiveCurrencyCode,
             category: previewCategory,
             note: parsingResult.note,
-            createdAt: selectedTransactionDate
+            createdAt: min(selectedTransactionDate, Date())
         )
     }
 

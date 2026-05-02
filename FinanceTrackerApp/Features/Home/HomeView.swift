@@ -1079,6 +1079,7 @@ struct HomeView: View {
             DatePicker(
                 environment.copy.changeTime,
                 selection: $transactionDateDraft,
+                in: ...Date(),
                 displayedComponents: [.date, .hourAndMinute]
             )
             .datePickerStyle(.compact)
@@ -1131,7 +1132,7 @@ struct HomeView: View {
     }
 
     private func openTransactionDateEditor() {
-        transactionDateDraft = viewModel.selectedTransactionDate
+        transactionDateDraft = min(viewModel.selectedTransactionDate, Date())
         isNewCategoryNameFocused = false
         withAnimation(.spring(response: 0.24, dampingFraction: 0.9)) {
             viewModel.isRecentCategoriesExpanded = false
@@ -1141,7 +1142,7 @@ struct HomeView: View {
     }
 
     private func saveTransactionDateEditor() {
-        viewModel.setTransactionDate(transactionDateDraft)
+        viewModel.setTransactionDate(min(transactionDateDraft, Date()))
         withAnimation(.spring(response: 0.24, dampingFraction: 0.9)) {
             isTransactionDateEditorPresented = false
         }

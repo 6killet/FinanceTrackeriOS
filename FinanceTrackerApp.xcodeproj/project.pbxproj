@@ -69,6 +69,12 @@
 		060 /* DebugStatsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 162 /* DebugStatsView.swift */; };
 		061 /* AppLocalizer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 163 /* AppLocalizer.swift */; };
 		062 /* Localizable.strings in Resources */ = {isa = PBXBuildFile; fileRef = 174 /* Localizable.strings */; };
+		063 /* DayCloseActivityAttributes.swift in Sources */ = {isa = PBXBuildFile; fileRef = 175 /* DayCloseActivityAttributes.swift */; };
+		064 /* DayCloseLiveActivityService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 176 /* DayCloseLiveActivityService.swift */; };
+		065 /* DayCloseLiveActivityWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = 177 /* DayCloseLiveActivityWidget.swift */; };
+		066 /* DayCloseActivityAttributes.swift in Sources */ = {isa = PBXBuildFile; fileRef = 175 /* DayCloseActivityAttributes.swift */; };
+		067 /* FinanceTrackerLiveActivityExtension.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 203 /* FinanceTrackerLiveActivityExtension.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		069 /* Localizable.strings in Resources */ = {isa = PBXBuildFile; fileRef = 174 /* Localizable.strings */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -144,9 +150,29 @@
 		171 /* ja */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = ja; path = ja.lproj/Localizable.strings; sourceTree = "<group>"; };
 		172 /* ko */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = ko; path = ko.lproj/Localizable.strings; sourceTree = "<group>"; };
 		173 /* zh-Hans */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = "zh-Hans"; path = "zh-Hans.lproj/Localizable.strings"; sourceTree = "<group>"; };
+		175 /* DayCloseActivityAttributes.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DayCloseActivityAttributes.swift; sourceTree = "<group>"; };
+		176 /* DayCloseLiveActivityService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DayCloseLiveActivityService.swift; sourceTree = "<group>"; };
+		177 /* DayCloseLiveActivityWidget.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DayCloseLiveActivityWidget.swift; sourceTree = "<group>"; };
+		178 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		179 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		201 /* FinanceTrackerApp.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = FinanceTrackerApp.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		202 /* libsqlite3.tbd */ = {isa = PBXFileReference; lastKnownFileType = "sourcecode.text-based-dylib-definition"; name = libsqlite3.tbd; path = usr/lib/libsqlite3.tbd; sourceTree = SDKROOT; };
+		203 /* FinanceTrackerLiveActivityExtension.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = FinanceTrackerLiveActivityExtension.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
+
+/* Begin PBXCopyFilesBuildPhase section */
+		603 /* Embed Foundation Extensions */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 13;
+			files = (
+				067 /* FinanceTrackerLiveActivityExtension.appex in Embed Foundation Extensions */,
+			);
+			name = "Embed Foundation Extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFrameworksBuildPhase section */
 		301 /* Frameworks */ = {
@@ -157,6 +183,13 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		302 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
@@ -164,6 +197,7 @@
 			isa = PBXGroup;
 			children = (
 				402 /* FinanceTrackerApp */,
+				460 /* FinanceTrackerLiveActivityExtension */,
 				499 /* Products */,
 			);
 			sourceTree = "<group>";
@@ -185,10 +219,12 @@
 			isa = PBXGroup;
 			children = (
 				101 /* FinanceTrackerApp.swift */,
+				178 /* Info.plist */,
 				102 /* AppEnvironment.swift */,
 				103 /* AppRouter.swift */,
 				104 /* DependencyContainer.swift */,
 				155 /* NotificationService.swift */,
+				176 /* DayCloseLiveActivityService.swift */,
 			);
 			path = App;
 			sourceTree = "<group>";
@@ -248,6 +284,7 @@
 				138 /* PersistedAppSettings.swift */,
 				149 /* CategoryAlias.swift */,
 				160 /* AnalyticsEvent.swift */,
+				175 /* DayCloseActivityAttributes.swift */,
 			);
 			path = Entities;
 			sourceTree = "<group>";
@@ -380,10 +417,20 @@
 			path = Resources;
 			sourceTree = "<group>";
 		};
+		460 /* FinanceTrackerLiveActivityExtension */ = {
+			isa = PBXGroup;
+			children = (
+				177 /* DayCloseLiveActivityWidget.swift */,
+				179 /* Info.plist */,
+			);
+			path = FinanceTrackerLiveActivityExtension;
+			sourceTree = "<group>";
+		};
 		499 /* Products */ = {
 			isa = PBXGroup;
 			children = (
 				201 /* FinanceTrackerApp.app */,
+				203 /* FinanceTrackerLiveActivityExtension.appex */,
 				202 /* libsqlite3.tbd */,
 			);
 			name = Products;
@@ -399,15 +446,34 @@
 				601 /* Sources */,
 				301 /* Frameworks */,
 				602 /* Resources */,
+				603 /* Embed Foundation Extensions */,
 			);
 			buildRules = (
 			);
 			dependencies = (
+				911 /* PBXTargetDependency */,
 			);
 			name = FinanceTrackerApp;
 			productName = FinanceTrackerApp;
 			productReference = 201 /* FinanceTrackerApp.app */;
 			productType = "com.apple.product-type.application";
+		};
+		502 /* FinanceTrackerLiveActivityExtension */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 702 /* Build configuration list for PBXNativeTarget "FinanceTrackerLiveActivityExtension" */;
+			buildPhases = (
+				604 /* Sources */,
+				302 /* Frameworks */,
+				605 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = FinanceTrackerLiveActivityExtension;
+			productName = FinanceTrackerLiveActivityExtension;
+			productReference = 203 /* FinanceTrackerLiveActivityExtension.appex */;
+			productType = "com.apple.product-type.app-extension";
 		};
 /* End PBXNativeTarget section */
 
@@ -420,6 +486,9 @@
 				LastUpgradeCheck = 2630;
 				TargetAttributes = {
 					501 = {
+						CreatedOnToolsVersion = 26.3;
+					};
+					502 = {
 						CreatedOnToolsVersion = 26.3;
 					};
 				};
@@ -447,6 +516,7 @@
 			projectRoot = "";
 			targets = (
 				501 /* FinanceTrackerApp */,
+				502 /* FinanceTrackerLiveActivityExtension */,
 			);
 		};
 /* End PBXProject section */
@@ -459,6 +529,14 @@
 				057 /* Assets.xcassets in Resources */,
 				056 /* InfoPlist.strings in Resources */,
 				062 /* Localizable.strings in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		605 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				069 /* Localizable.strings in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -527,10 +605,39 @@
 				059 /* LocalAnalyticsStore.swift in Sources */,
 				060 /* DebugStatsView.swift in Sources */,
 				061 /* AppLocalizer.swift in Sources */,
+				063 /* DayCloseActivityAttributes.swift in Sources */,
+				064 /* DayCloseLiveActivityService.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		604 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				066 /* DayCloseActivityAttributes.swift in Sources */,
+				065 /* DayCloseLiveActivityWidget.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 /* End PBXSourcesBuildPhase section */
+
+/* Begin PBXContainerItemProxy section */
+		910 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 900 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 502;
+			remoteInfo = FinanceTrackerLiveActivityExtension;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXTargetDependency section */
+		911 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 502 /* FinanceTrackerLiveActivityExtension */;
+			targetProxy = 910 /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
 
 /* Begin PBXVariantGroup section */
 		159 /* InfoPlist.strings */ = {
@@ -668,13 +775,8 @@
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 2;
 				DEVELOPMENT_ASSET_PATHS = "\"FinanceTrackerApp/Preview Content\"";
-				GENERATE_INFOPLIST_FILE = YES;
-				INFOPLIST_KEY_CFBundleDisplayName = Iggu;
-				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
-				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
-				INFOPLIST_KEY_UIStatusBarHidden = YES;
-				INFOPLIST_KEY_UISupportedInterfaceOrientations = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown";
-				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown";
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = FinanceTrackerApp/Info.plist;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
@@ -696,13 +798,8 @@
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 2;
 				DEVELOPMENT_ASSET_PATHS = "\"FinanceTrackerApp/Preview Content\"";
-				GENERATE_INFOPLIST_FILE = YES;
-				INFOPLIST_KEY_CFBundleDisplayName = Iggu;
-				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
-				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
-				INFOPLIST_KEY_UIStatusBarHidden = YES;
-				INFOPLIST_KEY_UISupportedInterfaceOrientations = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown";
-				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown";
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = FinanceTrackerApp/Info.plist;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
@@ -710,6 +807,56 @@
 				MARKETING_VERSION = 1.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.cactusstudio.FinanceTrackerApp;
 				PRODUCT_NAME = "$(TARGET_NAME)";
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
+		812 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 2;
+				DEVELOPMENT_TEAM = GM423YNA9Y;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = FinanceTrackerLiveActivityExtension/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.cactusstudio.FinanceTrackerApp.LiveActivityExtension;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		813 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 2;
+				DEVELOPMENT_TEAM = GM423YNA9Y;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = FinanceTrackerLiveActivityExtension/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.cactusstudio.FinanceTrackerApp.LiveActivityExtension;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
 				SWIFT_EMIT_LOC_STRINGS = YES;
 				SWIFT_VERSION = 5.0;
@@ -734,6 +881,15 @@
 			buildConfigurations = (
 				810 /* Debug */,
 				811 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		702 /* Build configuration list for PBXNativeTarget "FinanceTrackerLiveActivityExtension" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				812 /* Debug */,
+				813 /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;

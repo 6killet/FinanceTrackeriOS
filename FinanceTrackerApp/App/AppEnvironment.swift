@@ -116,6 +116,7 @@ final class AppEnvironment: ObservableObject {
     let router: AppRouter
     let analyticsStore: LocalAnalyticsStore
     private let notificationService: NotificationService
+    private let dayCloseLiveActivityService: DayCloseLiveActivityService
     private var cancellables: Set<AnyCancellable> = []
     private var exchangeRateRefreshTask: Task<Void, Never>?
     private var hasTrackedInitialAppearance = false
@@ -139,6 +140,11 @@ final class AppEnvironment: ObservableObject {
         self.analyticsStore = container.analyticsStore
         self.launchFailure = launchFailure
         self.notificationService = NotificationService(
+            transactionStore: container.transactionStore,
+            userProfileRepository: container.userProfileRepository,
+            appSettingsRepository: container.appSettingsRepository
+        )
+        self.dayCloseLiveActivityService = DayCloseLiveActivityService(
             transactionStore: container.transactionStore,
             userProfileRepository: container.userProfileRepository,
             appSettingsRepository: container.appSettingsRepository
@@ -374,6 +380,7 @@ final class AppEnvironment: ObservableObject {
 
         guard phase == .active else { return }
         trackAppOpenIfNeeded()
+        dayCloseLiveActivityService.appBecameActive()
         refreshExchangeRatesIfNeeded()
         scheduleNotificationRefresh()
     }
@@ -382,6 +389,15 @@ final class AppEnvironment: ObservableObject {
         guard hasTrackedInitialAppearance == false else { return }
         hasTrackedInitialAppearance = true
         trackAppOpenIfNeeded()
+        dayCloseLiveActivityService.appBecameActive()
+    }
+
+    func handleDeepLink(_ url: URL) {
+        guard dayCloseLiveActivityService.handle(url: url) else { return }
+
+        if url.scheme == "iggu", url.host == "live-activity", url.path == "/add-entry" {
+            router.triggerPrimaryAction(kind: .expense)
+        }
     }
 
     func convertedMinorUnits(_ amountMinorUnits: Int, from sourceCurrencyCode: String, to targetCurrencyCode: String) -> Int {
@@ -589,6 +605,10 @@ final class AppEnvironment: ObservableObject {
     }
 
     private func refreshNotificationsAfterTransactionChange() {
+        Task { [dayCloseLiveActivityService] in
+            dayCloseLiveActivityService.transactionsChanged()
+        }
+
         Task { [notificationService] in
             await notificationService.syncAfterTransactionsChanged()
         }

@@ -5,6 +5,10 @@ final class NotificationService {
     private enum Keys {
         static let dailyMinuteOffset = "notifications.dailyMinuteOffset"
         static let lateMinuteOffset = "notifications.lateMinuteOffset"
+        static let recoveryMinuteOffset = "notifications.recoveryMinuteOffset"
+        static let recoveryLateMinuteOffset = "notifications.recoveryLateMinuteOffset"
+        static let inactiveMinuteOffset = "notifications.inactiveMinuteOffset"
+        static let inactiveLateMinuteOffset = "notifications.inactiveLateMinuteOffset"
         static let lastWinProgressDay = "notifications.lastWinProgressDay"
     }
 
@@ -97,52 +101,135 @@ final class NotificationService {
         center.removePendingNotificationRequests(withIdentifiers: managedIdentifiers)
 
         let transactions = activeTransactions()
-        let language = AppLanguage.make(rawValue: profile.language)
+        let language = currentAppLanguage()
         let calendar = makeCalendar(timezoneIdentifier: profile.timezoneIdentifier)
-        let dailyOffset = storedMinuteOffset(for: Keys.dailyMinuteOffset, range: 120)
-        let lateOffset = storedMinuteOffset(for: Keys.lateMinuteOffset, range: 60)
+        let dailyOffset = storedMinuteOffset(for: Keys.dailyMinuteOffset, range: 121)
+        let lateOffset = storedMinuteOffset(for: Keys.lateMinuteOffset, range: 181)
+        let recoveryOffset = storedMinuteOffset(for: Keys.recoveryMinuteOffset, range: 121)
+        let recoveryLateOffset = storedMinuteOffset(for: Keys.recoveryLateMinuteOffset, range: 181)
+        let inactiveOffset = storedMinuteOffset(for: Keys.inactiveMinuteOffset, range: 121)
+        let inactiveLateOffset = storedMinuteOffset(for: Keys.inactiveLateMinuteOffset, range: 181)
 
         for dayOffset in 0..<7 {
             guard let day = calendar.date(byAdding: .day, value: dayOffset, to: calendar.startOfDay(for: now)) else { continue }
             guard hasEntry(on: day, transactions: transactions, calendar: calendar) == false else { continue }
 
-            let dailyDate = scheduledDate(
-                for: day,
-                hour: 10,
-                minuteOffset: dailyOffset,
-                calendar: calendar
-            )
-            let lateDate = scheduledDate(
-                for: day,
-                hour: 21,
-                minuteOffset: lateOffset,
-                calendar: calendar
-            )
-
-            if dailyDate > now {
-                await scheduleNotification(
-                    identifier: identifier(for: .dailySave, day: day, calendar: calendar),
-                    title: language.copy.notificationTitle(.dailySave),
-                    body: language.copy.notificationBody(.dailySave, seed: dayKey(for: day, calendar: calendar).hashValue),
-                    at: dailyDate,
+            let seed = dayKey(for: day, calendar: calendar).hashValue
+            switch notificationUserState(for: day, transactions: transactions, calendar: calendar) {
+            case .active:
+                let streakCount = streakCountBefore(day: day, transactions: transactions, calendar: calendar)
+                let dailyDate = scheduledDate(
+                    for: day,
+                    hour: 10,
+                    minute: 30,
+                    minuteOffset: dailyOffset,
                     calendar: calendar
                 )
-            }
-
-            if lateDate > now {
-                await scheduleNotification(
-                    identifier: identifier(for: .latePressure, day: day, calendar: calendar),
-                    title: language.copy.notificationTitle(.latePressure),
-                    body: language.copy.notificationBody(.latePressure, seed: dayKey(for: day, calendar: calendar).hashValue),
-                    at: lateDate,
+                let lateDate = scheduledDate(
+                    for: day,
+                    hour: 18,
+                    minuteOffset: lateOffset,
                     calendar: calendar
                 )
+
+                if dailyDate > now {
+                    await scheduleNotification(
+                        identifier: identifier(for: .dailySave, day: day, calendar: calendar),
+                        title: language.copy.notificationTitle(.dailySave, seed: seed),
+                        body: language.copy.notificationBody(.dailySave, seed: seed),
+                        at: dailyDate,
+                        calendar: calendar
+                    )
+                }
+
+                if lateDate > now {
+                    await scheduleNotification(
+                        identifier: identifier(for: .latePressure, day: day, calendar: calendar),
+                        title: language.copy.notificationTitle(.latePressure, seed: seed, streakCount: streakCount),
+                        body: language.copy.notificationBody(.latePressure, seed: seed, streakCount: streakCount),
+                        at: lateDate,
+                        calendar: calendar
+                    )
+                }
+            case .recovery:
+                let recoveryDate = scheduledDate(
+                    for: day,
+                    hour: 10,
+                    minute: 30,
+                    minuteOffset: recoveryOffset,
+                    calendar: calendar
+                )
+                let recoveryLateDate = scheduledDate(
+                    for: day,
+                    hour: 18,
+                    minuteOffset: recoveryLateOffset,
+                    calendar: calendar
+                )
+
+                if recoveryDate > now {
+                    await scheduleNotification(
+                        identifier: identifier(for: .recoveryDaily, day: day, calendar: calendar),
+                        title: language.copy.notificationTitle(.recoveryDaily, seed: seed),
+                        body: language.copy.notificationBody(.recoveryDaily, seed: seed),
+                        at: recoveryDate,
+                        calendar: calendar
+                    )
+                }
+
+                if recoveryLateDate > now {
+                    await scheduleNotification(
+                        identifier: identifier(for: .recoveryLate, day: day, calendar: calendar),
+                        title: language.copy.notificationTitle(.recoveryLate, seed: seed),
+                        body: language.copy.notificationBody(.recoveryLate, seed: seed),
+                        at: recoveryLateDate,
+                        calendar: calendar
+                    )
+                }
+            case .inactive:
+                let inactiveDate = scheduledDate(
+                    for: day,
+                    hour: 10,
+                    minute: 30,
+                    minuteOffset: inactiveOffset,
+                    calendar: calendar
+                )
+                let inactiveLateDate = scheduledDate(
+                    for: day,
+                    hour: 18,
+                    minuteOffset: inactiveLateOffset,
+                    calendar: calendar
+                )
+
+                if inactiveDate > now {
+                    await scheduleNotification(
+                        identifier: identifier(for: .inactiveDaily, day: day, calendar: calendar),
+                        title: language.copy.notificationTitle(.inactiveDaily, seed: seed),
+                        body: language.copy.notificationBody(.inactiveDaily, seed: seed),
+                        at: inactiveDate,
+                        calendar: calendar
+                    )
+                }
+
+                if inactiveLateDate > now {
+                    await scheduleNotification(
+                        identifier: identifier(for: .inactiveLate, day: day, calendar: calendar),
+                        title: language.copy.notificationTitle(.inactiveLate, seed: seed),
+                        body: language.copy.notificationBody(.inactiveLate, seed: seed),
+                        at: inactiveLateDate,
+                        calendar: calendar
+                    )
+                }
             }
         }
     }
 
     private func activeTransactions() -> [Transaction] {
         transactionStore.transactions.filter { $0.deletedAt == nil }
+    }
+
+    private func currentAppLanguage() -> AppLanguage {
+        let settings = appSettingsRepository.get()
+        return AppLanguage.make(rawValue: settings.appLanguageRawValue)
     }
 
     private func notificationSettings() async -> UNNotificationSettings {
@@ -163,6 +250,10 @@ final class NotificationService {
             return [
                 identifier(for: .dailySave, day: day, calendar: calendar),
                 identifier(for: .latePressure, day: day, calendar: calendar),
+                identifier(for: .recoveryDaily, day: day, calendar: calendar),
+                identifier(for: .recoveryLate, day: day, calendar: calendar),
+                identifier(for: .inactiveDaily, day: day, calendar: calendar),
+                identifier(for: .inactiveLate, day: day, calendar: calendar),
                 identifier(for: .winProgress, day: day, calendar: calendar)
             ]
         }
@@ -184,13 +275,14 @@ final class NotificationService {
         return newValue
     }
 
-    private func scheduledDate(for day: Date, hour: Int, minuteOffset: Int, calendar: Calendar) -> Date {
-        let minute = minuteOffset % 60
-        let hourOffset = minuteOffset / 60
+    private func scheduledDate(for day: Date, hour: Int, minute: Int = 0, minuteOffset: Int, calendar: Calendar) -> Date {
+        let totalMinutes = minute + minuteOffset
+        let resolvedMinute = totalMinutes % 60
+        let hourOffset = totalMinutes / 60
         let resolvedHour = hour + hourOffset
         return calendar.date(
             bySettingHour: resolvedHour,
-            minute: minute,
+            minute: resolvedMinute,
             second: 0,
             of: day
         ) ?? day
@@ -198,6 +290,39 @@ final class NotificationService {
 
     private func hasEntry(on day: Date, transactions: [Transaction], calendar: Calendar) -> Bool {
         transactions.contains { calendar.isDate($0.occurredAt, inSameDayAs: day) }
+    }
+
+    private func notificationUserState(
+        for day: Date,
+        transactions: [Transaction],
+        calendar: Calendar
+    ) -> AppNotificationUserState {
+        let dayStart = calendar.startOfDay(for: day)
+        let historicalTransactions = transactions.filter { calendar.startOfDay(for: $0.occurredAt) < dayStart }
+        let historicalStreak = streak(from: historicalTransactions, calendar: calendar)
+
+        guard let lastActivityDate = historicalStreak.lastActivityDate else {
+            return .inactive
+        }
+
+        let lastActivityDay = calendar.startOfDay(for: lastActivityDate)
+        let daysSinceLastActivity = calendar.dateComponents([.day], from: lastActivityDay, to: dayStart).day ?? 0
+
+        if daysSinceLastActivity == 1, historicalStreak.currentCount > 0 {
+            return .active
+        }
+
+        if (2...3).contains(daysSinceLastActivity) {
+            return .recovery
+        }
+
+        return .inactive
+    }
+
+    private func streakCountBefore(day: Date, transactions: [Transaction], calendar: Calendar) -> Int {
+        let dayStart = calendar.startOfDay(for: day)
+        let historicalTransactions = transactions.filter { calendar.startOfDay(for: $0.occurredAt) < dayStart }
+        return streak(from: historicalTransactions, calendar: calendar).currentCount
     }
 
     private func scheduleNotification(
@@ -280,12 +405,13 @@ final class NotificationService {
         appSettingsRepository.saveValue(dayKey, for: Keys.lastWinProgressDay)
 
         let identifier = identifier(for: .winProgress, day: now, calendar: calendar)
+        let language = currentAppLanguage()
         center.removePendingNotificationRequests(withIdentifiers: [identifier])
 
         await scheduleNotification(
             identifier: identifier,
-            title: AppLanguage.make(rawValue: profile.language).copy.notificationTitle(.winProgress),
-            body: AppLanguage.make(rawValue: profile.language).copy.winProgressBody(event),
+            title: language.copy.notificationTitle(.winProgress),
+            body: language.copy.winProgressBody(event),
             at: now.addingTimeInterval(1),
             calendar: calendar
         )
@@ -303,13 +429,14 @@ final class NotificationService {
         let dailyDate = scheduledDate(
             for: now,
             hour: 10,
-            minuteOffset: storedMinuteOffset(for: Keys.dailyMinuteOffset, range: 120),
+            minute: 30,
+            minuteOffset: storedMinuteOffset(for: Keys.dailyMinuteOffset, range: 121),
             calendar: calendar
         )
         let lateDate = scheduledDate(
             for: now,
-            hour: 21,
-            minuteOffset: storedMinuteOffset(for: Keys.lateMinuteOffset, range: 60),
+            hour: 18,
+            minuteOffset: storedMinuteOffset(for: Keys.lateMinuteOffset, range: 181),
             calendar: calendar
         )
 
@@ -329,11 +456,7 @@ final class NotificationService {
     }
 
     private func currentStreak(from transactions: [Transaction], now: Date, calendar: Calendar) -> Int {
-        let uniqueDays = Set(transactions.map { calendar.startOfDay(for: $0.occurredAt) }).sorted()
-        let calculator = StreakCalculator(calendar: calendar)
-        let historicalStreak = uniqueDays.reduce(Streak()) { current, day in
-            calculator.updateStreak(current: current, newTransactionDate: day)
-        }
+        let historicalStreak = streak(from: transactions, calendar: calendar)
 
         guard let lastActivityDate = historicalStreak.lastActivityDate else { return 0 }
 
@@ -342,6 +465,15 @@ final class NotificationService {
         let daysSinceLastActivity = calendar.dateComponents([.day], from: lastDay, to: today).day ?? 0
 
         return daysSinceLastActivity <= 1 ? historicalStreak.currentCount : 0
+    }
+
+    private func streak(from transactions: [Transaction], calendar: Calendar) -> Streak {
+        let uniqueDays = Set(transactions.map { calendar.startOfDay(for: $0.occurredAt) }).sorted()
+        let calculator = StreakCalculator(calendar: calendar)
+
+        return uniqueDays.reduce(Streak()) { current, day in
+            calculator.updateStreak(current: current, newTransactionDate: day)
+        }
     }
 
     private func entriesCount(on day: Date, transactions: [Transaction], calendar: Calendar) -> Int {

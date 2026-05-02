@@ -19,6 +19,9 @@ struct FinanceTrackerApp: App {
 #endif
                             environment.handleRootViewAppeared()
                         }
+                        .onOpenURL { url in
+                            environment.handleDeepLink(url)
+                        }
                 }
             }
             .onChange(of: scenePhase) { _, newPhase in

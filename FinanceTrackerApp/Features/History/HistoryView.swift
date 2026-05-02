@@ -735,7 +735,7 @@ private struct HistoryTransactionDraft: Identifiable {
             currencyCode: originalTransaction.currencyCode,
             category: category,
             note: note.trimmingCharacters(in: .whitespacesAndNewlines),
-            createdAt: createdAt
+            createdAt: min(createdAt, Date())
         )
     }
 
@@ -806,6 +806,7 @@ private struct HistoryTransactionEditor: View {
             DatePicker(
                 copy.changeTime,
                 selection: $editedDraft.createdAt,
+                in: ...Date(),
                 displayedComponents: [.date, .hourAndMinute]
             )
         }
@@ -820,6 +821,7 @@ private struct HistoryTransactionEditor: View {
 
             ToolbarItem(placement: .confirmationAction) {
                 Button(copy.save) {
+                    editedDraft.createdAt = min(editedDraft.createdAt, Date())
                     onSave(editedDraft)
                 }
                 .disabled(HistoryTransactionDraft.minorUnits(from: editedDraft.amountText) <= 0)
