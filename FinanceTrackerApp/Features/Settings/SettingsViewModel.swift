@@ -1352,7 +1352,7 @@ extension AppCopy {
     }
 
     var monthCashFlowTitle: String {
-        localized("big_picture.monthly_cash_flow", fallback: "Monthly Cash Flow")
+        localized("big_picture.monthly_cash_flow", fallback: "Cash Flow 35 Days")
     }
 
     var monthIncomeTitle: String {
@@ -1434,7 +1434,7 @@ extension AppCopy {
         switch state {
         case .positive: return stateText("big_picture.month_cash_flow.positive", fallback: "Still positive")
         case .balanced: return stateText("big_picture.month_cash_flow.balanced", fallback: "Almost flat")
-        case .negative: return stateText("big_picture.month_cash_flow.negative", fallback: "Month is negative")
+        case .negative: return stateText("big_picture.month_cash_flow.negative", fallback: "35 days negative")
         }
     }
 

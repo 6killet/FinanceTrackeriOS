@@ -1923,43 +1923,47 @@ struct BigPictureMonthCashFlowWidget: View {
             background: AnyShapeStyle(snapshot.monthCashFlowBackground),
             border: Color.white.opacity(0.14)
         ) {
-            VStack(alignment: .leading, spacing: 10) {
+            VStack(alignment: .center, spacing: size == .tall ? 18 : 14) {
                 Text(copy.monthCashFlowTitle.uppercased())
                     .font(.system(size: 10, weight: .black, design: .rounded))
                     .foregroundStyle(Color.white.opacity(0.58))
                     .tracking(0.8)
+                    .multilineTextAlignment(.center)
+                    .frame(maxWidth: .infinity)
 
-                VStack(alignment: .leading, spacing: 8) {
-                    monthMetricRow(title: copy.monthIncomeTitle, value: snapshot.monthIncomeValue)
-                    monthMetricRow(title: copy.monthExpenseTitle, value: snapshot.monthExpenseValue)
-                    monthMetricRow(title: copy.monthBalanceTitle, value: snapshot.monthCashFlowValue, emphasized: true)
+                VStack(alignment: .center, spacing: size == .tall ? 18 : 12) {
+                    monthMetricBlock(title: copy.monthIncomeTitle, value: snapshot.monthIncomeValue)
+                    monthMetricBlock(title: copy.monthExpenseTitle, value: snapshot.monthExpenseValue)
+                    monthMetricBlock(
+                        title: copy.monthBalanceTitle,
+                        value: snapshot.monthCashFlowValue,
+                        emphasized: true
+                    )
                 }
+                .frame(maxWidth: .infinity)
 
                 Spacer(minLength: 0)
-
-                Text(snapshot.monthCashFlowText)
-                    .font(.system(size: size == .tall ? 13 : 15, weight: .black, design: .rounded))
-                    .foregroundStyle(Color.white.opacity(0.88))
-                    .lineLimit(size == .tall ? 3 : 2)
-                    .minimumScaleFactor(0.82)
             }
         }
     }
 
-    private func monthMetricRow(title: String, value: String, emphasized: Bool = false) -> some View {
-        HStack(alignment: .firstTextBaseline, spacing: 8) {
+    private func monthMetricBlock(title: String, value: String, emphasized: Bool = false) -> some View {
+        VStack(alignment: .center, spacing: 4) {
             Text(title.uppercased())
-                .font(.system(size: 10, weight: .black, design: .rounded))
-                .foregroundStyle(Color.white.opacity(0.58))
-
-            Spacer(minLength: 8)
+                .font(.system(size: emphasized ? 15 : 11, weight: .black, design: .rounded))
+                .foregroundStyle(Color.white.opacity(emphasized ? 0.78 : 0.58))
+                .multilineTextAlignment(.center)
+                .lineLimit(1)
+                .minimumScaleFactor(0.75)
 
             Text(value)
-                .font(.system(size: emphasized ? 18 : 15, weight: .black, design: .rounded))
+                .font(.system(size: emphasized ? 34 : 24, weight: .black, design: .rounded))
                 .foregroundStyle(.white)
                 .lineLimit(1)
-                .minimumScaleFactor(0.78)
+                .minimumScaleFactor(0.62)
+                .multilineTextAlignment(.center)
         }
+        .frame(maxWidth: .infinity)
     }
 }
 

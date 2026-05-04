@@ -115,7 +115,7 @@
 "big_picture.active_days" = "Active Days";
 "big_picture.stability" = "Stability";
 "big_picture.behavior_trend" = "Behavior Trend";
-"big_picture.monthly_cash_flow" = "Monthly Cash Flow";
+"big_picture.monthly_cash_flow" = "Cash Flow 35 Days";
 "big_picture.cash_flow" = "Cash Flow";
 "big_picture.streak" = "Streak";
 "big_picture.score" = "Score";
@@ -357,7 +357,7 @@
 "big_picture.activity.strong" = "Very active";
 "big_picture.month_cash_flow.positive" = "Still positive";
 "big_picture.month_cash_flow.balanced" = "Almost flat";
-"big_picture.month_cash_flow.negative" = "Month is negative";
+"big_picture.month_cash_flow.negative" = "35 days negative";
 "big_picture.streak_pulse.risk" = "1 entry to save it";
 "big_picture.streak_pulse.saved" = "streak saved";
 "big_picture.discipline_value.weak" = "weak";

@@ -115,7 +115,7 @@
 "big_picture.active_days" = "Активные дни";
 "big_picture.stability" = "Стабильность";
 "big_picture.behavior_trend" = "Тренд поведения";
-"big_picture.monthly_cash_flow" = "Cash-flow месяца";
+"big_picture.monthly_cash_flow" = "Cash-flow 35 дней";
 "big_picture.cash_flow" = "Cash flow";
 "big_picture.streak" = "Серия";
 "big_picture.score" = "Счёт";
@@ -357,7 +357,7 @@
 "big_picture.activity.strong" = "Очень активно";
 "big_picture.month_cash_flow.positive" = "Пока в плюсе";
 "big_picture.month_cash_flow.balanced" = "Почти в нуле";
-"big_picture.month_cash_flow.negative" = "Месяц в минусе";
+"big_picture.month_cash_flow.negative" = "35 дней в минусе";
 "big_picture.streak_pulse.risk" = "1 запись чтобы сохранить";
 "big_picture.streak_pulse.saved" = "Серия сохранена";
 "big_picture.discipline_value.weak" = "weak";

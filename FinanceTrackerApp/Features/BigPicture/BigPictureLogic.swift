@@ -406,8 +406,6 @@ struct BigPictureSnapshot {
         let todayStart = calendar.startOfDay(for: now)
         let yesterdayStart = calendar.date(byAdding: .day, value: -1, to: todayStart) ?? todayStart
         let thirtyDaysAgo = calendar.date(byAdding: .day, value: -30, to: now) ?? now
-        let monthInterval = calendar.dateInterval(of: .month, for: now)
-        let monthStart = monthInterval?.start ?? todayStart
 
         let activeTransactions = transactions.filter { $0.deletedAt == nil }
         let currencyCode = baseCurrencyCode
@@ -427,7 +425,8 @@ struct BigPictureSnapshot {
         let todayTransactions = activeTransactions.filter { $0.occurredAt >= todayStart }
         let yesterdayTransactions = activeTransactions.filter { $0.occurredAt >= yesterdayStart && $0.occurredAt < todayStart }
         let lastThirtyDays = activeTransactions.filter { $0.occurredAt >= thirtyDaysAgo }
-        let currentMonthTransactions = activeTransactions.filter { $0.occurredAt >= monthStart }
+        let lastThirtyFiveDayStart = calendar.date(byAdding: .day, value: -34, to: todayStart) ?? todayStart
+        let lastThirtyFiveDayTransactions = activeTransactions.filter { $0.occurredAt >= lastThirtyFiveDayStart }
 
         let todayExpenses = todayTransactions.filter { $0.type == .expense }
         let yesterdayExpenses = yesterdayTransactions.filter { $0.type == .expense }
@@ -447,10 +446,10 @@ struct BigPictureSnapshot {
         let compareState = BigPictureCompareState.make(today: todayExpenseTotal, yesterday: yesterdayExpenseTotal)
         let activityState = BigPictureActivityLevel.make(todayTransactionCount: todayTransactionCount)
         let characterState = BigPictureCharacterState.make(score: igguScore)
-        let currentMonthIncome = currentMonthTransactions
+        let currentMonthIncome = lastThirtyFiveDayTransactions
             .filter { $0.type == .income }
             .reduce(0) { $0 + normalizedMinorUnits(for: $1) }
-        let currentMonthExpenseTotal = currentMonthTransactions
+        let currentMonthExpenseTotal = lastThirtyFiveDayTransactions
             .filter { $0.type == .expense }
             .reduce(0) { $0 + normalizedMinorUnits(for: $1) }
         let currentMonthCashFlow = currentMonthIncome - currentMonthExpenseTotal
@@ -516,9 +515,9 @@ struct BigPictureSnapshot {
             activityText: copy.activityText(activityState),
             activityBackground: activityState.background,
             activityForeground: activityState.foreground,
-            monthIncomeValue: compactAmountText(currentMonthIncome, currency: currencyCode, includeSign: false),
-            monthExpenseValue: compactAmountText(-currentMonthExpenseTotal, currency: currencyCode, includeSign: true),
-            monthCashFlowValue: compactAmountText(currentMonthCashFlow, currency: currencyCode, includeSign: true),
+            monthIncomeValue: cashFlowAmountText(currentMonthIncome, currency: currencyCode, includeSign: false),
+            monthExpenseValue: cashFlowAmountText(-currentMonthExpenseTotal, currency: currencyCode, includeSign: true),
+            monthCashFlowValue: cashFlowAmountText(currentMonthCashFlow, currency: currencyCode, includeSign: true),
             monthCashFlowText: copy.monthCashFlowText(monthCashFlowState),
             monthCashFlowBackground: monthCashFlowState.background,
             disciplineValue: copy.disciplineValue(disciplineState),
@@ -556,6 +555,23 @@ struct BigPictureSnapshot {
             numberText = String(format: "%.1fK", absoluteValue / 1_000)
         default:
             numberText = CurrencyFormatter.string(for: abs(minorUnits), currencyCode: currency)
+        }
+
+        return prefix + numberText
+    }
+
+    private static func cashFlowAmountText(_ minorUnits: Int, currency: String, includeSign: Bool) -> String {
+        let absoluteValue = Double(abs(minorUnits)) / 100
+        let prefix = includeSign ? (minorUnits >= 0 ? "+" : "-") : ""
+        let numberText: String
+
+        switch absoluteValue {
+        case 1_000_000...:
+            numberText = String(format: "%.1fM %@", absoluteValue / 1_000_000, currency)
+        case 1_000...:
+            numberText = String(format: "%.1fK %@", absoluteValue / 1_000, currency)
+        default:
+            numberText = String(format: "%.2f %@", absoluteValue, currency)
         }
 
         return prefix + numberText
