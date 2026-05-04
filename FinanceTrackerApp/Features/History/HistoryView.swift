@@ -6,6 +6,7 @@ struct HistoryView: View {
     @Environment(\.colorScheme) private var colorScheme
     @StateObject private var viewModel: HistoryViewModel
     @State private var editingDraft: HistoryTransactionDraft?
+    @State private var keyboardHeight: CGFloat = 0
 
     init(viewModel: HistoryViewModel) {
         _viewModel = StateObject(wrappedValue: viewModel)
@@ -82,27 +83,54 @@ struct HistoryView: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .zIndex(2)
 
+                if let editingDraft {
+                    Color.black.opacity(0.16)
+                        .ignoresSafeArea()
+                        .zIndex(3)
+
+                    HistoryTransactionEditor(
+                        copy: environment.copy,
+                        draft: editingDraft,
+                        categories: environment.container.transactionStore.categories,
+                        currencies: environment.activeCurrencies,
+                        onCancel: {
+                            self.editingDraft = nil
+                        },
+                        onSave: { updatedDraft in
+                            viewModel.updateTransaction(updatedDraft.makeTransaction())
+                            self.editingDraft = nil
+                        }
+                    )
+                    .padding(.horizontal, 20)
+                    .padding(.bottom, editorBottomPadding(safeAreaBottom: proxy.safeAreaInsets.bottom))
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
+                    .transition(.move(edge: .bottom).combined(with: .opacity))
+                    .zIndex(4)
+                }
             }
             .background(historyBackground)
-            .sheet(item: $editingDraft) { draft in
-                    NavigationStack {
-                        HistoryTransactionEditor(
-                            copy: environment.copy,
-                            draft: draft,
-                            categories: environment.container.transactionStore.categories,
-                            onCancel: {
-                                editingDraft = nil
-                            },
-                            onSave: { updatedDraft in
-                                viewModel.updateTransaction(updatedDraft.makeTransaction())
-                                editingDraft = nil
-                            }
-                        )
-                    }
-                    .presentationDetents([.medium, .large])
-                    .presentationDragIndicator(.visible)
+            .ignoresSafeArea(.keyboard)
+            .animation(.spring(response: 0.24, dampingFraction: 0.9), value: editingDraft?.id)
+            .animation(.spring(response: 0.22, dampingFraction: 0.92), value: keyboardHeight)
+            .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillShowNotification)) { notification in
+                guard
+                    let frame = notification.userInfo?[UIResponder.keyboardFrameEndUserInfoKey] as? CGRect
+                else { return }
+
+                keyboardHeight = frame.height
+            }
+            .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillHideNotification)) { _ in
+                keyboardHeight = 0
             }
         }
+    }
+
+    private func editorBottomPadding(safeAreaBottom: CGFloat) -> CGFloat {
+        guard keyboardHeight > 0 else {
+            return safeAreaBottom + 106
+        }
+
+        return keyboardHeight + 14
     }
 
     private var emptyState: some View {
@@ -594,6 +622,7 @@ private struct HistoryTransactionDraft: Identifiable {
     var type: TransactionType
     var category: Category
     var amountText: String
+    var currencyCode: String
     var note: String
     var createdAt: Date
 
@@ -603,6 +632,7 @@ private struct HistoryTransactionDraft: Identifiable {
         type = transaction.type
         category = transaction.category
         amountText = Self.decimalText(fromMinorUnits: transaction.amountMinorUnits)
+        currencyCode = transaction.currencyCode
         note = transaction.note
         createdAt = transaction.createdAt
     }
@@ -612,7 +642,7 @@ private struct HistoryTransactionDraft: Identifiable {
             id: originalTransaction.id,
             type: type,
             amount: Decimal(Self.minorUnits(from: amountText)) / 100,
-            currencyCode: originalTransaction.currencyCode,
+            currencyCode: currencyCode,
             category: category,
             note: note.trimmingCharacters(in: .whitespacesAndNewlines),
             createdAt: min(createdAt, Date())
@@ -642,46 +672,93 @@ private struct HistoryTransactionEditor: View {
     let copy: AppCopy
     let draft: HistoryTransactionDraft
     let categories: [Category]
+    let currencies: [String]
     let onCancel: () -> Void
     let onSave: (HistoryTransactionDraft) -> Void
 
     @State private var editedDraft: HistoryTransactionDraft
+    @FocusState private var isAmountFocused: Bool
+    @FocusState private var isNoteFocused: Bool
 
     init(
         copy: AppCopy,
         draft: HistoryTransactionDraft,
         categories: [Category],
+        currencies: [String],
         onCancel: @escaping () -> Void,
         onSave: @escaping (HistoryTransactionDraft) -> Void
     ) {
         self.copy = copy
         self.draft = draft
         self.categories = categories
+        self.currencies = ([draft.currencyCode] + currencies).reduce(into: [String]()) { result, currencyCode in
+            guard result.contains(currencyCode) == false else { return }
+            result.append(currencyCode)
+        }
         self.onCancel = onCancel
         self.onSave = onSave
         _editedDraft = State(initialValue: draft)
     }
 
     var body: some View {
-        Form {
-            Picker(copy.transaction, selection: $editedDraft.type) {
-                Text(copy.expense).tag(TransactionType.expense)
-                Text(copy.income).tag(TransactionType.income)
-            }
-            .pickerStyle(.segmented)
+        VStack(alignment: .leading, spacing: 12) {
+            HStack {
+                Text(editTitle)
+                    .font(.headline.weight(.black))
+                    .foregroundStyle(primaryTextColor)
 
-            Picker(categoryTitle, selection: $editedDraft.category) {
-                ForEach(categories) { category in
-                    Label(copy.localizedCategoryName(category.name), systemImage: category.icon)
-                        .tag(category)
+                Spacer(minLength: 0)
+
+                Button {
+                    onCancel()
+                } label: {
+                    Text(copy.cancel)
+                        .font(.subheadline.weight(.bold))
+                        .foregroundStyle(secondaryTextColor)
                 }
+                .buttonStyle(.plain)
             }
 
-            TextField(amountPlaceholder, text: $editedDraft.amountText)
-                .keyboardType(.decimalPad)
+            HStack(spacing: 10) {
+                transactionTypeButton(title: copy.income, type: .income, tint: AppPalette.green)
+                transactionTypeButton(title: copy.expense, type: .expense, tint: AppPalette.red)
+            }
 
-            TextField(notePlaceholder, text: $editedDraft.note, axis: .vertical)
-                .lineLimit(2...4)
+            categoryMenu
+
+            HStack(spacing: 10) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(amountPlaceholder)
+                        .font(.caption2.weight(.bold))
+                        .foregroundStyle(secondaryTextColor)
+
+                    TextField(amountPlaceholder, text: $editedDraft.amountText)
+                        .keyboardType(.decimalPad)
+                        .font(.headline.weight(.black))
+                        .foregroundStyle(primaryTextColor)
+                        .focused($isAmountFocused)
+                }
+                .padding(.horizontal, 12)
+                .frame(height: 52)
+                .background(fieldBackground)
+
+                currencyMenu
+            }
+
+            VStack(alignment: .leading, spacing: 2) {
+                Text(notePlaceholder)
+                    .font(.caption2.weight(.bold))
+                    .foregroundStyle(secondaryTextColor)
+
+                TextField(notePlaceholder, text: $editedDraft.note, axis: .vertical)
+                    .font(.subheadline.weight(.bold))
+                    .foregroundStyle(primaryTextColor)
+                    .focused($isNoteFocused)
+                    .lineLimit(2...3)
+            }
+                .padding(.horizontal, 12)
+                .padding(.vertical, 11)
+                .background(fieldBackground)
 
             DatePicker(
                 copy.changeTime,
@@ -689,24 +766,41 @@ private struct HistoryTransactionEditor: View {
                 in: ...Date(),
                 displayedComponents: [.date, .hourAndMinute]
             )
-        }
-        .navigationTitle(editTitle)
-        .navigationBarTitleDisplayMode(.inline)
-        .toolbar {
-            ToolbarItem(placement: .cancellationAction) {
-                Button(copy.cancel) {
-                    onCancel()
-                }
-            }
+            .datePickerStyle(.compact)
+            .labelsHidden()
+            .foregroundStyle(primaryTextColor)
+            .environment(\.colorScheme, .light)
+            .frame(maxWidth: .infinity, alignment: .leading)
 
-            ToolbarItem(placement: .confirmationAction) {
-                Button(copy.save) {
-                    editedDraft.createdAt = min(editedDraft.createdAt, Date())
-                    onSave(editedDraft)
-                }
-                .disabled(HistoryTransactionDraft.minorUnits(from: editedDraft.amountText) <= 0)
+            Button {
+                editedDraft.createdAt = min(editedDraft.createdAt, Date())
+                onSave(editedDraft)
+            } label: {
+                Text(copy.save)
+                    .font(.subheadline.weight(.black))
+                    .foregroundStyle(.white)
+                    .frame(maxWidth: .infinity)
+                    .frame(height: 42)
+                    .background(
+                        RoundedRectangle(cornerRadius: 16, style: .continuous)
+                            .fill(editedDraft.type == .income ? AppPalette.green : AppPalette.teal)
+                    )
             }
+            .buttonStyle(.plain)
+            .disabled(isSaveDisabled)
+            .opacity(isSaveDisabled ? 0.55 : 1)
         }
+        .padding(14)
+        .frame(maxWidth: 340)
+        .background(
+            RoundedRectangle(cornerRadius: 24, style: .continuous)
+                .fill(Color.white.opacity(0.96))
+                .shadow(color: Color.black.opacity(0.18), radius: 28, x: 0, y: 16)
+        )
+        .overlay(
+            RoundedRectangle(cornerRadius: 24, style: .continuous)
+                .stroke(Color.white.opacity(0.86), lineWidth: 1)
+        )
     }
 
     private var editTitle: String {
@@ -723,6 +817,134 @@ private struct HistoryTransactionEditor: View {
 
     private var categoryTitle: String {
         copy.categoryTitle
+    }
+
+    private var currencyTitle: String {
+        copy.currency
+    }
+
+    private var primaryTextColor: Color {
+        Color.black.opacity(0.84)
+    }
+
+    private var secondaryTextColor: Color {
+        Color.black.opacity(0.56)
+    }
+
+    private var fieldBackground: some View {
+        RoundedRectangle(cornerRadius: 16, style: .continuous)
+            .fill(Color.black.opacity(0.05))
+    }
+
+    private var isSaveDisabled: Bool {
+        HistoryTransactionDraft.minorUnits(from: editedDraft.amountText) <= 0
+    }
+
+    private func transactionTypeButton(
+        title: String,
+        type: TransactionType,
+        tint: Color
+    ) -> some View {
+        let isSelected = editedDraft.type == type
+
+        return Button {
+            editedDraft.type = type
+        } label: {
+            HStack {
+                Text(title)
+                    .font(.subheadline.weight(.black))
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.82)
+
+                Spacer(minLength: 0)
+
+                Image(systemName: isSelected ? "checkmark.circle.fill" : "circle")
+                    .font(.body.weight(.bold))
+            }
+            .foregroundStyle(isSelected ? .white : tint)
+            .padding(.horizontal, 12)
+            .frame(height: 42)
+            .background(
+                RoundedRectangle(cornerRadius: 16, style: .continuous)
+                    .fill(isSelected ? tint : tint.opacity(0.10))
+            )
+        }
+        .buttonStyle(.plain)
+    }
+
+    private var categoryMenu: some View {
+        Menu {
+            ForEach(categories) { category in
+                Button {
+                    editedDraft.category = category
+                } label: {
+                    Label(copy.localizedCategoryName(category.name), systemImage: category.icon)
+                }
+            }
+        } label: {
+            HStack(spacing: 10) {
+                ZStack {
+                    Circle()
+                        .fill(Color(hex: editedDraft.category.colorHex).opacity(0.16))
+
+                    Image(systemName: editedDraft.category.icon)
+                        .font(.headline.weight(.bold))
+                        .foregroundStyle(Color(hex: editedDraft.category.colorHex))
+                }
+                .frame(width: 36, height: 36)
+
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(categoryTitle)
+                        .font(.caption.weight(.bold))
+                        .foregroundStyle(secondaryTextColor)
+
+                    Text(copy.localizedCategoryName(editedDraft.category.name))
+                        .font(.subheadline.weight(.black))
+                        .foregroundStyle(primaryTextColor)
+                        .lineLimit(1)
+                }
+
+                Spacer(minLength: 0)
+
+                Image(systemName: "chevron.down")
+                    .font(.caption.weight(.black))
+                    .foregroundStyle(secondaryTextColor)
+            }
+            .padding(.horizontal, 12)
+            .frame(height: 52)
+            .background(fieldBackground)
+        }
+        .buttonStyle(.plain)
+    }
+
+    private var currencyMenu: some View {
+        Menu {
+            ForEach(currencies, id: \.self) { currencyCode in
+                Button(currencyCode) {
+                    editedDraft.currencyCode = currencyCode
+                }
+            }
+        } label: {
+            HStack(spacing: 8) {
+                VStack(alignment: .leading, spacing: 1) {
+                    Text(currencyTitle)
+                        .font(.caption2.weight(.bold))
+                        .foregroundStyle(secondaryTextColor)
+
+                    Text(editedDraft.currencyCode)
+                        .font(.headline.weight(.black))
+                        .foregroundStyle(primaryTextColor)
+                }
+
+                Image(systemName: "chevron.down")
+                    .font(.caption.weight(.black))
+                    .foregroundStyle(primaryTextColor)
+            }
+            .padding(.horizontal, 12)
+            .frame(height: 44)
+            .background(fieldBackground)
+        }
+        .buttonStyle(.plain)
     }
 }
 
