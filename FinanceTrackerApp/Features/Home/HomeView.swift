@@ -1518,7 +1518,7 @@ struct HomeView: View {
     private var previewActionRow: some View {
         Button {
             viewModel.confirmPreview()
-            completeInterfaceIntroAfterFirstEntryIfNeeded()
+            completeInterfaceIntroIfNeeded()
             closeComposer()
         } label: {
             Text(environment.copy.previewConfirm)
@@ -1551,7 +1551,7 @@ struct HomeView: View {
         if viewModel.canSave {
             isQuickInputFocused = false
             viewModel.confirmPreview()
-            completeInterfaceIntroAfterFirstEntryIfNeeded()
+            completeInterfaceIntroIfNeeded()
             closeComposer()
             return
         }
@@ -1584,6 +1584,7 @@ struct HomeView: View {
     }
 
     private func closeComposer() {
+        let shouldCompleteInterfaceIntroOnClose = isInterfaceIntroActive
         cancelParserDemo(transferFocusToUser: false, clearsInput: true)
         focusComposerWorkItem?.cancel()
         focusComposerWorkItem = nil
@@ -1598,6 +1599,10 @@ struct HomeView: View {
         isTransactionDateEditorPresented = false
         isValidationBannerVisible = false
         validationBannerText = nil
+
+        if shouldCompleteInterfaceIntroOnClose {
+            completeInterfaceIntroIfNeeded()
+        }
     }
 
     private func startParserDemoIfNeeded() {
@@ -2088,7 +2093,7 @@ struct HomeView: View {
         }
     }
 
-    private func completeInterfaceIntroAfterFirstEntryIfNeeded() {
+    private func completeInterfaceIntroIfNeeded() {
         guard isInterfaceIntroActive else { return }
         environment.completeInitialInterfaceIntro()
     }
