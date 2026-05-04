@@ -19,6 +19,7 @@ struct RootTabView: View {
     @State private var isAddDragSelecting = false
     @State private var addMenuItemFrames: [QuickTransactionKind: CGRect] = [:]
     @State private var onboardingAnimationTrigger = 0
+    @State private var bigPictureScrollResetTrigger = 0
     @State private var onboardingCurrencySearchText = ""
     @State private var selectedOnboardingCurrencyCode = ""
     @State private var isWelcomeButtonVisible = false
@@ -135,7 +136,12 @@ struct RootTabView: View {
         .animation(.spring(response: 0.28, dampingFraction: 0.86), value: isAddMenuOpen)
         .onChange(of: environment.scenePhase) { _, newPhase in
             guard newPhase != .active else { return }
+            environment.router.resetLastAnalyzeScreenToHistory()
             closeFloatingMenus()
+        }
+        .onChange(of: environment.router.selectedScreen) { oldScreen, newScreen in
+            guard oldScreen != .overview, newScreen == .overview else { return }
+            bigPictureScrollResetTrigger += 1
         }
         .onAppear {
             onboardingAnimationTrigger += 1
@@ -607,7 +613,8 @@ struct RootTabView: View {
                 BigPictureView(
                     copy: environment.copy,
                     transactions: environment.container.transactionStore.transactions,
-                    categories: environment.container.transactionStore.categories
+                    categories: environment.container.transactionStore.categories,
+                    scrollResetTrigger: bigPictureScrollResetTrigger
                 )
             }
 

@@ -4,7 +4,7 @@ final class AppRouter: ObservableObject {
     @Published var selectedScreen: AppScreen = .home
     @Published var homeQuickAddTrigger = UUID()
     @Published var homeQuickAddKindRequest: HomeQuickAddKindRequest?
-    @Published private(set) var lastAnalyzeScreen: AppScreen = .overview
+    @Published private(set) var lastAnalyzeScreen: AppScreen = .history
     @Published private(set) var lastManagementScreen: AppScreen = .management
 
     func open(_ screen: AppScreen) {
@@ -21,6 +21,10 @@ final class AppRouter: ObservableObject {
 
     func openLastAnalyzeScreen() {
         open(lastAnalyzeScreen)
+    }
+
+    func resetLastAnalyzeScreenToHistory() {
+        lastAnalyzeScreen = .history
     }
 
     func openNextAnalyzeScreen() {

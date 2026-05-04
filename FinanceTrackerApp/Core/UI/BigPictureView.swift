@@ -5,6 +5,7 @@ struct BigPictureView: View {
     let copy: AppCopy
     let transactions: [Transaction]
     let categories: [Category]
+    let scrollResetTrigger: Int
 
     @Namespace private var widgetNamespace
     @State private var widgets = BigPictureWidgetCatalog.defaultItems()
@@ -20,10 +21,16 @@ struct BigPictureView: View {
     @State private var resizingTranslation: CGSize = .zero
     @State private var resizingAxisLock: BigPictureResizeAxisLock?
 
-    init(copy: AppCopy, transactions: [Transaction], categories: [Category]) {
+    init(
+        copy: AppCopy,
+        transactions: [Transaction],
+        categories: [Category],
+        scrollResetTrigger: Int = 0
+    ) {
         self.copy = copy
         self.transactions = transactions
         self.categories = categories
+        self.scrollResetTrigger = scrollResetTrigger
 
         let initialVisibleKinds = BigPictureWidgetCatalog.visibleKinds(
             for: transactions,
@@ -77,42 +84,48 @@ struct BigPictureView: View {
             let cellWidth = (boardWidth - spacing) / 2
             let baseCellHeight = max(min(cellWidth * 0.70, 118), 88)
 
-            ScrollView(.vertical, showsIndicators: false) {
-                VStack(alignment: .leading, spacing: AnalyzeScreenLayout.menuBottomSpacing) {
-                    AnalyzeTopHeader(currentScreen: .overview)
+            ScrollViewReader { scrollProxy in
+                ScrollView(.vertical, showsIndicators: false) {
+                    VStack(alignment: .leading, spacing: AnalyzeScreenLayout.menuBottomSpacing) {
+                        AnalyzeTopHeader(currentScreen: .overview)
 
-                    BigPictureUIKitBoard(
-                        widgets: $widgets,
-                        contentHeight: $boardHeight,
-                        copy: copy,
-                        snapshot: snapshot,
-                        spacing: spacing,
-                        rowHeight: baseCellHeight
-                    )
-                    .frame(height: boardHeight)
-                    .animation(.spring(response: 0.34, dampingFraction: 0.84), value: visibleWidgets)
+                        BigPictureUIKitBoard(
+                            widgets: $widgets,
+                            contentHeight: $boardHeight,
+                            copy: copy,
+                            snapshot: snapshot,
+                            spacing: spacing,
+                            rowHeight: baseCellHeight
+                        )
+                        .frame(height: boardHeight)
+                        .animation(.spring(response: 0.34, dampingFraction: 0.84), value: visibleWidgets)
+                    }
+                    .padding(.horizontal, horizontalPadding)
+                    .padding(.top, topPadding)
+                    .padding(.bottom, bottomPadding)
+                    .frame(maxWidth: .infinity, alignment: .topLeading)
+                    .id(bigPictureScrollTopID)
                 }
-                .padding(.horizontal, horizontalPadding)
-                .padding(.top, topPadding)
-                .padding(.bottom, bottomPadding)
-                .frame(maxWidth: .infinity, alignment: .topLeading)
-            }
-            .onDisappear {
-                draggedWidgetID = nil
-                draggedWidgetStartFrame = .zero
-                draggedWidgetTranslation = .zero
-                draggedHoverTargetID = nil
-                draggedAxisLock = nil
-                resizingWidgetID = nil
-                resizingPreviewSize = nil
-                resizingTranslation = .zero
-                resizingAxisLock = nil
-            }
-            .onAppear {
-                applyUnlockRules()
-            }
-            .onChange(of: transactions) { _, _ in
-                applyUnlockRules()
+                .onDisappear {
+                    draggedWidgetID = nil
+                    draggedWidgetStartFrame = .zero
+                    draggedWidgetTranslation = .zero
+                    draggedHoverTargetID = nil
+                    draggedAxisLock = nil
+                    resizingWidgetID = nil
+                    resizingPreviewSize = nil
+                    resizingTranslation = .zero
+                    resizingAxisLock = nil
+                }
+                .onAppear {
+                    applyUnlockRules()
+                }
+                .onChange(of: transactions) { _, _ in
+                    applyUnlockRules()
+                }
+                .onChange(of: scrollResetTrigger) { _, _ in
+                    scrollProxy.scrollTo(bigPictureScrollTopID, anchor: .top)
+                }
             }
         }
         .background {
@@ -141,6 +154,10 @@ struct BigPictureView: View {
             }
             .ignoresSafeArea()
         }
+    }
+
+    private var bigPictureScrollTopID: String {
+        "big-picture-scroll-top"
     }
 
     private func applyUnlockRules() {

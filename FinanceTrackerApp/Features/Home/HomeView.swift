@@ -156,7 +156,11 @@ struct HomeView: View {
             keyboardHeight = 0
         }
         .onChange(of: environment.scenePhase) { _, newPhase in
-            guard newPhase != .active else { return }
+            guard newPhase != .active else {
+                restoreComposerAfterActivationIfNeeded()
+                return
+            }
+
             enterHibernationMode()
         }
         .onAppear {
@@ -780,7 +784,7 @@ struct HomeView: View {
                 Color.clear
                     .frame(
                         width: composerChangeTimeUpperHitboxWidth,
-                        height: composerChangeTimeUpperHitboxHeight
+                        height: composerChangeTimeUpperHitboxHeight + composerChangeTimeLowerHitboxExpansion
                     )
                     .contentShape(Rectangle())
             }
@@ -1135,7 +1139,7 @@ struct HomeView: View {
                         .font(.headline.weight(.bold))
 
                     Text(environment.copy.addCategory.uppercased())
-                        .font(.subheadline.weight(.black))
+                        .font(.caption.weight(.black))
                         .lineLimit(1)
 
                     Spacer(minLength: 0)
@@ -1175,6 +1179,8 @@ struct HomeView: View {
             TextField(environment.copy.categoryTitle, text: $newCategoryName)
                 .textInputAutocapitalization(.words)
                 .font(.subheadline.weight(.bold))
+                .foregroundStyle(Color(hex: newCategoryColorHex))
+                .tint(Color(hex: newCategoryColorHex))
                 .focused($isNewCategoryNameFocused)
                 .padding(.horizontal, 12)
                 .frame(height: 44)
@@ -1339,6 +1345,8 @@ struct HomeView: View {
             )
             .datePickerStyle(.compact)
             .labelsHidden()
+            .foregroundStyle(Color.black.opacity(0.84))
+            .environment(\.colorScheme, .light)
             .frame(maxWidth: .infinity, alignment: .leading)
 
             if viewModel.hasCustomTransactionDate {
@@ -1715,11 +1723,15 @@ struct HomeView: View {
         focusComposerWorkItem = nil
         keyboardHeight = 0
         isQuickInputFocused = false
-        isComposerPresented = false
-        usesSelectionMode = false
         isValidationBannerVisible = false
         validationBannerText = nil
         viewModel.dismissComposer()
+    }
+
+    private func restoreComposerAfterActivationIfNeeded() {
+        guard isComposerPresented else { return }
+
+        restoreComposerInputFocus()
     }
 
     private func showValidationFeedback() {
@@ -1826,6 +1838,10 @@ struct HomeView: View {
 
     private var composerChangeTimeUpperHitboxHeight: CGFloat {
         28
+    }
+
+    private var composerChangeTimeLowerHitboxExpansion: CGFloat {
+        12
     }
 
     private var composerInputFontSize: CGFloat {
