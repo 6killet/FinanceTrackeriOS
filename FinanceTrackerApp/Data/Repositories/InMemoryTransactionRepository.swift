@@ -17,6 +17,11 @@ final class InMemoryTransactionRepository: TransactionRepository {
     }
 
     func add(_ transaction: Transaction) {
+        if let index = transactions.firstIndex(where: { $0.id == transaction.id || $0.clientIdempotencyKey == transaction.clientIdempotencyKey }) {
+            transactions[index] = transaction
+            return
+        }
+
         transactions.append(transaction)
     }
 
@@ -30,15 +35,30 @@ final class InMemoryTransactionRepository: TransactionRepository {
     }
 
     func delete(id: UUID) {
-        transactions.removeAll { $0.id == id }
+        guard let index = transactions.firstIndex(where: { $0.id == id }) else { return }
+        let transaction = transactions[index]
+        transactions[index] = Transaction(
+            id: transaction.id,
+            type: transaction.type,
+            amount: transaction.amount,
+            currencyCode: transaction.currencyCode,
+            category: transaction.category,
+            note: transaction.note,
+            createdAt: transaction.createdAt,
+            clientIdempotencyKey: transaction.clientIdempotencyKey,
+            syncStatus: .pending,
+            retryCount: transaction.retryCount,
+            nextRetryAt: transaction.nextRetryAt,
+            deletedAt: transaction.deletedAt ?? Date()
+        )
     }
 
     func getLatest(limit: Int) -> [Transaction] {
-        Array(getAll().prefix(limit))
+        Array(getAll().filter { $0.deletedAt == nil }.prefix(limit))
     }
 
     func getTodayTransactions() -> [Transaction] {
-        getAll().filter { calendar.isDateInToday($0.createdAt) }
+        getAll().filter { $0.deletedAt == nil && calendar.isDateInToday($0.createdAt) }
     }
 
     func replaceAll(with transactions: [Transaction]) {

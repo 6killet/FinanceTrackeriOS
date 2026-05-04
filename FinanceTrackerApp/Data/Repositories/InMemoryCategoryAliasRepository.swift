@@ -12,12 +12,17 @@ final class InMemoryCategoryAliasRepository: CategoryAliasRepository {
     }
 
     func save(_ alias: CategoryAlias) {
-        let normalizedPhrase = alias.phrase.normalizedAliasPhrase()
+        let safeAlias = CategoryAlias(
+            id: alias.id,
+            phrase: alias.phrase,
+            categoryID: alias.categoryID
+        )
+        let normalizedPhrase = safeAlias.phrase.normalizedAliasPhrase()
 
         if let index = aliases.firstIndex(where: { $0.phrase.normalizedAliasPhrase() == normalizedPhrase }) {
-            aliases[index] = alias
+            aliases[index] = safeAlias
         } else {
-            aliases.append(alias)
+            aliases.append(safeAlias)
         }
     }
 }

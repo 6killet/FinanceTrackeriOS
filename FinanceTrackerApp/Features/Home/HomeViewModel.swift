@@ -55,6 +55,9 @@ final class HomeViewModel: ObservableObject {
     @Published var rawInput: String = "" {
         didSet {
             guard oldValue != rawInput else { return }
+            if rawInput.count > Transaction.maxRawInputLength {
+                rawInput = String(rawInput.prefix(Transaction.maxRawInputLength))
+            }
             schedulePreviewRefresh(source: .textInput, debounceNanoseconds: 120_000_000)
         }
     }
@@ -242,8 +245,8 @@ final class HomeViewModel: ObservableObject {
     }
 
     func load() {
-        transactions = store.transactions
-        latestTransactions = Array(store.transactions.prefix(5))
+        transactions = store.transactions.filter { $0.deletedAt == nil }
+        latestTransactions = Array(transactions.prefix(5))
         todaySummary = store.todaySummary()
         streak = store.streak()
         recentCategories = makeRecentCategories(from: transactions)

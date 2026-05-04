@@ -211,22 +211,28 @@ struct TransactionParser {
         let normalized = note.normalizedAliasPhrase()
         guard normalized.isEmpty == false else { return [] }
 
-        var candidates: [String] = [normalized]
+        var candidates: [String] = []
+        appendAliasCandidate(normalized, to: &candidates)
         let tokens = normalized.split(separator: " ").map(String.init)
         let stopwords = parserStopwords
 
         for token in tokens where shouldKeepAliasCandidate(token, stopwords: stopwords) {
-            candidates.append(token)
+            appendAliasCandidate(token, to: &candidates)
         }
 
         if tokens.count >= 2 {
             for index in 0..<(tokens.count - 1) {
                 let phrase = "\(tokens[index]) \(tokens[index + 1])"
-                candidates.append(phrase)
+                appendAliasCandidate(phrase, to: &candidates)
             }
         }
 
         return Array(NSOrderedSet(array: candidates)) as? [String] ?? candidates
+    }
+
+    private func appendAliasCandidate(_ candidate: String, to candidates: inout [String]) {
+        guard candidate.count <= CategoryAlias.maxPhraseLength else { return }
+        candidates.append(candidate)
     }
 
     private func shouldKeepAliasCandidate(_ token: String, stopwords: Set<String>) -> Bool {

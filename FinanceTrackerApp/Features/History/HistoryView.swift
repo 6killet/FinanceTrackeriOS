@@ -645,7 +645,12 @@ private struct HistoryTransactionDraft: Identifiable {
             currencyCode: currencyCode,
             category: category,
             note: note.trimmingCharacters(in: .whitespacesAndNewlines),
-            createdAt: min(createdAt, Date())
+            createdAt: min(createdAt, Date()),
+            clientIdempotencyKey: originalTransaction.clientIdempotencyKey,
+            syncStatus: originalTransaction.syncStatus,
+            retryCount: originalTransaction.retryCount,
+            nextRetryAt: originalTransaction.nextRetryAt,
+            deletedAt: originalTransaction.deletedAt
         )
     }
 
@@ -750,7 +755,7 @@ private struct HistoryTransactionEditor: View {
                     .font(.caption2.weight(.bold))
                     .foregroundStyle(secondaryTextColor)
 
-                TextField(notePlaceholder, text: $editedDraft.note, axis: .vertical)
+                TextField(notePlaceholder, text: limitedNote, axis: .vertical)
                     .font(.subheadline.weight(.bold))
                     .foregroundStyle(primaryTextColor)
                     .focused($isNoteFocused)
@@ -813,6 +818,15 @@ private struct HistoryTransactionEditor: View {
 
     private var notePlaceholder: String {
         copy.notePlaceholder
+    }
+
+    private var limitedNote: Binding<String> {
+        Binding(
+            get: { editedDraft.note },
+            set: { newValue in
+                editedDraft.note = String(newValue.prefix(Transaction.maxNoteLength))
+            }
+        )
     }
 
     private var categoryTitle: String {

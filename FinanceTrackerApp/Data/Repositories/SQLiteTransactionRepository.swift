@@ -14,7 +14,8 @@ final class SQLiteTransactionRepository: TransactionRepository {
         do {
             return try database.withStatement(
                 """
-                SELECT id, type, amount, currency_code, category_id, category_name, category_icon, category_color_hex, note, created_at
+                SELECT id, type, amount, currency_code, category_id, category_name, category_icon, category_color_hex, note, created_at,
+                       client_idempotency_key, sync_status, retry_count, next_retry_at, deleted_at
                 FROM transactions
                 ORDER BY created_at DESC;
                 """
@@ -46,8 +47,9 @@ final class SQLiteTransactionRepository: TransactionRepository {
             try database.withStatement(
                 """
                 INSERT OR REPLACE INTO transactions (
-                    id, type, amount, currency_code, category_id, category_name, category_icon, category_color_hex, note, created_at
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
+                    id, type, amount, currency_code, category_id, category_name, category_icon, category_color_hex, note, created_at,
+                    client_idempotency_key, sync_status, retry_count, next_retry_at, deleted_at
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
                 """
             ) { statement in
                 try bind(transaction: transaction, to: statement)
@@ -62,8 +64,10 @@ final class SQLiteTransactionRepository: TransactionRepository {
 
     func delete(id: UUID) {
         do {
-            try database.withStatement("DELETE FROM transactions WHERE id = ?;") { statement in
-                try database.bind(text: id.uuidString, at: 1, in: statement)
+            try database.withStatement("UPDATE transactions SET deleted_at = COALESCE(deleted_at, ?), sync_status = ? WHERE id = ?;") { statement in
+                try database.bind(double: Date().timeIntervalSince1970, at: 1, in: statement)
+                try database.bind(text: TransactionSyncStatus.pending.rawValue, at: 2, in: statement)
+                try database.bind(text: id.uuidString, at: 3, in: statement)
                 guard sqlite3_step(statement) == SQLITE_DONE else {
                     throw SQLiteDatabase.DatabaseError.stepFailed("Failed to delete transaction")
                 }
@@ -74,11 +78,50 @@ final class SQLiteTransactionRepository: TransactionRepository {
     }
 
     func getLatest(limit: Int) -> [Transaction] {
-        Array(getAll().prefix(limit))
+        do {
+            return try database.withStatement(
+                """
+                SELECT id, type, amount, currency_code, category_id, category_name, category_icon, category_color_hex, note, created_at,
+                       client_idempotency_key, sync_status, retry_count, next_retry_at, deleted_at
+                FROM transactions
+                WHERE deleted_at IS NULL
+                ORDER BY created_at DESC
+                LIMIT ?;
+                """
+            ) { statement in
+                try database.bind(int: Int32(limit), at: 1, in: statement)
+                return makeTransactions(from: statement)
+            }
+        } catch {
+            assertionFailure("Failed to load latest transactions: \(error)")
+            return []
+        }
     }
 
     func getTodayTransactions() -> [Transaction] {
-        getAll().filter { calendar.isDateInToday($0.createdAt) }
+        let startOfToday = calendar.startOfDay(for: Date())
+        let startOfTomorrow = calendar.date(byAdding: .day, value: 1, to: startOfToday) ?? Date()
+
+        do {
+            return try database.withStatement(
+                """
+                SELECT id, type, amount, currency_code, category_id, category_name, category_icon, category_color_hex, note, created_at,
+                       client_idempotency_key, sync_status, retry_count, next_retry_at, deleted_at
+                FROM transactions
+                WHERE deleted_at IS NULL
+                    AND created_at >= ?
+                    AND created_at < ?
+                ORDER BY created_at DESC;
+                """
+            ) { statement in
+                try database.bind(double: startOfToday.timeIntervalSince1970, at: 1, in: statement)
+                try database.bind(double: startOfTomorrow.timeIntervalSince1970, at: 2, in: statement)
+                return makeTransactions(from: statement)
+            }
+        } catch {
+            assertionFailure("Failed to load today's transactions: \(error)")
+            return []
+        }
     }
 
     func replaceAll(with transactions: [Transaction]) {
@@ -90,8 +133,9 @@ final class SQLiteTransactionRepository: TransactionRepository {
                     try database.withStatement(
                         """
                         INSERT OR REPLACE INTO transactions (
-                            id, type, amount, currency_code, category_id, category_name, category_icon, category_color_hex, note, created_at
-                        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
+                            id, type, amount, currency_code, category_id, category_name, category_icon, category_color_hex, note, created_at,
+                            client_idempotency_key, sync_status, retry_count, next_retry_at, deleted_at
+                        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
                         """
                     ) { statement in
                         try bind(transaction: transaction, to: statement)
@@ -117,6 +161,11 @@ final class SQLiteTransactionRepository: TransactionRepository {
         try database.bind(text: transaction.category.colorHex, at: 8, in: statement)
         try database.bind(text: transaction.note, at: 9, in: statement)
         try database.bind(double: transaction.createdAt.timeIntervalSince1970, at: 10, in: statement)
+        try database.bind(text: transaction.clientIdempotencyKey, at: 11, in: statement)
+        try database.bind(text: transaction.syncStatus.rawValue, at: 12, in: statement)
+        try database.bind(int: Int32(transaction.retryCount), at: 13, in: statement)
+        try database.bind(optionalDouble: transaction.nextRetryAt?.timeIntervalSince1970, at: 14, in: statement)
+        try database.bind(optionalDouble: transaction.deletedAt?.timeIntervalSince1970, at: 15, in: statement)
     }
 
     private func makeTransaction(from statement: OpaquePointer?) -> Transaction {
@@ -134,8 +183,28 @@ final class SQLiteTransactionRepository: TransactionRepository {
             currencyCode: stringValue(statement, index: 3, fallback: "USD"),
             category: category,
             note: stringValue(statement, index: 8),
-            createdAt: Date(timeIntervalSince1970: sqlite3_column_double(statement, 9))
+            createdAt: Date(timeIntervalSince1970: sqlite3_column_double(statement, 9)),
+            clientIdempotencyKey: stringValue(statement, index: 10),
+            syncStatus: TransactionSyncStatus(rawValue: stringValue(statement, index: 11)) ?? .pending,
+            retryCount: Int(sqlite3_column_int(statement, 12)),
+            nextRetryAt: optionalDateValue(statement, index: 13),
+            deletedAt: optionalDateValue(statement, index: 14)
         )
+    }
+
+    private func makeTransactions(from statement: OpaquePointer?) -> [Transaction] {
+        var transactions: [Transaction] = []
+
+        while sqlite3_step(statement) == SQLITE_ROW {
+            transactions.append(makeTransaction(from: statement))
+        }
+
+        return transactions
+    }
+
+    private func optionalDateValue(_ statement: OpaquePointer?, index: Int32) -> Date? {
+        guard sqlite3_column_type(statement, index) != SQLITE_NULL else { return nil }
+        return Date(timeIntervalSince1970: sqlite3_column_double(statement, index))
     }
 
     private func stringValue(_ statement: OpaquePointer?, index: Int32, fallback: String = "") -> String {

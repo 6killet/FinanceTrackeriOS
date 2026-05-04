@@ -38,6 +38,12 @@ final class SQLiteCategoryAliasRepository: CategoryAliasRepository {
     }
 
     func save(_ alias: CategoryAlias) {
+        let safeAlias = CategoryAlias(
+            id: alias.id,
+            phrase: alias.phrase,
+            categoryID: alias.categoryID
+        )
+
         do {
             try database.withStatement(
                 """
@@ -45,10 +51,10 @@ final class SQLiteCategoryAliasRepository: CategoryAliasRepository {
                 VALUES (?, ?, ?, ?);
                 """
             ) { statement in
-                try database.bind(text: alias.id.uuidString, at: 1, in: statement)
-                try database.bind(text: alias.phrase, at: 2, in: statement)
-                try database.bind(text: alias.phrase.normalizedAliasPhrase(), at: 3, in: statement)
-                try database.bind(text: alias.categoryID.uuidString, at: 4, in: statement)
+                try database.bind(text: safeAlias.id.uuidString, at: 1, in: statement)
+                try database.bind(text: safeAlias.phrase, at: 2, in: statement)
+                try database.bind(text: safeAlias.phrase.normalizedAliasPhrase(), at: 3, in: statement)
+                try database.bind(text: safeAlias.categoryID.uuidString, at: 4, in: statement)
 
                 guard sqlite3_step(statement) == SQLITE_DONE else {
                     throw SQLiteDatabase.DatabaseError.stepFailed("Failed to save alias")

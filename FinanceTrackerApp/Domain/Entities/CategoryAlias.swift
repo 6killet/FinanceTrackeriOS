@@ -1,6 +1,8 @@
 import Foundation
 
 struct CategoryAlias: Identifiable, Equatable, Hashable {
+    static let maxPhraseLength = 80
+
     let id: UUID
     let phrase: String
     let categoryID: UUID
@@ -11,7 +13,14 @@ struct CategoryAlias: Identifiable, Equatable, Hashable {
         categoryID: UUID
     ) {
         self.id = id
-        self.phrase = phrase
+        self.phrase = phrase.trimmingCharacters(in: .whitespacesAndNewlines).limited(to: Self.maxPhraseLength)
         self.categoryID = categoryID
+    }
+}
+
+private extension String {
+    func limited(to maxLength: Int) -> String {
+        guard count > maxLength else { return self }
+        return String(prefix(maxLength))
     }
 }

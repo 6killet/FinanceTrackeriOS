@@ -7,7 +7,16 @@ enum TransactionType: String, CaseIterable, Codable, Hashable, Identifiable {
     var id: String { rawValue }
 }
 
+enum TransactionSyncStatus: String, Codable, Hashable {
+    case pending
+    case synced
+    case failed
+}
+
 struct Transaction: Identifiable, Equatable, Hashable {
+    static let maxNoteLength = 200
+    static let maxRawInputLength = 300
+
     let id: UUID
     let type: TransactionType
     let amount: Decimal
@@ -15,6 +24,11 @@ struct Transaction: Identifiable, Equatable, Hashable {
     let category: Category
     let note: String
     let createdAt: Date
+    let clientIdempotencyKey: String
+    let syncStatus: TransactionSyncStatus
+    let retryCount: Int
+    let nextRetryAt: Date?
+    let deletedAt: Date?
 
     init(
         id: UUID = UUID(),
@@ -23,15 +37,31 @@ struct Transaction: Identifiable, Equatable, Hashable {
         currencyCode: String = "USD",
         category: Category,
         note: String,
-        createdAt: Date = Date()
+        createdAt: Date = Date(),
+        clientIdempotencyKey: String = UUID().uuidString,
+        syncStatus: TransactionSyncStatus = .pending,
+        retryCount: Int = 0,
+        nextRetryAt: Date? = nil,
+        deletedAt: Date? = nil
     ) {
         self.id = id
         self.type = type
         self.amount = amount
         self.currencyCode = currencyCode
         self.category = category
-        self.note = note
+        self.note = note.limited(to: Self.maxNoteLength)
         self.createdAt = createdAt
+        self.clientIdempotencyKey = Self.normalizedClientIdempotencyKey(clientIdempotencyKey, fallbackID: id)
+        self.syncStatus = syncStatus
+        self.retryCount = max(retryCount, 0)
+        self.nextRetryAt = nextRetryAt
+        self.deletedAt = deletedAt
+    }
+
+    private static func normalizedClientIdempotencyKey(_ value: String, fallbackID: UUID) -> String {
+        let trimmedValue = value.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard UUID(uuidString: trimmedValue) != nil else { return fallbackID.uuidString }
+        return trimmedValue
     }
 
     var amountMinorUnits: Int {
@@ -55,8 +85,12 @@ struct Transaction: Identifiable, Equatable, Hashable {
         createdAt
     }
 
-    var deletedAt: Date? {
-        nil
+}
+
+private extension String {
+    func limited(to maxLength: Int) -> String {
+        guard count > maxLength else { return self }
+        return String(prefix(maxLength))
     }
 }
 
