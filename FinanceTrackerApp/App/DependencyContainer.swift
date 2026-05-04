@@ -26,7 +26,8 @@ struct DependencyContainer {
                 homeStreakStyleRawValue: HomeStreakStyle.original.rawValue,
                 adminModeEnabled: false,
                 mockDataEnabled: true,
-                activeCurrencies: SettingsViewModel.defaultActiveCurrencies
+                activeCurrencies: SettingsViewModel.defaultActiveCurrencies,
+                keepsCategoryPickerExpanded: false
             )
         )
         let analyticsStore = LocalAnalyticsStore(repository: appSettingsRepository)
@@ -71,7 +72,8 @@ struct DependencyContainer {
                 homeStreakStyleRawValue: HomeStreakStyle.original.rawValue,
                 adminModeEnabled: false,
                 mockDataEnabled: false,
-                activeCurrencies: SettingsViewModel.defaultActiveCurrencies
+                activeCurrencies: SettingsViewModel.defaultActiveCurrencies,
+                keepsCategoryPickerExpanded: false
             )
         )
         let analyticsStore = LocalAnalyticsStore(repository: appSettingsRepository)
@@ -82,7 +84,8 @@ struct DependencyContainer {
             homeStreakStyleRawValue: persistedSettings.homeStreakStyleRawValue,
             adminModeEnabled: persistedSettings.adminModeEnabled,
             mockDataEnabled: false,
-            activeCurrencies: persistedSettings.activeCurrencies
+            activeCurrencies: persistedSettings.activeCurrencies,
+            keepsCategoryPickerExpanded: persistedSettings.keepsCategoryPickerExpanded
         )
         appSettingsRepository.save(initialSettings)
 

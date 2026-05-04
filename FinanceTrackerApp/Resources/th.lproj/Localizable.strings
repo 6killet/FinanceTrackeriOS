@@ -11,6 +11,9 @@
 "settings.currency.active_limit_hint" = "เลือกได้สูงสุด 3 สกุลเงิน";
 "settings.reminders" = "การแจ้งเตือน";
 "settings.timezone" = "เขตเวลา";
+"settings.quick_input" = "ป้อนด่วน";
+"settings.keep_category_picker_expanded" = "ไม่ซ่อนการเลือกหมวดหมู่";
+"settings.keep_category_picker_expanded_hint" = "แสดงปุ่มหมวดหมู่ระหว่างป้อนรายการ";
 "settings.onboarding.section" = "การสอนใช้งาน";
 "settings.onboarding.replay" = "เริ่มการสอนใหม่";
 "settings.onboarding.replay_hint" = "แสดงบทนำและคำแนะนำอีกครั้ง";

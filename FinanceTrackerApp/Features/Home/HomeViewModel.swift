@@ -55,7 +55,6 @@ final class HomeViewModel: ObservableObject {
     @Published var rawInput: String = "" {
         didSet {
             guard oldValue != rawInput else { return }
-            hasManualCategoryOverride = false
             schedulePreviewRefresh(source: .textInput, debounceNanoseconds: 120_000_000)
         }
     }
@@ -206,7 +205,11 @@ final class HomeViewModel: ObservableObject {
         return "Track the first move today"
     }
 
-    var primaryCategoriesForSelectedKind: [Category] {
+    var dropdownCategoriesForSelectedKind: [Category] {
+        allCategories
+    }
+
+    var quickCategoriesForSelectedKind: [Category] {
         let recent = recentCategories
         let fallback = allCategories.filter { category in
             recent.contains(where: { $0.id == category.id }) == false
@@ -216,12 +219,8 @@ final class HomeViewModel: ObservableObject {
     }
 
     var overflowCategoriesForSelectedKind: [Category] {
-        let primaryIDs = Set(primaryCategoriesForSelectedKind.map(\.id))
-        return allCategories.filter { primaryIDs.contains($0.id) == false }
-    }
-
-    var dropdownCategoriesForSelectedKind: [Category] {
-        overflowCategoriesForSelectedKind
+        let quickIDs = Set(quickCategoriesForSelectedKind.map(\.id))
+        return allCategories.filter { quickIDs.contains($0.id) == false }
     }
 
     var selectedCategory: Category? {

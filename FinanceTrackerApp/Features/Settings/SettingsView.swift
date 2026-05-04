@@ -127,6 +127,20 @@ struct SettingsView: View {
                         .tint(AppPalette.teal)
                 }
 
+                Section(environment.copy.quickInput) {
+                    Toggle(isOn: keepsCategoryPickerExpandedBinding) {
+                        VStack(alignment: .leading, spacing: 4) {
+                            Text(environment.copy.keepCategoryPickerExpanded)
+                                .font(.body.weight(.semibold))
+
+                            Text(environment.copy.keepCategoryPickerExpandedHint)
+                                .font(.footnote)
+                                .foregroundStyle(.secondary)
+                        }
+                    }
+                    .tint(AppPalette.teal)
+                }
+
                 Section(environment.copy.timezone) {
                     NavigationLink {
                         timezoneList
@@ -538,6 +552,13 @@ struct SettingsView: View {
         Binding(
             get: { environment.userProfile.remindersEnabled },
             set: { environment.applyRemindersEnabled($0) }
+        )
+    }
+
+    private var keepsCategoryPickerExpandedBinding: Binding<Bool> {
+        Binding(
+            get: { environment.keepsCategoryPickerExpanded },
+            set: { environment.applyKeepsCategoryPickerExpanded($0) }
         )
     }
 

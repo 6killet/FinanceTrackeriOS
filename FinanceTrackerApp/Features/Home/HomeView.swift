@@ -62,6 +62,11 @@ struct HomeView: View {
                 .contentShape(Rectangle())
                 .allowsHitTesting(isComposerPresented)
                 .onTapGesture {
+                    if viewModel.isRecentCategoriesExpanded {
+                        dismissCategoryDropdown()
+                        return
+                    }
+
                     closeComposer()
                 }
         }
@@ -195,6 +200,7 @@ struct HomeView: View {
             triggerIgguMessageAnimation()
         }
         .onChange(of: viewModel.rawInput) { _, _ in
+            dismissCategoryDropdown()
             guard isParserDemoRunning, isApplyingParserDemoInput == false else { return }
             guard viewModel.rawInput != parserDemoExpectedInput else { return }
             cancelParserDemo(transferFocusToUser: true, clearsInput: false)
@@ -682,36 +688,7 @@ struct HomeView: View {
                     .transition(.move(edge: .top).combined(with: .opacity))
             }
 
-            HStack {
-                Button {
-                    closeComposer()
-                } label: {
-                    Text(environment.copy.cancel)
-                        .font(.subheadline.weight(.bold))
-                        .foregroundStyle(composerSecondaryTextColor)
-                }
-                .buttonStyle(.plain)
-
-                Spacer(minLength: 0)
-
-                Button {
-                    openTransactionDateEditor()
-                } label: {
-                    VStack(alignment: .trailing, spacing: 2) {
-                        if viewModel.hasCustomTransactionDate {
-                            Text(selectedTransactionDateText)
-                                .font(.caption.weight(.black))
-                                .foregroundStyle(Color.blue)
-                                .lineLimit(1)
-                        }
-
-                        Text(environment.copy.changeTime)
-                            .font(.subheadline.weight(.bold))
-                            .foregroundStyle(composerSecondaryTextColor)
-                    }
-                }
-                .buttonStyle(.plain)
-            }
+            composerHeaderRow
 
             composerInputRow
 
@@ -765,6 +742,54 @@ struct HomeView: View {
         )
     }
 
+    private var composerHeaderRow: some View {
+        HStack {
+            Button {
+                closeComposer()
+            } label: {
+                Text(environment.copy.cancel)
+                    .font(.subheadline.weight(.bold))
+                    .foregroundStyle(composerSecondaryTextColor)
+            }
+            .buttonStyle(.plain)
+
+            Spacer(minLength: 0)
+
+            Button {
+                openTransactionDateEditor()
+            } label: {
+                VStack(alignment: .trailing, spacing: 2) {
+                    if viewModel.hasCustomTransactionDate {
+                        Text(selectedTransactionDateText)
+                            .font(.caption.weight(.black))
+                            .foregroundStyle(Color.blue)
+                            .lineLimit(1)
+                    }
+
+                    Text(environment.copy.changeTime)
+                        .font(.subheadline.weight(.bold))
+                        .foregroundStyle(composerSecondaryTextColor)
+                }
+            }
+            .buttonStyle(.plain)
+        }
+        .overlay(alignment: .topTrailing) {
+            Button {
+                openTransactionDateEditor()
+            } label: {
+                Color.clear
+                    .frame(
+                        width: composerChangeTimeUpperHitboxWidth,
+                        height: composerChangeTimeUpperHitboxHeight
+                    )
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityHidden(true)
+            .offset(y: -composerChangeTimeUpperHitboxHeight)
+        }
+    }
+
     private var composerInputRow: some View {
         HStack(spacing: 12) {
             ZStack(alignment: .leading) {
@@ -784,6 +809,7 @@ struct HomeView: View {
                     .focused($isQuickInputFocused)
                     .submitLabel(.done)
                     .onTapGesture {
+                        dismissCategoryDropdown()
                         cancelParserDemo(transferFocusToUser: true, clearsInput: true)
                     }
                     .onSubmit {
@@ -851,20 +877,28 @@ struct HomeView: View {
 
     private var composerCategorySection: some View {
         VStack(alignment: .leading, spacing: isOnboardingComposerCompact ? 8 : 10) {
-            HStack(spacing: composerCategoryTileSpacing) {
-                ForEach(viewModel.primaryCategoriesForSelectedKind) { category in
-                    composerCategoryButton(for: category)
-                }
+            if environment.keepsCategoryPickerExpanded {
+                HStack(spacing: composerCategoryTileSpacing) {
+                    ForEach(viewModel.quickCategoriesForSelectedKind) { category in
+                        composerCategoryButton(for: category)
+                    }
 
-                composerOverflowCategoriesButton
+                    composerOverflowCategoriesButton
+                }
+                .frame(maxWidth: .infinity, alignment: .center)
+            } else {
+                composerCategoriesDropdownButton
             }
-            .frame(maxWidth: .infinity, alignment: .center)
         }
         .overlay(alignment: .bottomTrailing) {
             if viewModel.isRecentCategoriesExpanded {
                 composerOverflowCategoriesPanel
-                    .frame(width: composerOverflowPanelWidth)
-                    .offset(x: -(composerCategoryTileWidth + composerCategoryTileSpacing), y: -4)
+                    .frame(width: environment.keepsCategoryPickerExpanded ? composerOverflowPanelWidth : nil)
+                    .frame(maxWidth: environment.keepsCategoryPickerExpanded ? nil : .infinity)
+                    .offset(
+                        x: environment.keepsCategoryPickerExpanded ? -(composerCategoryTileWidth + composerCategoryTileSpacing) : 0,
+                        y: -4
+                    )
                     .transition(.scale(scale: 0.96, anchor: .bottomTrailing).combined(with: .opacity))
                     .zIndex(4)
             }
@@ -945,6 +979,60 @@ struct HomeView: View {
         .buttonStyle(.plain)
     }
 
+    private var composerCategoriesDropdownButton: some View {
+        let selectedCategory = viewModel.selectedCategory
+        let categoryColor = selectedCategory.map { Color(hex: $0.colorHex) } ?? AppPalette.teal
+
+        return Button {
+            withAnimation(.spring(response: 0.24, dampingFraction: 0.9)) {
+                viewModel.isRecentCategoriesExpanded.toggle()
+            }
+        } label: {
+            HStack(spacing: 12) {
+                ZStack {
+                    Circle()
+                        .fill(categoryColor.opacity(0.16))
+
+                    Image(systemName: selectedCategory?.icon ?? "square.grid.2x2")
+                        .font(.headline.weight(.bold))
+                        .foregroundStyle(categoryColor)
+                }
+                .frame(width: isOnboardingComposerCompact ? 34 : 38, height: isOnboardingComposerCompact ? 34 : 38)
+
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(environment.copy.categories)
+                        .font(.caption.weight(.bold))
+                        .foregroundStyle(composerSecondaryTextColor)
+
+                    Text(selectedCategory.map { environment.copy.localizedCategoryName($0.name) } ?? environment.copy.categoryTitle)
+                        .font(isOnboardingComposerCompact ? .subheadline.weight(.bold) : .headline.weight(.bold))
+                        .foregroundStyle(composerPrimaryTextColor)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.82)
+                }
+
+                Spacer(minLength: 0)
+
+                Image(systemName: "chevron.down")
+                    .font(.caption.weight(.black))
+                    .foregroundStyle(composerSecondaryTextColor)
+                    .rotationEffect(.degrees(viewModel.isRecentCategoriesExpanded ? 180 : 0))
+            }
+            .padding(.horizontal, 14)
+            .frame(maxWidth: .infinity)
+            .frame(height: isOnboardingComposerCompact ? 50 : 58)
+            .background(
+                RoundedRectangle(cornerRadius: 18, style: .continuous)
+                    .fill(Color.white.opacity(0.68))
+            )
+            .overlay(
+                RoundedRectangle(cornerRadius: 18, style: .continuous)
+                    .stroke(categoryColor.opacity(0.18), lineWidth: 1)
+            )
+        }
+        .buttonStyle(.plain)
+    }
+
     private var composerOverflowCategoriesButton: some View {
         Button {
             withAnimation(.spring(response: 0.24, dampingFraction: 0.9)) {
@@ -973,7 +1061,7 @@ struct HomeView: View {
         VStack(spacing: 10) {
             ScrollView(.vertical, showsIndicators: true) {
                 VStack(spacing: 8) {
-                    ForEach(viewModel.dropdownCategoriesForSelectedKind) { category in
+                    ForEach(composerDropdownCategories) { category in
                         composerOverflowCategoryRow(for: category)
                     }
 
@@ -995,6 +1083,12 @@ struct HomeView: View {
         )
     }
 
+    private var composerDropdownCategories: [Category] {
+        environment.keepsCategoryPickerExpanded
+            ? viewModel.overflowCategoriesForSelectedKind
+            : viewModel.dropdownCategoriesForSelectedKind
+    }
+
     private func composerOverflowCategoryRow(for category: Category) -> some View {
         let categoryColor = Color(hex: category.colorHex)
 
@@ -1014,6 +1108,7 @@ struct HomeView: View {
             }
             .foregroundStyle(.white)
             .padding(.horizontal, 14)
+            .frame(maxWidth: .infinity)
             .frame(height: 48)
             .background(
                 RoundedRectangle(cornerRadius: 18, style: .continuous)
@@ -1047,6 +1142,7 @@ struct HomeView: View {
                 }
                 .foregroundStyle(AppPalette.teal)
                 .padding(.horizontal, 14)
+                .frame(maxWidth: .infinity)
                 .frame(height: 48)
                 .background(
                     RoundedRectangle(cornerRadius: 18, style: .continuous)
@@ -1205,6 +1301,14 @@ struct HomeView: View {
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.08) {
             guard isComposerPresented else { return }
             isQuickInputFocused = true
+        }
+    }
+
+    private func dismissCategoryDropdown() {
+        guard viewModel.isRecentCategoriesExpanded else { return }
+
+        withAnimation(.spring(response: 0.24, dampingFraction: 0.9)) {
+            viewModel.isRecentCategoriesExpanded = false
         }
     }
 
@@ -1716,6 +1820,14 @@ struct HomeView: View {
         isOnboardingComposerCompact ? 14 : 18
     }
 
+    private var composerChangeTimeUpperHitboxWidth: CGFloat {
+        180
+    }
+
+    private var composerChangeTimeUpperHitboxHeight: CGFloat {
+        28
+    }
+
     private var composerInputFontSize: CGFloat {
         isOnboardingComposerCompact ? 24 : 28
     }
@@ -1824,7 +1936,7 @@ struct HomeView: View {
     }
 
     private var composerOverflowPanelHeight: CGFloat {
-        let availableCategoryRows = viewModel.dropdownCategoriesForSelectedKind.count
+        let availableCategoryRows = composerDropdownCategories.count
         let visibleCategoryRows = availableCategoryRows == 0
             ? 0
             : min(max(availableCategoryRows, 3), 4)

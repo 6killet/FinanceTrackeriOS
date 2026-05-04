@@ -20,7 +20,12 @@ final class SQLiteAppSettingsRepository: AppSettingsRepository {
             homeStreakStyleRawValue: values[Keys.homeStreakStyle] ?? defaultSettings.homeStreakStyleRawValue,
             adminModeEnabled: boolValue(for: Keys.adminMode, values: values, defaultValue: defaultSettings.adminModeEnabled),
             mockDataEnabled: boolValue(for: Keys.mockData, values: values, defaultValue: defaultSettings.mockDataEnabled),
-            activeCurrencies: currenciesValue(for: Keys.activeCurrencies, values: values, defaultValue: defaultSettings.activeCurrencies)
+            activeCurrencies: currenciesValue(for: Keys.activeCurrencies, values: values, defaultValue: defaultSettings.activeCurrencies),
+            keepsCategoryPickerExpanded: boolValue(
+                for: Keys.keepsCategoryPickerExpanded,
+                values: values,
+                defaultValue: defaultSettings.keepsCategoryPickerExpanded
+            )
         )
     }
 
@@ -33,6 +38,7 @@ final class SQLiteAppSettingsRepository: AppSettingsRepository {
                 try upsertValue(settings.adminModeEnabled ? "1" : "0", for: Keys.adminMode)
                 try upsertValue(settings.mockDataEnabled ? "1" : "0", for: Keys.mockData)
                 try upsertValue(settings.activeCurrencies.joined(separator: ","), for: Keys.activeCurrencies)
+                try upsertValue(settings.keepsCategoryPickerExpanded ? "1" : "0", for: Keys.keepsCategoryPickerExpanded)
                 try deleteValue(for: Keys.temporaryStreakDays)
             }
         } catch {
@@ -136,4 +142,5 @@ private enum Keys {
     static let mockData = "debug.mockData"
     static let temporaryStreakDays = "debug.temporaryStreakDays"
     static let activeCurrencies = "app.activeCurrencies"
+    static let keepsCategoryPickerExpanded = "home.keepsCategoryPickerExpanded"
 }

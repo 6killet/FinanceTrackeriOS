@@ -11,6 +11,9 @@
 "settings.currency.active_limit_hint" = "Можно выбрать не больше 3 валют";
 "settings.reminders" = "Напоминания";
 "settings.timezone" = "Часовой пояс";
+"settings.quick_input" = "Быстрый ввод";
+"settings.keep_category_picker_expanded" = "Не скрывать выбор категорий";
+"settings.keep_category_picker_expanded_hint" = "Показывает кнопки категорий во время ввода транзакции";
 "settings.onboarding.section" = "Обучение";
 "settings.onboarding.replay" = "Пройти обучение заново";
 "settings.onboarding.replay_hint" = "Снова показать вступление и подсказки";

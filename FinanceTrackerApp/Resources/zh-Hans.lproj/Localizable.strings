@@ -11,6 +11,9 @@
 "settings.currency.active_limit_hint" = "最多可选择 3 种货币";
 "settings.reminders" = "提醒";
 "settings.timezone" = "时区";
+"settings.quick_input" = "快速输入";
+"settings.keep_category_picker_expanded" = "不隐藏类别选择";
+"settings.keep_category_picker_expanded_hint" = "输入交易时显示类别按钮";
 "settings.onboarding.section" = "新手引导";
 "settings.onboarding.replay" = "重新查看引导";
 "settings.onboarding.replay_hint" = "再次显示介绍和引导提示";

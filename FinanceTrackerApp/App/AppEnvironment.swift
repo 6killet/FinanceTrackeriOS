@@ -100,6 +100,7 @@ final class AppEnvironment: ObservableObject {
     @Published private(set) var adminModeEnabled: Bool
     @Published private(set) var mockDataEnabled: Bool
     @Published private(set) var activeCurrencies: [String]
+    @Published private(set) var keepsCategoryPickerExpanded: Bool
     @Published private(set) var exchangeRateSnapshot: ExchangeRateSnapshot?
     @Published private(set) var scenePhase: ScenePhase = .active
     @Published private(set) var userProfile: UserProfile
@@ -152,6 +153,7 @@ final class AppEnvironment: ObservableObject {
         self.adminModeEnabled = persistedSettings.adminModeEnabled
         self.mockDataEnabled = persistedSettings.mockDataEnabled
         self.activeCurrencies = persistedSettings.activeCurrencies
+        self.keepsCategoryPickerExpanded = persistedSettings.keepsCategoryPickerExpanded
         self.exchangeRateSnapshot = ExchangeRateSnapshotStorage(repository: container.appSettingsRepository).load()
         let legacyOnboardingCompleted = self.userProfile.onboardingCompleted
         let initialHomeOnboardingCompleted = container.appSettingsRepository.getValue(for: CoachStorageKeys.initialHomeOnboardingCompleted) == "1"
@@ -255,6 +257,11 @@ final class AppEnvironment: ObservableObject {
         mockDataEnabled = isEnabled
         persistSettings()
         container.transactionStore.setMockDataEnabled(isEnabled)
+    }
+
+    func applyKeepsCategoryPickerExpanded(_ isEnabled: Bool) {
+        keepsCategoryPickerExpanded = isEnabled
+        persistSettings()
     }
 
     func applyBaseCurrency(_ currencyCode: String) {
@@ -577,7 +584,8 @@ final class AppEnvironment: ObservableObject {
                 homeStreakStyleRawValue: homeStreakStyle.rawValue,
                 adminModeEnabled: adminModeEnabled,
                 mockDataEnabled: mockDataEnabled,
-                activeCurrencies: activeCurrencies
+                activeCurrencies: activeCurrencies,
+                keepsCategoryPickerExpanded: keepsCategoryPickerExpanded
             )
         )
     }

@@ -11,6 +11,9 @@
 "settings.currency.active_limit_hint" = "Wähle bis zu 3 Währungen";
 "settings.reminders" = "Erinnerungen";
 "settings.timezone" = "Zeitzone";
+"settings.quick_input" = "Schnelleingabe";
+"settings.keep_category_picker_expanded" = "Kategorieauswahl nicht ausblenden";
+"settings.keep_category_picker_expanded_hint" = "Zeigt Kategorietasten beim Eingeben einer Transaktion";
 "settings.onboarding.section" = "Einführung";
 "settings.onboarding.replay" = "Einführung erneut abspielen";
 "settings.onboarding.replay_hint" = "Einführung und geführte Hinweise erneut anzeigen";

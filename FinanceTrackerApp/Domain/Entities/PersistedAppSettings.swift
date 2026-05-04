@@ -31,6 +31,7 @@ struct PersistedAppSettings: Equatable {
     let adminModeEnabled: Bool
     let mockDataEnabled: Bool
     let activeCurrencies: [String]
+    let keepsCategoryPickerExpanded: Bool
 
     init(
         appLanguageRawValue: String,
@@ -38,7 +39,8 @@ struct PersistedAppSettings: Equatable {
         homeStreakStyleRawValue: String,
         adminModeEnabled: Bool,
         mockDataEnabled: Bool,
-        activeCurrencies: [String]
+        activeCurrencies: [String],
+        keepsCategoryPickerExpanded: Bool
     ) {
         self.appLanguageRawValue = appLanguageRawValue
         self.appThemeModeRawValue = appThemeModeRawValue
@@ -46,5 +48,6 @@ struct PersistedAppSettings: Equatable {
         self.adminModeEnabled = adminModeEnabled
         self.mockDataEnabled = mockDataEnabled
         self.activeCurrencies = activeCurrencies
+        self.keepsCategoryPickerExpanded = keepsCategoryPickerExpanded
     }
 }

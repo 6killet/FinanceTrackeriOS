@@ -606,6 +606,18 @@ struct AppCopy {
         localized("home.quick_categories", fallback: "Quick categories")
     }
 
+    var quickInput: String {
+        localized("settings.quick_input", fallback: "Quick input")
+    }
+
+    var keepCategoryPickerExpanded: String {
+        localized("settings.keep_category_picker_expanded", fallback: "Do not hide category selection")
+    }
+
+    var keepCategoryPickerExpandedHint: String {
+        localized("settings.keep_category_picker_expanded_hint", fallback: "Shows category buttons while entering a transaction")
+    }
+
     var recentCategories: String {
         localized("home.recent_categories", fallback: "Recent categories")
     }

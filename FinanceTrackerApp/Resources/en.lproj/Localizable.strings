@@ -11,6 +11,9 @@
 "settings.currency.active_limit_hint" = "Choose up to 3 currencies";
 "settings.reminders" = "Reminders";
 "settings.timezone" = "Timezone";
+"settings.quick_input" = "Quick input";
+"settings.keep_category_picker_expanded" = "Do not hide category selection";
+"settings.keep_category_picker_expanded_hint" = "Shows category buttons while entering a transaction";
 "settings.onboarding.section" = "Onboarding";
 "settings.onboarding.replay" = "Replay onboarding";
 "settings.onboarding.replay_hint" = "Show the intro and guided hints again";

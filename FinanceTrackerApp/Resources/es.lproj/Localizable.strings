@@ -11,6 +11,9 @@
 "settings.currency.active_limit_hint" = "Puedes elegir hasta 3 monedas";
 "settings.reminders" = "Recordatorios";
 "settings.timezone" = "Zona horaria";
+"settings.quick_input" = "Entrada rápida";
+"settings.keep_category_picker_expanded" = "No ocultar la selección de categorías";
+"settings.keep_category_picker_expanded_hint" = "Muestra botones de categorías al introducir una transacción";
 "settings.onboarding.section" = "Introducción";
 "settings.onboarding.replay" = "Repetir introducción";
 "settings.onboarding.replay_hint" = "Mostrar de nuevo la introducción y las pistas guiadas";
