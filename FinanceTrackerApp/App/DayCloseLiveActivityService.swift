@@ -234,13 +234,13 @@ final class DayCloseLiveActivityService {
     }
 
     private func hasEntry(on day: Date, calendar: Calendar) -> Bool {
-        transactionStore.transactions.contains { calendar.isDate($0.occurredAt, inSameDayAs: day) }
+        activeTransactions.contains { calendar.isDate($0.occurredAt, inSameDayAs: day) }
     }
 
     private func streakBefore(day: Date, calendar: Calendar) -> Streak {
         let dayStart = calendar.startOfDay(for: day)
         let uniqueDays = Set(
-            transactionStore.transactions
+            activeTransactions
                 .map { calendar.startOfDay(for: $0.occurredAt) }
                 .filter { $0 < dayStart }
         ).sorted()
@@ -249,6 +249,10 @@ final class DayCloseLiveActivityService {
         return uniqueDays.reduce(Streak()) { current, day in
             calculator.updateStreak(current: current, newTransactionDate: day)
         }
+    }
+
+    private var activeTransactions: [Transaction] {
+        transactionStore.transactions.filter { $0.deletedAt == nil }
     }
 
     private func calendar() -> Calendar {

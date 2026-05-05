@@ -872,7 +872,7 @@ struct HomeView: View {
                     )
                 }
 
-                TextField("", text: $viewModel.rawInput)
+                TextField("", text: limitedRawInput)
                     .textInputAutocapitalization(.never)
                     .autocorrectionDisabled()
                     .keyboardType(.default)
@@ -919,6 +919,15 @@ struct HomeView: View {
                 .frame(height: 2)
                 .padding(.horizontal, 2)
         }
+    }
+
+    private var limitedRawInput: Binding<String> {
+        Binding(
+            get: { viewModel.rawInput },
+            set: { newValue in
+                viewModel.rawInput = String(newValue.prefix(Transaction.maxRawInputLength))
+            }
+        )
     }
 
     private var parserDemoHint: some View {

@@ -101,6 +101,7 @@
 "history.empty_title" = "Сейчас тут ничего нет";
 "history.empty_subtitle" = "Записывайте свои траты и доходы и смотрите историю движения денег тут!";
 "history.edit_transaction" = "Редактировать";
+"history.recent_days_filter" = "Последние 30 дней";
 "settings.add_category" = "Добавить категорию";
 "settings.edit_category" = "Изменить категорию";
 "settings.save_category" = "Сохранить категорию";

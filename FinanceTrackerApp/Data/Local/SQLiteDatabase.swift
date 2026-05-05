@@ -3,7 +3,7 @@ import SQLite3
 
 final class SQLiteDatabase {
     private enum SchemaVersion {
-        static let current = 8
+        static let current = 11
     }
 
     enum DatabaseError: Error {
@@ -107,6 +107,16 @@ final class SQLiteDatabase {
         }
     }
 
+    func bind(optionalDouble: Double?, at index: Int32, in statement: OpaquePointer?) throws {
+        if let optionalDouble {
+            try bind(double: optionalDouble, at: index, in: statement)
+        } else {
+            guard sqlite3_bind_null(statement, index) == SQLITE_OK else {
+                throw DatabaseError.bindFailed(lastErrorMessage())
+            }
+        }
+    }
+
     func bind(int: Int32, at index: Int32, in statement: OpaquePointer?) throws {
         guard sqlite3_bind_int(statement, index, int) == SQLITE_OK else {
             throw DatabaseError.bindFailed(lastErrorMessage())
@@ -165,6 +175,21 @@ final class SQLiteDatabase {
             if currentVersion < 8 {
                 try migrateToV8()
                 try setSchemaVersion(8)
+            }
+
+            if currentVersion < 9 {
+                try migrateToV9()
+                try setSchemaVersion(9)
+            }
+
+            if currentVersion < 10 {
+                try migrateToV10()
+                try setSchemaVersion(10)
+            }
+
+            if currentVersion < 11 {
+                try migrateToV11()
+                try setSchemaVersion(11)
             }
         }
     }
@@ -268,6 +293,45 @@ final class SQLiteDatabase {
 
     private func migrateToV8() throws {
         try addColumnIfNeeded(table: "transactions", column: "client_idempotency_key", definition: "TEXT NOT NULL DEFAULT ''")
+        try addColumnIfNeeded(table: "transactions", column: "sync_status", definition: "TEXT NOT NULL DEFAULT 'pending'")
+        try addColumnIfNeeded(table: "transactions", column: "retry_count", definition: "INTEGER NOT NULL DEFAULT 0")
+        try addColumnIfNeeded(table: "transactions", column: "next_retry_at", definition: "REAL")
+        try execute(
+            """
+            UPDATE transactions
+            SET client_idempotency_key = id
+            WHERE client_idempotency_key = '';
+            """
+        )
+    }
+
+    private func migrateToV9() throws {
+        try execute(
+            """
+            CREATE UNIQUE INDEX IF NOT EXISTS transactions_client_idempotency_key_unique
+            ON transactions(client_idempotency_key);
+            """
+        )
+    }
+
+    private func migrateToV10() throws {
+        try addColumnIfNeeded(table: "transactions", column: "deleted_at", definition: "REAL")
+    }
+
+    private func migrateToV11() throws {
+        try execute(
+            """
+            CREATE INDEX IF NOT EXISTS idx_transactions_occurred_at
+            ON transactions(created_at DESC);
+            """
+        )
+
+        try execute(
+            """
+            CREATE INDEX IF NOT EXISTS idx_transactions_deleted_at
+            ON transactions(deleted_at);
+            """
+        )
     }
 
     private func schemaVersion() throws -> Int {

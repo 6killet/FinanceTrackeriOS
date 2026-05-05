@@ -43,7 +43,7 @@ final class TransactionStore: ObservableObject {
     func load() {
         categories = categoryRepository.getAll()
         transactions = repository.getAll()
-        streakRepository.save(makeStreak(from: transactions, previousStreak: streakRepository.get()))
+        streakRepository.save(makeStreak(from: activeTransactions, previousStreak: streakRepository.get()))
     }
 
     @discardableResult
@@ -85,13 +85,14 @@ final class TransactionStore: ObservableObject {
     }
 
     func update(_ transaction: Transaction) {
-        repository.update(transaction)
+        let updatedTransaction = transactionPreservingExistingClientKey(transaction)
+        repository.update(updatedTransaction)
         analyticsStore.track(
             "transaction_updated",
             metadata: [
-                "transaction_id": transaction.id.uuidString,
-                "type": transaction.type.rawValue,
-                "category": transaction.category.name
+                "transaction_id": updatedTransaction.id.uuidString,
+                "type": updatedTransaction.type.rawValue,
+                "category": updatedTransaction.category.name
             ]
         )
         load()
@@ -103,6 +104,18 @@ final class TransactionStore: ObservableObject {
 
     func todaySummary() -> DailySummary {
         summaryBuilder.makeSummary(from: todayTransactions())
+    }
+
+    func recentHistoryTransactions(dayLimit: Int = 30) -> [Transaction] {
+        repository.getRecentActiveHistoryTransactions(dayLimit: dayLimit)
+    }
+
+    func historyTransactions(monthContaining date: Date) -> [Transaction] {
+        repository.getActiveHistoryTransactions(monthContaining: date)
+    }
+
+    func historyMonths() -> [Date] {
+        repository.getActiveHistoryMonths()
     }
 
     func streak() -> Streak {
@@ -126,7 +139,12 @@ final class TransactionStore: ObservableObject {
                 currencyCode: transaction.currencyCode,
                 category: category,
                 note: transaction.note,
-                createdAt: transaction.createdAt
+                createdAt: transaction.createdAt,
+                clientIdempotencyKey: transaction.clientIdempotencyKey,
+                syncStatus: transaction.syncStatus,
+                retryCount: transaction.retryCount,
+                nextRetryAt: transaction.nextRetryAt,
+                deletedAt: transaction.deletedAt
             )
         }
         repository.replaceAll(with: updatedTransactions)
@@ -143,6 +161,34 @@ final class TransactionStore: ObservableObject {
         isMockDataEnabled = isEnabled
         repository.replaceAll(with: isEnabled ? mockTransactions : [])
         load()
+    }
+
+    private var activeTransactions: [Transaction] {
+        transactions.filter { $0.deletedAt == nil }
+    }
+
+    private func transactionPreservingExistingClientKey(_ transaction: Transaction) -> Transaction {
+        guard
+            let existingTransaction = transactions.first(where: { $0.id == transaction.id }),
+            existingTransaction.clientIdempotencyKey != transaction.clientIdempotencyKey
+        else {
+            return transaction
+        }
+
+        return Transaction(
+            id: transaction.id,
+            type: transaction.type,
+            amount: transaction.amount,
+            currencyCode: transaction.currencyCode,
+            category: transaction.category,
+            note: transaction.note,
+            createdAt: transaction.createdAt,
+            clientIdempotencyKey: existingTransaction.clientIdempotencyKey,
+            syncStatus: transaction.syncStatus,
+            retryCount: transaction.retryCount,
+            nextRetryAt: transaction.nextRetryAt,
+            deletedAt: transaction.deletedAt
+        )
     }
 
     private func makeStreak(from transactions: [Transaction], previousStreak: Streak = Streak()) -> Streak {
