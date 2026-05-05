@@ -12,7 +12,8 @@ struct HomeView: View {
     @State private var keyboardHeight: CGFloat = 0
     @State private var isComposerVisible = false
     @State private var composerEntranceOffset: CGFloat = -18
-    @State private var isMainMenuPresented = false
+    @State private var isMainMenuPresented = true
+    @State private var hasOpenedInitialComposer = false
     @State private var usesSelectionMode = false
     @State private var promptShimmerOffset: CGFloat = -220
     @State private var onboardingCTAAccentOpacity: CGFloat = 0.2
@@ -49,7 +50,7 @@ struct HomeView: View {
     @FocusState private var isQuickInputFocused: Bool
     @FocusState private var isNewCategoryNameFocused: Bool
 
-    private let isComposerPrimaryExperience = true
+    private let isComposerPrimaryExperience = false
 
     init(viewModel: HomeViewModel) {
         _viewModel = StateObject(wrappedValue: viewModel)
@@ -89,13 +90,10 @@ struct HomeView: View {
         .overlay(alignment: .top) {
             if isMainMenuPresented == false {
                 GeometryReader { proxy in
-                    VStack(spacing: 12) {
-                        composerSettingsButton
-                        composerStatsRow
-                    }
-                        .padding(.horizontal, 22)
-                        .padding(.top, composerTopControlsPadding(proxySafeAreaTop: proxy.safeAreaInsets.top))
-                        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+                    composerStatsRow
+                    .padding(.horizontal, 22)
+                    .padding(.top, composerTopControlsPadding(proxySafeAreaTop: proxy.safeAreaInsets.top))
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
                 }
             }
         }
@@ -171,6 +169,7 @@ struct HomeView: View {
             }
         }
         .onReceive(environment.router.$homeQuickAddTrigger.dropFirst()) { _ in
+            viewModel.selectKindAndContinue(.expense)
             triggerIgguMessageAnimation()
             openComposer(selectionMode: false)
         }
@@ -216,7 +215,7 @@ struct HomeView: View {
                 triggerIgguMessageAnimation()
             }
             startOnboardingCTAGlowIfNeeded()
-            activateComposerPrimaryExperienceIfNeeded()
+            openInitialComposerIfNeeded()
         }
         .onChange(of: environment.activeCurrencies) { _, newCurrencies in
             viewModel.syncAvailableCurrencies(
@@ -264,17 +263,21 @@ struct HomeView: View {
             }
             if newValue == nil {
                 triggerIgguMessageAnimation()
+                openInitialComposerIfNeeded()
             }
         }
         .onChange(of: environment.router.selectedScreen) { _, _ in
             startOnboardingCTAGlowIfNeeded()
             updateInterfaceIntroPulse()
             if isHomeScreenActive == false {
-                dismissComposerKeyboard()
-                environment.setHomeMainMenuPresented(false)
+                if isComposerPresented {
+                    closeComposer()
+                } else {
+                    dismissComposerKeyboard()
+                }
             }
             if isHomeScreenActive {
-                activateComposerPrimaryExperienceIfNeeded()
+                showMainMenuIfNeeded()
             }
         }
     }
@@ -548,6 +551,7 @@ struct HomeView: View {
     private func quickInputLauncher(screenHeight: CGFloat) -> some View {
         Button {
             handleInterfaceIntroInteractionIfNeeded()
+            viewModel.selectKindAndContinue(.expense)
             closeMainMenuAndOpenComposer(selectionMode: false)
         } label: {
             Group {
@@ -746,7 +750,7 @@ struct HomeView: View {
 
             composerParserPreviewSlot
 
-            composerCategoryDropdownSlot
+            composerCategorySection
 
             if let suggestedCategoryDraft = viewModel.suggestedCategoryDraft {
                 suggestedCategoryBanner(for: suggestedCategoryDraft)
@@ -823,28 +827,8 @@ struct HomeView: View {
         .font(.system(size: 17, weight: .black, design: .rounded))
     }
 
-    private var composerSettingsButton: some View {
-        Button {
-            openMainMenu()
-        } label: {
-            Text(environment.copy.mainMenu)
-                .font(.system(size: 15, weight: .black, design: .rounded))
-                .foregroundStyle(.white)
-                .lineLimit(1)
-                .padding(.horizontal, 18)
-                .frame(height: 36)
-                .background(
-                    Capsule(style: .continuous)
-                        .fill(AppPalette.orange)
-                )
-                .shadow(color: AppPalette.orange.opacity(0.22), radius: 10, x: 0, y: 5)
-                .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-    }
-
     private func composerTopControlsPadding(proxySafeAreaTop: CGFloat) -> CGFloat {
-        max(max(proxySafeAreaTop, windowSafeAreaTop) + 8, 62)
+        max(max(proxySafeAreaTop, windowSafeAreaTop) + 2, 56)
     }
 
     private var windowSafeAreaTop: CGFloat {
@@ -872,6 +856,24 @@ struct HomeView: View {
             }
 
             Spacer(minLength: 0)
+
+            Button {
+                openTransactionDateEditor()
+            } label: {
+                VStack(alignment: .trailing, spacing: 2) {
+                    if viewModel.hasCustomTransactionDate {
+                        Text(selectedTransactionDateText)
+                            .font(.caption.weight(.black))
+                            .foregroundStyle(Color.blue)
+                            .lineLimit(1)
+                    }
+
+                    Text(environment.copy.changeTime)
+                        .font(.subheadline.weight(.bold))
+                        .foregroundStyle(composerSecondaryTextColor)
+                }
+            }
+            .buttonStyle(.plain)
         }
     }
 
@@ -1042,66 +1044,27 @@ struct HomeView: View {
         .buttonStyle(.plain)
     }
 
-    private var composerCategoriesDropdownButton: some View {
-        let selectedCategory = viewModel.selectedCategory
-        let isInputEmpty = viewModel.rawInput.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-        let shouldShowAutoCategory = isInputEmpty && viewModel.hasManualCategoryOverride == false
-        let displayedCategory = shouldShowAutoCategory ? nil : selectedCategory
-        let categoryColor = displayedCategory.map { Color(hex: $0.colorHex) } ?? AppPalette.teal
-        let categoryTitle = shouldShowAutoCategory
-            ? environment.copy.autoCategoryTitle
-            : displayedCategory.map { environment.copy.localizedCategoryName($0.name) } ?? environment.copy.categoryTitle
-
-        return Button {
-            if viewModel.isRecentCategoriesExpanded {
-                dismissCategoryDropdown()
-            } else {
-                openCategoryDropdown()
-            }
-        } label: {
-            HStack(spacing: 12) {
-                ZStack {
-                    Circle()
-                        .fill(categoryColor.opacity(0.16))
-
-                    Image(systemName: displayedCategory?.icon ?? "square.grid.2x2")
-                        .font(.headline.weight(.bold))
-                        .foregroundStyle(categoryColor)
-                }
-                .frame(width: isOnboardingComposerCompact ? 34 : 38, height: isOnboardingComposerCompact ? 34 : 38)
-
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(environment.copy.categories)
-                        .font(.caption.weight(.bold))
-                        .foregroundStyle(composerSecondaryTextColor)
-
-                    Text(categoryTitle)
-                        .font(isOnboardingComposerCompact ? .subheadline.weight(.bold) : .headline.weight(.bold))
-                        .foregroundStyle(composerPrimaryTextColor)
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.82)
+    private var composerCategorySection: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(spacing: composerCategoryTileSpacing) {
+                ForEach(viewModel.quickCategoriesForSelectedKind) { category in
+                    composerCategoryButton(for: category)
                 }
 
-                Spacer(minLength: 0)
-
-                Image(systemName: "chevron.down")
-                    .font(.caption.weight(.black))
-                    .foregroundStyle(composerSecondaryTextColor)
-                    .rotationEffect(.degrees(viewModel.isRecentCategoriesExpanded ? 180 : 0))
+                composerOverflowCategoriesButton
             }
-            .padding(.horizontal, 14)
-            .frame(maxWidth: .infinity)
-            .frame(height: composerCategoryDropdownButtonHeight)
-            .background(
-                RoundedRectangle(cornerRadius: 18, style: .continuous)
-                    .fill(Color.white.opacity(0.68))
-            )
-            .overlay(
-                RoundedRectangle(cornerRadius: 18, style: .continuous)
-                    .stroke(categoryColor.opacity(0.18), lineWidth: 1)
-            )
+            .frame(maxWidth: .infinity, alignment: .center)
         }
-        .buttonStyle(.plain)
+        .overlay(alignment: .bottomTrailing) {
+            if viewModel.isRecentCategoriesExpanded {
+                composerOverflowCategoriesPanel
+                    .frame(width: composerOverflowPanelWidth)
+                    .offset(x: -(composerCategoryTileWidth + composerCategoryTileSpacing), y: -4)
+                    .transition(.scale(scale: 0.96, anchor: .bottomTrailing).combined(with: .opacity))
+                    .zIndex(4)
+            }
+        }
+        .zIndex(4)
     }
 
     private var composerOverflowCategoriesButton: some View {
@@ -1132,10 +1095,8 @@ struct HomeView: View {
         VStack(spacing: 10) {
             ScrollView(.vertical, showsIndicators: true) {
                 VStack(spacing: 8) {
-                    LazyVGrid(columns: composerCategoryGridColumns, spacing: 8) {
-                        ForEach(composerDropdownCategories) { category in
-                            composerOverflowCategoryTile(for: category)
-                        }
+                    ForEach(composerDropdownCategories) { category in
+                        composerOverflowCategoryRow(for: category)
                     }
 
                     composerAddCategoryRow
@@ -1157,31 +1118,30 @@ struct HomeView: View {
     }
 
     private var composerDropdownCategories: [Category] {
-        environment.keepsCategoryPickerExpanded
-            ? viewModel.overflowCategoriesForSelectedKind
-            : viewModel.dropdownCategoriesForSelectedKind
+        viewModel.overflowCategoriesForSelectedKind
     }
 
-    private func composerOverflowCategoryTile(for category: Category) -> some View {
+    private func composerOverflowCategoryRow(for category: Category) -> some View {
         let categoryColor = Color(hex: category.colorHex)
 
         return Button {
             viewModel.selectCategory(category)
             dismissCategoryDropdown()
         } label: {
-            VStack(spacing: 6) {
+            HStack(spacing: 10) {
                 Image(systemName: category.icon)
                     .font(.headline.weight(.bold))
                     .frame(width: 24, height: 24)
 
                 Text(environment.copy.localizedCategoryName(category.name))
-                    .font(.caption.weight(.bold))
+                    .font(isOnboardingComposerCompact ? .caption.weight(.bold) : .subheadline.weight(.bold))
                     .lineLimit(1)
-                    .minimumScaleFactor(0.78)
+
+                Spacer(minLength: 0)
             }
             .foregroundStyle(.white)
-            .frame(maxWidth: .infinity)
-            .frame(height: composerOverflowCategoryTileHeight)
+            .padding(.horizontal, 14)
+            .frame(height: composerOverflowRowHeight)
             .background(
                 RoundedRectangle(cornerRadius: 18, style: .continuous)
                     .fill(categoryColor.opacity(0.86))
@@ -1545,20 +1505,6 @@ struct HomeView: View {
         }
     }
 
-    private var composerCategoryDropdownSlot: some View {
-        composerCategoriesDropdownButton
-        .overlay(alignment: .topTrailing) {
-            if viewModel.isRecentCategoriesExpanded {
-                composerOverflowCategoriesPanel
-                    .frame(maxWidth: .infinity)
-                    .offset(y: composerCategoryDropdownButtonHeight - composerOverflowPanelHeight)
-                    .transition(.scale(scale: 0.96, anchor: .bottomTrailing).combined(with: .opacity))
-                    .zIndex(4)
-            }
-        }
-        .zIndex(4)
-    }
-
     private func liveParserLine(for preview: HomeParserPreview) -> some View {
         let categoryTitle = environment.copy.localizedCategoryName(
             preview.categoryTitle == "General" ? environment.copy.generalCategory : preview.categoryTitle
@@ -1710,12 +1656,6 @@ struct HomeView: View {
             if let savedTransaction = viewModel.confirmPreview() {
                 showSavedTransactionToast(for: savedTransaction)
                 completeInterfaceIntroIfNeeded()
-                if isComposerPrimaryExperience {
-                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.16) {
-                        openComposer(selectionMode: false)
-                    }
-                    return
-                }
                 closeComposer()
                 return
             }
@@ -1834,6 +1774,11 @@ struct HomeView: View {
         if shouldCompleteInterfaceIntroOnClose {
             completeInterfaceIntroIfNeeded()
         }
+
+        withAnimation(.spring(response: 0.24, dampingFraction: 0.9)) {
+            isMainMenuPresented = true
+        }
+        environment.setHomeMainMenuPresented(true)
     }
 
     private func startParserDemoIfNeeded() {
@@ -1847,6 +1792,19 @@ struct HomeView: View {
         guard isComposerPrimaryExperience else { return }
         openComposer(selectionMode: false)
         scheduleInitialComposerDemoIfNeeded()
+    }
+
+    private func openInitialComposerIfNeeded() {
+        guard hasOpenedInitialComposer == false else { return }
+        guard isInitialOnboardingActive == false else { return }
+        hasOpenedInitialComposer = true
+        openComposer(selectionMode: false)
+    }
+
+    private func showMainMenuIfNeeded() {
+        guard isComposerPresented == false else { return }
+        isMainMenuPresented = true
+        environment.setHomeMainMenuPresented(true)
     }
 
     private func restoreComposerFocus() {
@@ -2256,38 +2214,17 @@ struct HomeView: View {
     }
 
     private var composerOverflowPanelHeight: CGFloat {
-        let availableCategoryRows = Int(ceil(Double(composerDropdownCategories.count) / 2.0))
-        let visibleCategoryRows = composerDropdownCategories.isEmpty
-            ? 0
-            : min(max(availableCategoryRows, 2), 3)
-        let addRowCount = 1
-        let visibleRows = visibleCategoryRows + addRowCount
-        let rowSpacing: CGFloat = 6
-        let verticalPadding: CGFloat = 16
+        let visibleRows = min(composerDropdownCategories.count + 1, 4)
+        let rowSpacing: CGFloat = 8
+        let verticalPadding: CGFloat = 20
 
-        return CGFloat(visibleCategoryRows) * composerOverflowCategoryTileHeight
-            + CGFloat(addRowCount) * composerOverflowRowHeight
+        return CGFloat(visibleRows) * composerOverflowRowHeight
             + CGFloat(max(visibleRows - 1, 0)) * rowSpacing
             + verticalPadding
     }
 
     private var composerOverflowRowHeight: CGFloat {
-        42
-    }
-
-    private var composerCategoryDropdownButtonHeight: CGFloat {
-        isOnboardingComposerCompact ? 50 : 58
-    }
-
-    private var composerOverflowCategoryTileHeight: CGFloat {
-        isOnboardingComposerCompact ? 54 : 62
-    }
-
-    private var composerCategoryGridColumns: [GridItem] {
-        [
-            GridItem(.flexible(), spacing: 8),
-            GridItem(.flexible(), spacing: 8)
-        ]
+        isOnboardingComposerCompact ? 42 : 48
     }
 
     private var composerCategoryTileWidth: CGFloat {

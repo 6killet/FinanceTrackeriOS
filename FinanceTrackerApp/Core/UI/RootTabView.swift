@@ -147,7 +147,6 @@ struct RootTabView: View {
                 restoreAfterSceneActivationIfNeeded()
                 return
             }
-
             prepareForSceneTransitionAwayFromActive()
         }
         .onChange(of: environment.router.selectedScreen) { oldScreen, newScreen in
@@ -702,8 +701,8 @@ struct RootTabView: View {
                 accountButton
             }
             .padding(.horizontal, 16)
-            .padding(.vertical, 11)
-            .frame(height: 82)
+            .padding(.vertical, 8)
+            .frame(height: 72)
             .background {
                 Capsule(style: .continuous)
                     .fill(.ultraThinMaterial)
@@ -718,7 +717,7 @@ struct RootTabView: View {
                 .offset(y: -2)
                 .zIndex(1)
         }
-        .frame(height: 88)
+        .frame(height: 78)
     }
 
     private var primaryActionButton: some View {
@@ -729,10 +728,11 @@ struct RootTabView: View {
             }
 
             environment.router.open(.home)
-            environment.setHomeMainMenuPresented(false)
+            environment.setHomeMainMenuPresented(true)
             isAnalyzePaletteOpen = false
             isManagementPaletteOpen = false
             isAddMenuOpen = false
+            resetAddDragSelection()
         } label: {
             VStack(spacing: 4) {
                 Image(systemName: "plus")
