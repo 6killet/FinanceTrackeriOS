@@ -2292,24 +2292,33 @@ struct AnalyzeTopHeader: View {
                             guard environment.router.selectedScreen != screen else { return }
                             environment.router.open(screen)
                         } label: {
+                            let isSelected = environment.router.selectedScreen == screen
+                            let tint = tint(for: screen)
+
                             Text(title(for: screen))
                                 .font(.system(size: 17, weight: .black, design: .rounded))
-                                .foregroundStyle(
-                                    environment.router.selectedScreen == screen
-                                    ? Color.primary.opacity(0.98)
-                                    : Color.primary.opacity(0.36)
-                                )
+                                .foregroundStyle(isSelected ? Color.white : tint)
                                 .lineLimit(1)
                                 .minimumScaleFactor(0.82)
+                                .padding(.horizontal, 16)
+                                .frame(height: 38)
+                                .background(
+                                    Capsule(style: .continuous)
+                                        .fill(tint.opacity(isSelected ? 0.96 : 0.16))
+                                )
+                                .overlay(
+                                    Capsule(style: .continuous)
+                                        .stroke(tint.opacity(isSelected ? 0 : 0.18), lineWidth: 1)
+                                )
+                                .shadow(color: tint.opacity(isSelected ? 0.22 : 0), radius: 10, y: 5)
                                 .frame(maxWidth: .infinity, alignment: alignment(for: index))
-                                .padding(.vertical, 4)
                         }
                         .buttonStyle(.plain)
                         .frame(width: segmentWidth)
                     }
                 }
             }
-            .frame(height: 30)
+            .frame(height: 38)
             .padding(.horizontal, 2)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -2323,6 +2332,17 @@ struct AnalyzeTopHeader: View {
             return environment.copy.history
         case .home, .management, .analytics, .cashFlow, .categories, .charts, .wallets, .budgets, .character, .settings, .proAnalysis:
             return ""
+        }
+    }
+
+    private func tint(for screen: AppScreen) -> Color {
+        switch screen {
+        case .overview:
+            return AppPalette.red
+        case .history:
+            return AppPalette.teal
+        case .home, .management, .analytics, .cashFlow, .categories, .charts, .wallets, .budgets, .character, .settings, .proAnalysis:
+            return AppPalette.teal
         }
     }
 
