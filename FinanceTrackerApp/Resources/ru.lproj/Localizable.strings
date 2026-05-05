@@ -28,6 +28,9 @@
 "common.cancel" = "Отменить";
 "common.back" = "Назад";
 "common.confirm" = "Подтвердить";
+"home.composer_confirm_save" = "Сохранить";
+"home.composer_confirm_record" = "Записать";
+"home.composer_confirm_add_entry" = "Добавить запись";
 "common.edit" = "Изменить";
 "common.delete" = "Удалить";
 "common.undo" = "Отменить";

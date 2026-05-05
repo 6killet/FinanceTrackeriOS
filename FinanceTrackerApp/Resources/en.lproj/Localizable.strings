@@ -28,6 +28,9 @@
 "common.cancel" = "Cancel";
 "common.back" = "Back";
 "common.confirm" = "Confirm";
+"home.composer_confirm_save" = "Save";
+"home.composer_confirm_record" = "Record";
+"home.composer_confirm_add_entry" = "Add entry";
 "common.edit" = "Edit";
 "common.delete" = "Delete";
 "common.undo" = "Undo";

@@ -47,6 +47,8 @@ struct HomeView: View {
     @State private var transactionDateDraft = Date()
     @State private var savedTransactionToastText: String?
     @State private var savedTransactionToastTrigger = 0
+    @State private var closesComposerAfterSavedToast = false
+    @State private var composerConfirmTitleIndex = 0
     @FocusState private var isQuickInputFocused: Bool
     @FocusState private var isNewCategoryNameFocused: Bool
 
@@ -1670,14 +1672,13 @@ struct HomeView: View {
     private var previewActionRow: some View {
         Button {
             if let savedTransaction = viewModel.confirmPreview() {
-                showSavedTransactionToast(for: savedTransaction)
+                showSavedTransactionToast(for: savedTransaction, closesComposerOnDismiss: true)
                 completeInterfaceIntroIfNeeded()
-                closeComposer()
             } else {
                 showValidationFeedback()
             }
         } label: {
-            Text(environment.copy.previewConfirm)
+            Text(composerConfirmTitle)
                 .font(.headline.weight(.bold))
                 .foregroundStyle(.white)
                 .frame(maxWidth: .infinity)
@@ -1690,6 +1691,12 @@ struct HomeView: View {
         .buttonStyle(.plain)
         .disabled(viewModel.canSave == false)
         .opacity(viewModel.canSave ? 1 : 0.5)
+    }
+
+    private var composerConfirmTitle: String {
+        let titles = environment.copy.composerConfirmButtonTitles
+        guard titles.isEmpty == false else { return environment.copy.previewConfirm }
+        return titles[composerConfirmTitleIndex % titles.count]
     }
 
     private func latestTransactionActionCard(_ transaction: Transaction) -> some View {
@@ -1768,9 +1775,8 @@ struct HomeView: View {
         if viewModel.canSave {
             isQuickInputFocused = false
             if let savedTransaction = viewModel.confirmPreview() {
-                showSavedTransactionToast(for: savedTransaction)
+                showSavedTransactionToast(for: savedTransaction, closesComposerOnDismiss: true)
                 completeInterfaceIntroIfNeeded()
-                closeComposer()
                 return
             }
         }
@@ -1778,9 +1784,10 @@ struct HomeView: View {
         showValidationFeedback()
     }
 
-    private func showSavedTransactionToast(for transaction: Transaction) {
+    private func showSavedTransactionToast(for transaction: Transaction, closesComposerOnDismiss: Bool = false) {
         let categoryTitle = environment.copy.localizedCategoryName(transaction.category.name)
         let amountText = savedTransactionToastAmountText(for: transaction)
+        closesComposerAfterSavedToast = closesComposerOnDismiss
         savedTransactionToastText = environment.copy.igguSavedTransactionToast(
             amount: amountText,
             category: categoryTitle
@@ -1789,8 +1796,16 @@ struct HomeView: View {
     }
 
     private func hideSavedTransactionToast() {
+        let shouldCloseComposer = closesComposerAfterSavedToast
+        closesComposerAfterSavedToast = false
         withAnimation(.easeOut(duration: 0.14)) {
             savedTransactionToastText = nil
+        }
+
+        if shouldCloseComposer {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.14) {
+                closeComposer()
+            }
         }
     }
 
@@ -1809,6 +1824,7 @@ struct HomeView: View {
     private func openComposer(selectionMode: Bool) {
         focusComposerWorkItem?.cancel()
         revealComposerWorkItem?.cancel()
+        randomizeComposerConfirmTitle()
         isMainMenuPresented = false
         environment.setHomeMainMenuPresented(false)
         refreshQuickAddCTA()
@@ -1835,6 +1851,12 @@ struct HomeView: View {
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.18, execute: focusWorkItem)
 
         scheduleComposerRevealFallback()
+    }
+
+    private func randomizeComposerConfirmTitle() {
+        let titleCount = environment.copy.composerConfirmButtonTitles.count
+        guard titleCount > 0 else { return }
+        composerConfirmTitleIndex = Int.random(in: 0..<titleCount)
     }
 
     private func openMainMenu() {

@@ -650,6 +650,14 @@ struct AppCopy {
         localized("home.composer_save", fallback: "Save entry")
     }
 
+    var composerConfirmButtonTitles: [String] {
+        [
+            localized("home.composer_confirm_save", fallback: "Save"),
+            localized("home.composer_confirm_record", fallback: "Record"),
+            localized("home.composer_confirm_add_entry", fallback: "Add entry")
+        ]
+    }
+
     var previewConfirm: String {
         localized("common.confirm", fallback: "Confirm")
     }
