@@ -27,12 +27,16 @@
 "common.save" = "บันทึก";
 "common.cancel" = "ยกเลิก";
 "common.confirm" = "ยืนยัน";
+"home.composer_confirm_save" = "บันทึก";
+"home.composer_confirm_record" = "จดบันทึก";
+"home.composer_confirm_add_entry" = "เพิ่มรายการ";
 "common.edit" = "แก้ไข";
 "common.delete" = "ลบ";
 "common.undo" = "เลิกทำ";
 "common.more" = "เพิ่มเติม";
 "common.add" = "เพิ่ม";
 "common.account" = "บัญชี";
+"common.all" = "ทั้งหมด";
 "common.history" = "ประวัติ";
 "common.overview" = "ภาพรวม";
 "common.big_picture" = "ภาพใหญ่";
@@ -102,6 +106,7 @@
 "common.budgets" = "งบประมาณ";
 "common.balance" = "ยอดรวม";
 "common.accounts" = "บัญชีเงิน";
+"common.all_accounts" = "ทุกบัญชี";
 "common.currency" = "สกุลเงิน";
 "common.iggu" = "อิกกู";
 "common.on" = "เปิด";

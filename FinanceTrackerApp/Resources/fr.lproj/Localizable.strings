@@ -27,12 +27,16 @@
 "common.save" = "Enregistrer";
 "common.cancel" = "Annuler";
 "common.confirm" = "Confirmer";
+"home.composer_confirm_save" = "Enregistrer";
+"home.composer_confirm_record" = "Noter";
+"home.composer_confirm_add_entry" = "Ajouter une entrée";
 "common.edit" = "Modifier";
 "common.delete" = "Supprimer";
 "common.undo" = "Annuler";
 "common.more" = "Plus";
 "common.add" = "Ajouter";
 "common.account" = "Compte";
+"common.all" = "Tous";
 "common.history" = "Historique";
 "common.overview" = "Aperçu";
 "common.big_picture" = "Vue d’ensemble";
@@ -103,6 +107,7 @@
 "common.budgets" = "Budgets";
 "common.balance" = "Solde";
 "common.accounts" = "Comptes";
+"common.all_accounts" = "Tous les comptes";
 "common.currency" = "Devise";
 "common.iggu" = "Iggu";
 "common.on" = "Activé";

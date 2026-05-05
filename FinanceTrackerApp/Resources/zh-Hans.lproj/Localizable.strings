@@ -27,12 +27,16 @@
 "common.save" = "保存";
 "common.cancel" = "取消";
 "common.confirm" = "确认";
+"home.composer_confirm_save" = "保存";
+"home.composer_confirm_record" = "记录";
+"home.composer_confirm_add_entry" = "添加记录";
 "common.edit" = "编辑";
 "common.delete" = "删除";
 "common.undo" = "撤销";
 "common.more" = "更多";
 "common.add" = "添加";
 "common.account" = "账户";
+"common.all" = "全部";
 "common.history" = "历史";
 "common.overview" = "概览";
 "common.big_picture" = "全景";
@@ -103,6 +107,7 @@
 "common.budgets" = "预算";
 "common.balance" = "余额";
 "common.accounts" = "账户";
+"common.all_accounts" = "所有账户";
 "common.currency" = "货币";
 "common.iggu" = "Iggu";
 "common.on" = "开";

@@ -27,12 +27,16 @@
 "common.save" = "保存";
 "common.cancel" = "キャンセル";
 "common.confirm" = "確認";
+"home.composer_confirm_save" = "保存";
+"home.composer_confirm_record" = "記録";
+"home.composer_confirm_add_entry" = "記録を追加";
 "common.edit" = "編集";
 "common.delete" = "削除";
 "common.undo" = "元に戻す";
 "common.more" = "その他";
 "common.add" = "追加";
 "common.account" = "アカウント";
+"common.all" = "すべて";
 "common.history" = "履歴";
 "common.overview" = "概要";
 "common.big_picture" = "全体像";
@@ -103,6 +107,7 @@
 "common.budgets" = "予算";
 "common.balance" = "残高";
 "common.accounts" = "口座";
+"common.all_accounts" = "すべての口座";
 "common.currency" = "通貨";
 "common.iggu" = "Iggu";
 "common.on" = "オン";
