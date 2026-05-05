@@ -17,7 +17,7 @@ final class SQLiteTransactionRepository: TransactionRepository {
         do {
             return try database.withStatement(
                 """
-                SELECT id, type, amount, currency_code, category_id, category_name, category_icon, category_color_hex, note, created_at,
+                SELECT id, type, amount, currency_code, account_id, category_id, category_name, category_icon, category_color_hex, note, created_at,
                        client_idempotency_key, sync_status, retry_count, next_retry_at, deleted_at
                 FROM transactions
                 ORDER BY created_at DESC;
@@ -47,6 +47,7 @@ final class SQLiteTransactionRepository: TransactionRepository {
                 type: transaction.type,
                 amount: transaction.amount,
                 currencyCode: transaction.currencyCode,
+                accountID: transaction.accountID,
                 category: transaction.category,
                 note: transaction.note,
                 createdAt: transaction.createdAt
@@ -67,9 +68,9 @@ final class SQLiteTransactionRepository: TransactionRepository {
             try database.withStatement(
                 """
                 INSERT OR REPLACE INTO transactions (
-                    id, type, amount, currency_code, category_id, category_name, category_icon, category_color_hex, note, created_at,
+                    id, type, amount, currency_code, account_id, category_id, category_name, category_icon, category_color_hex, note, created_at,
                     client_idempotency_key, sync_status, retry_count, next_retry_at, deleted_at
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
                 """
             ) { statement in
                 try bindUpdate(transaction: transaction, to: statement)
@@ -97,7 +98,7 @@ final class SQLiteTransactionRepository: TransactionRepository {
         do {
             return try database.withStatement(
                 """
-                SELECT id, type, amount, currency_code, category_id, category_name, category_icon, category_color_hex, note, created_at,
+                SELECT id, type, amount, currency_code, account_id, category_id, category_name, category_icon, category_color_hex, note, created_at,
                        client_idempotency_key, sync_status, retry_count, next_retry_at, deleted_at
                 FROM transactions
                 WHERE deleted_at IS NULL
@@ -121,7 +122,7 @@ final class SQLiteTransactionRepository: TransactionRepository {
         do {
             return try database.withStatement(
                 """
-                SELECT id, type, amount, currency_code, category_id, category_name, category_icon, category_color_hex, note, created_at,
+                SELECT id, type, amount, currency_code, account_id, category_id, category_name, category_icon, category_color_hex, note, created_at,
                        client_idempotency_key, sync_status, retry_count, next_retry_at, deleted_at
                 FROM transactions
                 WHERE deleted_at IS NULL
@@ -154,7 +155,7 @@ final class SQLiteTransactionRepository: TransactionRepository {
                     ORDER BY day DESC
                     LIMIT ?
                 )
-                SELECT id, type, amount, currency_code, category_id, category_name, category_icon, category_color_hex, note, created_at,
+                SELECT id, type, amount, currency_code, account_id, category_id, category_name, category_icon, category_color_hex, note, created_at,
                        client_idempotency_key, sync_status, retry_count, next_retry_at, deleted_at
                 FROM transactions
                 WHERE deleted_at IS NULL
@@ -181,7 +182,7 @@ final class SQLiteTransactionRepository: TransactionRepository {
         do {
             return try database.withStatement(
                 """
-                SELECT id, type, amount, currency_code, category_id, category_name, category_icon, category_color_hex, note, created_at,
+                SELECT id, type, amount, currency_code, account_id, category_id, category_name, category_icon, category_color_hex, note, created_at,
                        client_idempotency_key, sync_status, retry_count, next_retry_at, deleted_at
                 FROM transactions
                 WHERE deleted_at IS NULL
@@ -236,9 +237,9 @@ final class SQLiteTransactionRepository: TransactionRepository {
                     try database.withStatement(
                         """
                         INSERT OR REPLACE INTO transactions (
-                            id, type, amount, currency_code, category_id, category_name, category_icon, category_color_hex, note, created_at,
+                            id, type, amount, currency_code, account_id, category_id, category_name, category_icon, category_color_hex, note, created_at,
                             client_idempotency_key, sync_status, retry_count, next_retry_at, deleted_at
-                        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
+                        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
                         """
                     ) { statement in
                         try bind(transaction: transaction, to: statement)
@@ -255,9 +256,9 @@ final class SQLiteTransactionRepository: TransactionRepository {
         try database.withStatement(
             """
             INSERT INTO transactions (
-                id, type, amount, currency_code, category_id, category_name, category_icon, category_color_hex, note, created_at,
+                id, type, amount, currency_code, account_id, category_id, category_name, category_icon, category_color_hex, note, created_at,
                 client_idempotency_key, sync_status, retry_count, next_retry_at, deleted_at
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
             """
         ) { statement in
             try bind(transaction: transaction, to: statement)
@@ -270,17 +271,18 @@ final class SQLiteTransactionRepository: TransactionRepository {
         try database.bind(text: transaction.type.rawValue, at: 2, in: statement)
         try database.bind(text: NSDecimalNumber(decimal: transaction.amount).stringValue, at: 3, in: statement)
         try database.bind(text: transaction.currencyCode, at: 4, in: statement)
-        try database.bind(text: transaction.category.id.uuidString, at: 5, in: statement)
-        try database.bind(text: transaction.category.name, at: 6, in: statement)
-        try database.bind(text: transaction.category.icon, at: 7, in: statement)
-        try database.bind(text: transaction.category.colorHex, at: 8, in: statement)
-        try database.bind(text: transaction.note, at: 9, in: statement)
-        try database.bind(double: transaction.createdAt.timeIntervalSince1970, at: 10, in: statement)
-        try database.bind(text: transaction.clientIdempotencyKey, at: 11, in: statement)
-        try database.bind(text: transaction.syncStatus.rawValue, at: 12, in: statement)
-        try database.bind(int: Int32(transaction.retryCount), at: 13, in: statement)
-        try database.bind(optionalDouble: transaction.nextRetryAt?.timeIntervalSince1970, at: 14, in: statement)
-        try database.bind(optionalDouble: transaction.deletedAt?.timeIntervalSince1970, at: 15, in: statement)
+        try database.bind(text: transaction.accountID, at: 5, in: statement)
+        try database.bind(text: transaction.category.id.uuidString, at: 6, in: statement)
+        try database.bind(text: transaction.category.name, at: 7, in: statement)
+        try database.bind(text: transaction.category.icon, at: 8, in: statement)
+        try database.bind(text: transaction.category.colorHex, at: 9, in: statement)
+        try database.bind(text: transaction.note, at: 10, in: statement)
+        try database.bind(double: transaction.createdAt.timeIntervalSince1970, at: 11, in: statement)
+        try database.bind(text: transaction.clientIdempotencyKey, at: 12, in: statement)
+        try database.bind(text: transaction.syncStatus.rawValue, at: 13, in: statement)
+        try database.bind(int: Int32(transaction.retryCount), at: 14, in: statement)
+        try database.bind(optionalDouble: transaction.nextRetryAt?.timeIntervalSince1970, at: 15, in: statement)
+        try database.bind(optionalDouble: transaction.deletedAt?.timeIntervalSince1970, at: 16, in: statement)
     }
 
     private func bindUpdate(transaction: Transaction, to statement: OpaquePointer?) throws {
@@ -289,10 +291,10 @@ final class SQLiteTransactionRepository: TransactionRepository {
 
     private func makeTransaction(from statement: OpaquePointer?) -> Transaction {
         let category = Category(
-            id: UUID(uuidString: stringValue(statement, index: 4)) ?? UUID(),
-            name: stringValue(statement, index: 5),
-            icon: stringValue(statement, index: 6),
-            colorHex: stringValue(statement, index: 7, fallback: "#2A9D8F")
+            id: UUID(uuidString: stringValue(statement, index: 5)) ?? UUID(),
+            name: stringValue(statement, index: 6),
+            icon: stringValue(statement, index: 7),
+            colorHex: stringValue(statement, index: 8, fallback: "#2A9D8F")
         )
 
         return Transaction(
@@ -300,14 +302,15 @@ final class SQLiteTransactionRepository: TransactionRepository {
             type: TransactionType(rawValue: stringValue(statement, index: 1)) ?? .expense,
             amount: Decimal(string: stringValue(statement, index: 2)) ?? 0,
             currencyCode: stringValue(statement, index: 3, fallback: "USD"),
+            accountID: stringValue(statement, index: 4, fallback: Account.mainID),
             category: category,
-            note: stringValue(statement, index: 8),
-            createdAt: Date(timeIntervalSince1970: sqlite3_column_double(statement, 9)),
-            clientIdempotencyKey: stringValue(statement, index: 10),
-            syncStatus: TransactionSyncStatus(rawValue: stringValue(statement, index: 11)) ?? .pending,
-            retryCount: Int(sqlite3_column_int(statement, 12)),
-            nextRetryAt: optionalDateValue(statement, index: 13),
-            deletedAt: optionalDateValue(statement, index: 14)
+            note: stringValue(statement, index: 9),
+            createdAt: Date(timeIntervalSince1970: sqlite3_column_double(statement, 10)),
+            clientIdempotencyKey: stringValue(statement, index: 11),
+            syncStatus: TransactionSyncStatus(rawValue: stringValue(statement, index: 12)) ?? .pending,
+            retryCount: Int(sqlite3_column_int(statement, 13)),
+            nextRetryAt: optionalDateValue(statement, index: 14),
+            deletedAt: optionalDateValue(statement, index: 15)
         )
     }
 

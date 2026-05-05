@@ -11,11 +11,12 @@ struct SettingsView: View {
     @State private var activeCurrencySearchText = ""
     @State private var languageSearchText = ""
     @State private var isDebugStatsPresented = false
-    @State private var isCategoriesExpanded = false
     @State private var isCurrenciesExpanded = false
     @State private var isLanguageExpanded = false
     @State private var isRemindersExpanded = false
     @State private var isTimezoneExpanded = false
+    @State private var editingAccountID: String?
+    @State private var editingAccountName = ""
     @State private var settingsRoute: SettingsRoute?
 
     init(viewModel: SettingsViewModel) {
@@ -26,11 +27,14 @@ struct SettingsView: View {
         NavigationStack {
             List {
                 Section {
-                    settingsExpandableBlock(
-                        title: environment.copy.categories,
-                        isExpanded: $isCategoriesExpanded
-                    ) {
+                    settingsStaticBlock(title: environment.copy.categories) {
                         categoriesSettingsContent
+                    }
+                }
+
+                Section {
+                    settingsStaticBlock(title: environment.copy.accounts) {
+                        accountsSettingsContent
                     }
                 }
 
@@ -256,6 +260,28 @@ struct SettingsView: View {
         }
     }
 
+    private func settingsStaticBlock<Content: View>(
+        title: String,
+        @ViewBuilder content: () -> Content
+    ) -> some View {
+        VStack(spacing: 0) {
+            HStack {
+                Text(title)
+                    .font(.body.weight(.black))
+                    .foregroundStyle(Color.primary)
+
+                Spacer()
+            }
+            .padding(.vertical, 4)
+
+            Divider()
+                .padding(.top, 10)
+                .padding(.bottom, 8)
+
+            content()
+        }
+    }
+
     private var categoriesSettingsContent: some View {
         VStack(spacing: 0) {
             ForEach(environment.container.transactionStore.categories) { category in
@@ -345,6 +371,78 @@ struct SettingsView: View {
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
+        }
+    }
+
+    private var accountsSettingsContent: some View {
+        VStack(spacing: 0) {
+            ForEach(environment.accounts) { account in
+                accountSettingsRow(account)
+
+                if account.id != environment.accounts.last?.id {
+                    Divider()
+                }
+            }
+        }
+    }
+
+    private func accountSettingsRow(_ account: Account) -> some View {
+        HStack(spacing: 12) {
+            Toggle("", isOn: accountEnabledBinding(for: account))
+                .labelsHidden()
+                .tint(AppPalette.teal)
+
+            VStack(alignment: .leading, spacing: 4) {
+                if editingAccountID == account.id {
+                    TextField(environment.copy.account, text: $editingAccountName)
+                        .font(.body.weight(.semibold))
+                        .textInputAutocapitalization(.sentences)
+                        .autocorrectionDisabled()
+                } else {
+                    Text(account.name)
+                        .font(.body.weight(.semibold))
+                        .foregroundStyle(Color.primary)
+                }
+
+                Text(account.isActive ? environment.copy.on : environment.copy.off)
+                    .font(.footnote.weight(.semibold))
+                    .foregroundStyle(account.isActive ? AppPalette.teal : .secondary)
+            }
+
+            Spacer(minLength: 0)
+
+            Button {
+                dismissKeyboard()
+                toggleAccountEditing(account)
+            } label: {
+                Text(editingAccountID == account.id ? environment.copy.save : environment.copy.editAction)
+                    .font(.subheadline.weight(.bold))
+                    .foregroundStyle(AppPalette.orange)
+            }
+            .buttonStyle(.plain)
+        }
+        .padding(.vertical, 9)
+    }
+
+    private func accountEnabledBinding(for account: Account) -> Binding<Bool> {
+        Binding(
+            get: {
+                environment.accounts.first(where: { $0.id == account.id })?.isActive ?? account.isActive
+            },
+            set: { isEnabled in
+                environment.setAccountEnabled(id: account.id, isEnabled: isEnabled)
+            }
+        )
+    }
+
+    private func toggleAccountEditing(_ account: Account) {
+        if editingAccountID == account.id {
+            environment.renameAccount(id: account.id, name: editingAccountName)
+            editingAccountID = nil
+            editingAccountName = ""
+        } else {
+            editingAccountID = account.id
+            editingAccountName = account.name
         }
     }
 

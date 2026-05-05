@@ -690,6 +690,10 @@ struct AppCopy {
         localized("common.account", fallback: "Account")
     }
 
+    var all: String {
+        localized("common.all", fallback: "All")
+    }
+
     var analyze: String {
         localized("common.analyze", fallback: "Analyze")
     }
@@ -828,6 +832,10 @@ struct AppCopy {
 
     var accounts: String {
         localized("common.accounts", fallback: "Accounts")
+    }
+
+    var allAccounts: String {
+        localized("common.all_accounts", fallback: "All accounts")
     }
 
     var addAccount: String {

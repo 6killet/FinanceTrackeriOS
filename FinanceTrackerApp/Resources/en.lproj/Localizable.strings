@@ -34,6 +34,7 @@
 "common.more" = "More";
 "common.add" = "Add";
 "common.account" = "Account";
+"common.all" = "All";
 "common.history" = "History";
 "common.main_menu" = "Main menu";
 "common.overview" = "Overview";
@@ -138,6 +139,7 @@
 "common.budgets" = "Budgets";
 "common.balance" = "Balance";
 "common.accounts" = "Accounts";
+"common.all_accounts" = "All accounts";
 "common.currency" = "Currency";
 "common.iggu" = "Iggu";
 "common.on" = "On";

@@ -90,7 +90,13 @@ struct HomeView: View {
         .overlay(alignment: .top) {
             if isMainMenuPresented == false {
                 GeometryReader { proxy in
-                    composerStatsRow
+                    VStack(spacing: 10) {
+                        composerStatsRow
+
+                        if environment.activeAccounts.isEmpty == false {
+                            composerAccountMenu
+                        }
+                    }
                     .padding(.horizontal, 22)
                     .padding(.top, composerTopControlsPadding(proxySafeAreaTop: proxy.safeAreaInsets.top))
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
@@ -205,6 +211,7 @@ struct HomeView: View {
             prepareForSceneTransitionAwayFromActive()
         }
         .onAppear {
+            viewModel.syncActiveAccounts(environment.activeAccounts)
             viewModel.syncAvailableCurrencies(
                 with: environment.activeCurrencies,
                 preferredCurrency: environment.userProfile.baseCurrency
@@ -222,6 +229,9 @@ struct HomeView: View {
                 with: newCurrencies,
                 preferredCurrency: environment.userProfile.baseCurrency
             )
+        }
+        .onChange(of: environment.accounts) { _, _ in
+            viewModel.syncActiveAccounts(environment.activeAccounts)
         }
         .onChange(of: environment.userProfile.baseCurrency) { _, newBaseCurrency in
             viewModel.syncAvailableCurrencies(
@@ -295,6 +305,11 @@ struct HomeView: View {
                     interfaceIntroIgguBlock
                 } else {
                     homeStatsRow
+
+                    if environment.activeAccounts.isEmpty == false {
+                        accountBalanceCards
+                            .padding(.top, 10)
+                    }
                 }
 
                 Spacer(minLength: max(proxy.size.height * 0.04, 18))
@@ -825,6 +840,105 @@ struct HomeView: View {
          + Text("\(value)")
             .foregroundStyle(tint))
         .font(.system(size: 17, weight: .black, design: .rounded))
+    }
+
+    private var composerAccountMenu: some View {
+        Menu {
+            ForEach(environment.activeAccounts) { account in
+                Button(account.name) {
+                    viewModel.selectAccount(account)
+                }
+            }
+        } label: {
+            HStack(spacing: 7) {
+                Image(systemName: "creditcard.fill")
+                    .font(.system(size: 11, weight: .black))
+
+                Text(selectedComposerAccountName)
+                    .font(.system(size: 13, weight: .black, design: .rounded))
+                    .lineLimit(1)
+
+                Image(systemName: "chevron.down")
+                    .font(.system(size: 9, weight: .black))
+            }
+            .foregroundStyle(composerPrimaryTextColor)
+            .padding(.horizontal, 14)
+            .frame(height: 32)
+            .background(
+                Capsule(style: .continuous)
+                    .fill(Color.white.opacity(0.76))
+            )
+            .overlay(
+                Capsule(style: .continuous)
+                    .stroke(Color.white.opacity(0.72), lineWidth: 1)
+            )
+        }
+        .buttonStyle(.plain)
+    }
+
+    private var selectedComposerAccountName: String {
+        environment.activeAccounts.first(where: { $0.id == viewModel.selectedAccountID })?.name
+            ?? environment.activeAccounts.first?.name
+            ?? "Основной"
+    }
+
+    private var accountBalanceCards: some View {
+        HStack(spacing: 8) {
+            ForEach(environment.activeAccounts) { account in
+                accountBalanceCard(account, isCentered: environment.activeAccounts.count < 3)
+            }
+        }
+    }
+
+    private func accountBalanceCard(_ account: Account, isCentered: Bool) -> some View {
+        VStack(alignment: isCentered ? .center : .leading, spacing: 3) {
+            Text(account.name)
+                .font(.system(size: 10, weight: .black, design: .rounded))
+                .foregroundStyle(Color.primary.opacity(0.54))
+                .lineLimit(1)
+                .minimumScaleFactor(0.72)
+                .multilineTextAlignment(isCentered ? .center : .leading)
+
+            Text(accountBalanceText(for: account))
+                .font(.system(size: 13, weight: .black, design: .rounded))
+                .foregroundStyle(accountBalanceMinorUnits(for: account) >= 0 ? AppPalette.green : AppPalette.red)
+                .lineLimit(1)
+                .minimumScaleFactor(0.65)
+                .multilineTextAlignment(isCentered ? .center : .leading)
+        }
+        .padding(.horizontal, 10)
+        .padding(.vertical, 9)
+        .frame(maxWidth: .infinity, alignment: isCentered ? .center : .leading)
+        .background(
+            RoundedRectangle(cornerRadius: 16, style: .continuous)
+                .fill(Color.white.opacity(0.68))
+        )
+        .overlay(
+            RoundedRectangle(cornerRadius: 16, style: .continuous)
+                .stroke(Color.white.opacity(0.68), lineWidth: 1)
+        )
+    }
+
+    private func accountBalanceText(for account: Account) -> String {
+        let amount = accountBalanceMinorUnits(for: account)
+        let formatted = CurrencyFormatter.string(
+            for: abs(amount),
+            currencyCode: environment.userProfile.baseCurrency
+        )
+        return amount < 0 ? "-\(formatted)" : formatted
+    }
+
+    private func accountBalanceMinorUnits(for account: Account) -> Int {
+        viewModel.transactions
+            .filter { $0.accountID == account.id }
+            .reduce(0) { result, transaction in
+                let amount = environment.convertedMinorUnits(
+                    transaction.amountMinorUnits,
+                    from: transaction.currencyCode,
+                    to: environment.userProfile.baseCurrency
+                )
+                return result + (transaction.type == .income ? amount : -amount)
+            }
     }
 
     private func composerTopControlsPadding(proxySafeAreaTop: CGFloat) -> CGFloat {

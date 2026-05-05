@@ -97,6 +97,12 @@ final class HomeViewModel: ObservableObject {
         }
     }
     @Published var selectedCurrency: String
+    @Published var selectedAccountID: String = Account.mainID {
+        didSet {
+            guard oldValue != selectedAccountID else { return }
+            schedulePreviewRefresh(source: .stateReload)
+        }
+    }
     @Published var selectedCategoryID: UUID?
     @Published var selectedTransactionDate = Date() {
         didSet {
@@ -285,6 +291,7 @@ final class HomeViewModel: ObservableObject {
             type: transaction.type,
             amount: transaction.amount,
             currencyCode: transaction.currencyCode,
+            accountID: selectedAccountID,
             category: transaction.category,
             note: transaction.note,
             createdAt: transaction.createdAt
@@ -377,6 +384,21 @@ final class HomeViewModel: ObservableObject {
 
     func setCurrency(_ currency: String) {
         selectedCurrency = currency
+    }
+
+    func selectAccount(_ account: Account) {
+        selectedAccountID = account.id
+    }
+
+    func syncActiveAccounts(_ accounts: [Account]) {
+        guard accounts.isEmpty == false else {
+            selectedAccountID = Account.mainID
+            return
+        }
+
+        if accounts.contains(where: { $0.id == selectedAccountID }) == false {
+            selectedAccountID = accounts[0].id
+        }
     }
 
     func setTransactionDate(_ date: Date) {
@@ -538,6 +560,7 @@ final class HomeViewModel: ObservableObject {
             type: effectiveType,
             amount: parsingResult.amount,
             currencyCode: effectiveCurrencyCode,
+            accountID: selectedAccountID,
             category: previewCategory,
             note: parsingResult.note,
             createdAt: min(selectedTransactionDate, Date())

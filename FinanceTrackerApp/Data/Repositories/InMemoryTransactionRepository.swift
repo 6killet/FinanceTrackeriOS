@@ -24,6 +24,7 @@ final class InMemoryTransactionRepository: TransactionRepository {
                 type: transaction.type,
                 amount: transaction.amount,
                 currencyCode: transaction.currencyCode,
+                accountID: transaction.accountID,
                 category: transaction.category,
                 note: transaction.note,
                 createdAt: transaction.createdAt
@@ -53,6 +54,7 @@ final class InMemoryTransactionRepository: TransactionRepository {
             type: transaction.type,
             amount: transaction.amount,
             currencyCode: transaction.currencyCode,
+            accountID: transaction.accountID,
             category: transaction.category,
             note: transaction.note,
             createdAt: transaction.createdAt,

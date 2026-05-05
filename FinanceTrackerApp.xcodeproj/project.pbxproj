@@ -74,7 +74,11 @@
 		065 /* DayCloseLiveActivityWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = 177 /* DayCloseLiveActivityWidget.swift */; };
 		066 /* DayCloseActivityAttributes.swift in Sources */ = {isa = PBXBuildFile; fileRef = 175 /* DayCloseActivityAttributes.swift */; };
 		067 /* FinanceTrackerLiveActivityExtension.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 203 /* FinanceTrackerLiveActivityExtension.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		068 /* Account.swift in Sources */ = {isa = PBXBuildFile; fileRef = 180 /* Account.swift */; };
 		069 /* Localizable.strings in Resources */ = {isa = PBXBuildFile; fileRef = 174 /* Localizable.strings */; };
+		070 /* AccountRepository.swift in Sources */ = {isa = PBXBuildFile; fileRef = 181 /* AccountRepository.swift */; };
+		071 /* InMemoryAccountRepository.swift in Sources */ = {isa = PBXBuildFile; fileRef = 182 /* InMemoryAccountRepository.swift */; };
+		072 /* SQLiteAccountRepository.swift in Sources */ = {isa = PBXBuildFile; fileRef = 183 /* SQLiteAccountRepository.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -179,6 +183,10 @@
 		177 /* DayCloseLiveActivityWidget.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DayCloseLiveActivityWidget.swift; sourceTree = "<group>"; };
 		178 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		179 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		180 /* Account.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Account.swift; sourceTree = "<group>"; };
+		181 /* AccountRepository.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AccountRepository.swift; sourceTree = "<group>"; };
+		182 /* InMemoryAccountRepository.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InMemoryAccountRepository.swift; sourceTree = "<group>"; };
+		183 /* SQLiteAccountRepository.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SQLiteAccountRepository.swift; sourceTree = "<group>"; };
 		201 /* FinanceTrackerApp.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = FinanceTrackerApp.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		202 /* libsqlite3.tbd */ = {isa = PBXFileReference; lastKnownFileType = "sourcecode.text-based-dylib-definition"; name = libsqlite3.tbd; path = usr/lib/libsqlite3.tbd; sourceTree = SDKROOT; };
 		203 /* FinanceTrackerLiveActivityExtension.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = FinanceTrackerLiveActivityExtension.appex; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -285,6 +293,7 @@
 			isa = PBXGroup;
 			children = (
 				108 /* UserProfile.swift */,
+				180 /* Account.swift */,
 				109 /* Transaction.swift */,
 				110 /* Category.swift */,
 				111 /* Streak.swift */,
@@ -308,6 +317,7 @@
 				139 /* AppSettingsRepository.swift */,
 				140 /* UserProfileRepository.swift */,
 				150 /* CategoryAliasRepository.swift */,
+				181 /* AccountRepository.swift */,
 			);
 			path = Repositories;
 			sourceTree = "<group>";
@@ -350,12 +360,14 @@
 				146 /* InMemoryUserProfileRepository.swift */,
 				147 /* InMemoryAppSettingsRepository.swift */,
 				151 /* InMemoryCategoryAliasRepository.swift */,
+				182 /* InMemoryAccountRepository.swift */,
 				142 /* SQLiteTransactionRepository.swift */,
 				143 /* SQLiteStreakRepository.swift */,
 				144 /* SQLiteUserProfileRepository.swift */,
 				145 /* SQLiteAppSettingsRepository.swift */,
 				148 /* SQLiteCategoryRepository.swift */,
 				152 /* SQLiteCategoryAliasRepository.swift */,
+				183 /* SQLiteAccountRepository.swift */,
 			);
 			path = Repositories;
 			sourceTree = "<group>";
@@ -617,6 +629,10 @@
 				061 /* AppLocalizer.swift in Sources */,
 				063 /* DayCloseActivityAttributes.swift in Sources */,
 				064 /* DayCloseLiveActivityService.swift in Sources */,
+				068 /* Account.swift in Sources */,
+				070 /* AccountRepository.swift in Sources */,
+				071 /* InMemoryAccountRepository.swift in Sources */,
+				072 /* SQLiteAccountRepository.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

@@ -21,6 +21,7 @@ struct Transaction: Identifiable, Equatable, Hashable {
     let type: TransactionType
     let amount: Decimal
     let currencyCode: String
+    let accountID: String
     let category: Category
     let note: String
     let createdAt: Date
@@ -35,6 +36,7 @@ struct Transaction: Identifiable, Equatable, Hashable {
         type: TransactionType,
         amount: Decimal,
         currencyCode: String = "USD",
+        accountID: String = Account.mainID,
         category: Category,
         note: String,
         createdAt: Date = Date(),
@@ -48,6 +50,7 @@ struct Transaction: Identifiable, Equatable, Hashable {
         self.type = type
         self.amount = amount
         self.currencyCode = currencyCode
+        self.accountID = Self.normalizedAccountID(accountID)
         self.category = category
         self.note = note.limited(to: Self.maxNoteLength)
         self.createdAt = createdAt
@@ -61,6 +64,12 @@ struct Transaction: Identifiable, Equatable, Hashable {
     private static func normalizedClientIdempotencyKey(_ value: String, fallbackID: UUID) -> String {
         let trimmedValue = value.trimmingCharacters(in: .whitespacesAndNewlines)
         guard UUID(uuidString: trimmedValue) != nil else { return fallbackID.uuidString }
+        return trimmedValue
+    }
+
+    private static func normalizedAccountID(_ value: String) -> String {
+        let trimmedValue = value.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard Account.systemIDs.contains(trimmedValue) else { return Account.mainID }
         return trimmedValue
     }
 

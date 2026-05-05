@@ -101,6 +101,8 @@ final class AppEnvironment: ObservableObject {
     @Published private(set) var mockDataEnabled: Bool
     @Published private(set) var activeCurrencies: [String]
     @Published private(set) var keepsCategoryPickerExpanded: Bool
+    @Published private(set) var accountsEnabled: Bool
+    @Published private(set) var accounts: [Account]
     @Published private(set) var exchangeRateSnapshot: ExchangeRateSnapshot?
     @Published private(set) var scenePhase: ScenePhase = .active
     @Published private(set) var userProfile: UserProfile
@@ -160,6 +162,9 @@ final class AppEnvironment: ObservableObject {
         self.mockDataEnabled = persistedSettings.mockDataEnabled
         self.activeCurrencies = persistedSettings.activeCurrencies
         self.keepsCategoryPickerExpanded = persistedSettings.keepsCategoryPickerExpanded
+        let persistedAccounts = container.accountRepository.getAll()
+        self.accounts = persistedAccounts
+        self.accountsEnabled = persistedAccounts.contains { $0.isActive }
         self.exchangeRateSnapshot = ExchangeRateSnapshotStorage(repository: container.appSettingsRepository).load()
         let legacyOnboardingCompleted = self.userProfile.onboardingCompleted
         let initialHomeOnboardingCompleted = container.appSettingsRepository.getValue(for: CoachStorageKeys.initialHomeOnboardingCompleted) == "1"
@@ -268,6 +273,52 @@ final class AppEnvironment: ObservableObject {
     func applyKeepsCategoryPickerExpanded(_ isEnabled: Bool) {
         keepsCategoryPickerExpanded = isEnabled
         persistSettings()
+    }
+
+    func applyAccountsEnabled(_ isEnabled: Bool) {
+        accountsEnabled = isEnabled
+        persistSettings()
+    }
+
+    var activeAccounts: [Account] {
+        accounts.filter(\.isActive).sorted { $0.sortOrder < $1.sortOrder }
+    }
+
+    func setAccountEnabled(id: String, isEnabled: Bool) {
+        guard let account = accounts.first(where: { $0.id == id }) else { return }
+        saveAccount(
+            Account(
+                id: account.id,
+                code: account.code,
+                name: account.name,
+                sortOrder: account.sortOrder,
+                isSystem: account.isSystem,
+                isActive: isEnabled,
+                createdAt: account.createdAt,
+                updatedAt: Date(),
+                deletedAt: account.deletedAt
+            )
+        )
+    }
+
+    func renameAccount(id: String, name: String) {
+        guard let account = accounts.first(where: { $0.id == id }) else { return }
+        let trimmedName = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard trimmedName.isEmpty == false else { return }
+
+        saveAccount(
+            Account(
+                id: account.id,
+                code: account.code,
+                name: trimmedName,
+                sortOrder: account.sortOrder,
+                isSystem: account.isSystem,
+                isActive: account.isActive,
+                createdAt: account.createdAt,
+                updatedAt: Date(),
+                deletedAt: account.deletedAt
+            )
+        )
     }
 
     func applyBaseCurrency(_ currencyCode: String) {
@@ -591,9 +642,17 @@ final class AppEnvironment: ObservableObject {
                 adminModeEnabled: adminModeEnabled,
                 mockDataEnabled: mockDataEnabled,
                 activeCurrencies: activeCurrencies,
-                keepsCategoryPickerExpanded: keepsCategoryPickerExpanded
+                keepsCategoryPickerExpanded: keepsCategoryPickerExpanded,
+                accountsEnabled: accountsEnabled
             )
         )
+    }
+
+    private func saveAccount(_ account: Account) {
+        container.accountRepository.update(account)
+        accounts = container.accountRepository.getAll()
+        accountsEnabled = accounts.contains { $0.isActive }
+        persistSettings()
     }
 
     private func saveUserProfile(_ userProfile: UserProfile) {

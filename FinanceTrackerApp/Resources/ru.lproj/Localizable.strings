@@ -34,6 +34,7 @@
 "common.more" = "Ещё";
 "common.add" = "Добавить";
 "common.account" = "Аккаунт";
+"common.all" = "Все";
 "common.history" = "История";
 "common.main_menu" = "Главное меню";
 "common.overview" = "Обзор";
@@ -138,6 +139,7 @@
 "common.budgets" = "Бюджеты";
 "common.balance" = "Баланс";
 "common.accounts" = "Счета";
+"common.all_accounts" = "Все счета";
 "common.currency" = "Валюта";
 "common.iggu" = "Иггу";
 "common.on" = "Вкл";

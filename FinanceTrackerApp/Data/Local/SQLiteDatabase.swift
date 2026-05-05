@@ -3,7 +3,7 @@ import SQLite3
 
 final class SQLiteDatabase {
     private enum SchemaVersion {
-        static let current = 11
+        static let current = 13
     }
 
     enum DatabaseError: Error {
@@ -191,6 +191,16 @@ final class SQLiteDatabase {
                 try migrateToV11()
                 try setSchemaVersion(11)
             }
+
+            if currentVersion < 12 {
+                try migrateToV12()
+                try setSchemaVersion(12)
+            }
+
+            if currentVersion < 13 {
+                try migrateToV13()
+                try setSchemaVersion(13)
+            }
         }
     }
 
@@ -330,6 +340,84 @@ final class SQLiteDatabase {
             """
             CREATE INDEX IF NOT EXISTS idx_transactions_deleted_at
             ON transactions(deleted_at);
+            """
+        )
+    }
+
+    private func migrateToV12() throws {
+        try execute(
+            """
+            CREATE TABLE IF NOT EXISTS accounts (
+                id TEXT PRIMARY KEY,
+                code TEXT NOT NULL UNIQUE,
+                name TEXT NOT NULL,
+                sort_order INTEGER NOT NULL,
+                is_system INTEGER NOT NULL DEFAULT 1,
+                is_active INTEGER NOT NULL DEFAULT 1,
+                created_at INTEGER NOT NULL,
+                updated_at INTEGER NOT NULL,
+                deleted_at INTEGER NULL
+            );
+            """
+        )
+
+        let now = Int(Date().timeIntervalSince1970)
+        try seedSystemAccount(id: Account.mainID, code: "main", name: "Основной", sortOrder: 0, timestamp: now)
+        try seedSystemAccount(id: Account.extraID, code: "extra", name: "Дополнительный", sortOrder: 1, timestamp: now)
+        try seedSystemAccount(id: Account.reserveID, code: "reserve", name: "Запасной", sortOrder: 2, timestamp: now)
+
+        try addColumnIfNeeded(table: "transactions", column: "account_id", definition: "TEXT NOT NULL DEFAULT 'main'")
+        try execute(
+            """
+            UPDATE transactions
+            SET account_id = 'main'
+            WHERE account_id IS NULL OR TRIM(account_id) = '';
+            """
+        )
+
+        try execute(
+            """
+            CREATE INDEX IF NOT EXISTS idx_transactions_account_id
+            ON transactions(account_id);
+            """
+        )
+    }
+
+    private func seedSystemAccount(
+        id: String,
+        code: String,
+        name: String,
+        sortOrder: Int,
+        timestamp: Int
+    ) throws {
+        try withStatement(
+            """
+            INSERT INTO accounts (
+                id, code, name, sort_order, is_system, is_active, created_at, updated_at, deleted_at
+            ) VALUES (?, ?, ?, ?, 1, 0, ?, ?, NULL)
+            ON CONFLICT(id) DO UPDATE SET
+                code = excluded.code,
+                sort_order = excluded.sort_order,
+                is_system = 1,
+                updated_at = accounts.updated_at;
+            """
+        ) { statement in
+            try bind(text: id, at: 1, in: statement)
+            try bind(text: code, at: 2, in: statement)
+            try bind(text: name, at: 3, in: statement)
+            try bind(int: Int32(sortOrder), at: 4, in: statement)
+            try bind(int: Int32(timestamp), at: 5, in: statement)
+            try bind(int: Int32(timestamp), at: 6, in: statement)
+            try stepDone(statement, message: "Failed to seed system account")
+        }
+    }
+
+    private func migrateToV13() throws {
+        try execute(
+            """
+            UPDATE accounts
+            SET is_active = 0
+            WHERE code IN ('main', 'extra', 'reserve');
             """
         )
     }

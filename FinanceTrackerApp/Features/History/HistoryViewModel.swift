@@ -33,6 +33,7 @@ final class HistoryViewModel: ObservableObject {
     @Published private(set) var pendingUndoTransaction: Transaction?
     @Published private(set) var monthOptions: [HistoryMonthOption] = []
     @Published private(set) var selectedMonthStart: Date?
+    @Published private(set) var selectedAccountID: String?
     private var transactions: [Transaction]
     private let store: TransactionStore
     private let calendar: Calendar
@@ -100,6 +101,11 @@ final class HistoryViewModel: ObservableObject {
         refreshHistory()
     }
 
+    func selectAccount(id: String?) {
+        selectedAccountID = id
+        refreshHistory()
+    }
+
     private static func makeSections(from transactions: [Transaction]) -> [HistoryDaySection] {
         let grouped = Dictionary(grouping: transactions) {
             Calendar.current.startOfDay(for: $0.occurredAt)
@@ -122,7 +128,7 @@ final class HistoryViewModel: ObservableObject {
         if let selectedMonthStart {
             let monthStillExists = monthOptions.contains { calendar.isDate($0.startDate, equalTo: selectedMonthStart, toGranularity: .month) }
             if monthStillExists {
-                transactions = store.historyTransactions(monthContaining: selectedMonthStart)
+                transactions = filteredBySelectedAccount(store.historyTransactions(monthContaining: selectedMonthStart))
                 rebuildSections(using: transactions)
                 return
             }
@@ -130,8 +136,13 @@ final class HistoryViewModel: ObservableObject {
             self.selectedMonthStart = nil
         }
 
-        transactions = store.recentHistoryTransactions(dayLimit: recentDayLimit)
+        transactions = filteredBySelectedAccount(store.recentHistoryTransactions(dayLimit: recentDayLimit))
         rebuildSections(using: transactions)
+    }
+
+    private func filteredBySelectedAccount(_ transactions: [Transaction]) -> [Transaction] {
+        guard let selectedAccountID else { return transactions }
+        return transactions.filter { $0.accountID == selectedAccountID }
     }
 
     private func rebuildSections(using transactions: [Transaction]) {

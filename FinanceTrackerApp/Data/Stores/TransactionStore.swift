@@ -9,6 +9,7 @@ final class TransactionStore: ObservableObject {
     private let repository: TransactionRepository
     private let categoryRepository: CategoryRepository
     private let streakRepository: StreakRepository
+    private let appSettingsRepository: AppSettingsRepository?
     private let analyticsStore: LocalAnalyticsStore
     private let summaryBuilder: DailySummaryBuilder
     private let streakCalculator: StreakCalculator
@@ -20,6 +21,7 @@ final class TransactionStore: ObservableObject {
         streakRepository: StreakRepository,
         mockTransactions: [Transaction],
         analyticsStore: LocalAnalyticsStore,
+        appSettingsRepository: AppSettingsRepository? = nil,
         isMockDataEnabled: Bool = false,
         summaryBuilder: DailySummaryBuilder = DailySummaryBuilder(),
         streakCalculator: StreakCalculator = StreakCalculator()
@@ -27,6 +29,7 @@ final class TransactionStore: ObservableObject {
         self.repository = repository
         self.categoryRepository = categoryRepository
         self.streakRepository = streakRepository
+        self.appSettingsRepository = appSettingsRepository
         self.mockTransactions = mockTransactions.sorted { $0.createdAt > $1.createdAt }
         self.analyticsStore = analyticsStore
         self.isMockDataEnabled = isMockDataEnabled
@@ -54,12 +57,13 @@ final class TransactionStore: ObservableObject {
                 type: transaction.type,
                 amount: transaction.amount,
                 currencyCode: transaction.currencyCode,
+                accountID: accountIDForNewTransaction(transaction.accountID),
                 category: transaction.category,
                 note: transaction.note,
                 createdAt: transaction.createdAt
             )
         } else {
-            transactionToSave = transaction
+            transactionToSave = normalizedTransactionForAdd(transaction)
         }
 
         let persistedTransaction = repository.add(transactionToSave)
@@ -85,7 +89,9 @@ final class TransactionStore: ObservableObject {
     }
 
     func update(_ transaction: Transaction) {
-        let updatedTransaction = transactionPreservingExistingClientKey(transaction)
+        let updatedTransaction = normalizedTransactionForUpdate(
+            transactionPreservingExistingClientKey(transaction)
+        )
         repository.update(updatedTransaction)
         analyticsStore.track(
             "transaction_updated",
@@ -137,6 +143,7 @@ final class TransactionStore: ObservableObject {
                 type: transaction.type,
                 amount: transaction.amount,
                 currencyCode: transaction.currencyCode,
+                accountID: transaction.accountID,
                 category: category,
                 note: transaction.note,
                 createdAt: transaction.createdAt,
@@ -180,6 +187,7 @@ final class TransactionStore: ObservableObject {
             type: transaction.type,
             amount: transaction.amount,
             currencyCode: transaction.currencyCode,
+            accountID: accountIDForUpdatedTransaction(transaction.accountID, existingTransaction: existingTransaction),
             category: transaction.category,
             note: transaction.note,
             createdAt: transaction.createdAt,
@@ -189,6 +197,69 @@ final class TransactionStore: ObservableObject {
             nextRetryAt: transaction.nextRetryAt,
             deletedAt: transaction.deletedAt
         )
+    }
+
+    private var accountsEnabled: Bool {
+        appSettingsRepository?.get().accountsEnabled ?? false
+    }
+
+    private func accountIDForNewTransaction(_ requestedAccountID: String) -> String {
+        accountsEnabled ? normalizedAccountID(requestedAccountID) : Account.mainID
+    }
+
+    private func accountIDForUpdatedTransaction(
+        _ requestedAccountID: String,
+        existingTransaction: Transaction?
+    ) -> String {
+        guard accountsEnabled else {
+            return existingTransaction?.accountID ?? Account.mainID
+        }
+
+        return normalizedAccountID(requestedAccountID)
+    }
+
+    private func normalizedTransactionForAdd(_ transaction: Transaction) -> Transaction {
+        Transaction(
+            id: transaction.id,
+            type: transaction.type,
+            amount: transaction.amount,
+            currencyCode: transaction.currencyCode,
+            accountID: accountIDForNewTransaction(transaction.accountID),
+            category: transaction.category,
+            note: transaction.note,
+            createdAt: transaction.createdAt,
+            clientIdempotencyKey: transaction.clientIdempotencyKey,
+            syncStatus: transaction.syncStatus,
+            retryCount: transaction.retryCount,
+            nextRetryAt: transaction.nextRetryAt,
+            deletedAt: transaction.deletedAt
+        )
+    }
+
+    private func normalizedTransactionForUpdate(_ transaction: Transaction) -> Transaction {
+        let existingTransaction = transactions.first { $0.id == transaction.id }
+
+        return Transaction(
+            id: transaction.id,
+            type: transaction.type,
+            amount: transaction.amount,
+            currencyCode: transaction.currencyCode,
+            accountID: accountIDForUpdatedTransaction(transaction.accountID, existingTransaction: existingTransaction),
+            category: transaction.category,
+            note: transaction.note,
+            createdAt: transaction.createdAt,
+            clientIdempotencyKey: transaction.clientIdempotencyKey,
+            syncStatus: transaction.syncStatus,
+            retryCount: transaction.retryCount,
+            nextRetryAt: transaction.nextRetryAt,
+            deletedAt: transaction.deletedAt
+        )
+    }
+
+    private func normalizedAccountID(_ accountID: String) -> String {
+        let trimmedAccountID = accountID.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard Account.systemIDs.contains(trimmedAccountID) else { return Account.mainID }
+        return trimmedAccountID
     }
 
     private func makeStreak(from transactions: [Transaction], previousStreak: Streak = Streak()) -> Streak {

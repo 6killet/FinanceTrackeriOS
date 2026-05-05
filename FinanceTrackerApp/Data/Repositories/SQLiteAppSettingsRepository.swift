@@ -25,7 +25,8 @@ final class SQLiteAppSettingsRepository: AppSettingsRepository {
                 for: Keys.keepsCategoryPickerExpanded,
                 values: values,
                 defaultValue: defaultSettings.keepsCategoryPickerExpanded
-            )
+            ),
+            accountsEnabled: boolValue(for: Keys.accountsEnabled, values: values, defaultValue: defaultSettings.accountsEnabled)
         )
     }
 
@@ -39,6 +40,7 @@ final class SQLiteAppSettingsRepository: AppSettingsRepository {
                 try upsertValue(settings.mockDataEnabled ? "1" : "0", for: Keys.mockData)
                 try upsertValue(settings.activeCurrencies.joined(separator: ","), for: Keys.activeCurrencies)
                 try upsertValue(settings.keepsCategoryPickerExpanded ? "1" : "0", for: Keys.keepsCategoryPickerExpanded)
+                try upsertValue(settings.accountsEnabled ? "1" : "0", for: Keys.accountsEnabled)
                 try deleteValue(for: Keys.temporaryStreakDays)
             }
         } catch {
@@ -143,4 +145,5 @@ private enum Keys {
     static let temporaryStreakDays = "debug.temporaryStreakDays"
     static let activeCurrencies = "app.activeCurrencies"
     static let keepsCategoryPickerExpanded = "home.keepsCategoryPickerExpanded"
+    static let accountsEnabled = "accounts.enabled"
 }

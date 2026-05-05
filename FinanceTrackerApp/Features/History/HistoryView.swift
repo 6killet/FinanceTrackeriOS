@@ -84,8 +84,14 @@ struct HistoryView: View {
 
                 VStack {
                     Spacer()
-                    historyMonthMenu
-                        .padding(.bottom, proxy.safeAreaInsets.bottom + 78)
+                    HStack(spacing: 8) {
+                        historyMonthMenu
+
+                        if environment.activeAccounts.isEmpty == false {
+                            historyAccountMenu
+                        }
+                    }
+                    .padding(.bottom, proxy.safeAreaInsets.bottom + 116)
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .zIndex(2)
@@ -100,6 +106,7 @@ struct HistoryView: View {
                         draft: editingDraft,
                         categories: environment.container.transactionStore.categories,
                         currencies: environment.activeCurrencies,
+                        accounts: environment.activeAccounts,
                         onCancel: {
                             self.editingDraft = nil
                         },
@@ -128,6 +135,12 @@ struct HistoryView: View {
             }
             .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillHideNotification)) { _ in
                 keyboardHeight = 0
+            }
+            .onAppear {
+                syncHistoryAccountSelection()
+            }
+            .onChange(of: environment.accounts) { _, _ in
+                syncHistoryAccountSelection()
             }
         }
     }
@@ -189,6 +202,71 @@ struct HistoryView: View {
         }
 
         return monthTitle(for: selectedMonthStart)
+    }
+
+    private var historyAccountMenu: some View {
+        Menu {
+            Button(environment.copy.allAccounts) {
+                viewModel.selectAccount(id: nil)
+            }
+
+            Divider()
+
+            ForEach(environment.activeAccounts) { account in
+                Button(account.name) {
+                    viewModel.selectAccount(id: account.id)
+                }
+            }
+        } label: {
+            HStack(spacing: 8) {
+                Image(systemName: "creditcard.fill")
+                    .font(.system(size: 13, weight: .black))
+
+                Text(selectedHistoryAccountTitle)
+                    .font(.system(size: 13, weight: .black, design: .rounded))
+                    .lineLimit(1)
+
+                Image(systemName: "chevron.up.chevron.down")
+                    .font(.system(size: 10, weight: .black))
+            }
+            .foregroundStyle(historyPrimaryTextColor)
+            .padding(.horizontal, 14)
+            .frame(height: 38)
+            .background(
+                Capsule(style: .continuous)
+                    .fill(colorScheme == .dark ? Color.white.opacity(0.12) : Color.white.opacity(0.88))
+            )
+            .overlay(
+                Capsule(style: .continuous)
+                    .stroke(colorScheme == .dark ? Color.white.opacity(0.10) : Color.white.opacity(0.68), lineWidth: 1)
+            )
+            .shadow(color: Color.black.opacity(0.08), radius: 14, y: 8)
+        }
+    }
+
+    private var selectedHistoryAccountTitle: String {
+        guard let selectedAccountID = viewModel.selectedAccountID else {
+            return environment.copy.allAccounts
+        }
+
+        return environment.activeAccounts.first(where: { $0.id == selectedAccountID })?.name
+            ?? environment.copy.allAccounts
+    }
+
+    private func syncHistoryAccountSelection() {
+        guard environment.activeAccounts.isEmpty == false else {
+            if viewModel.selectedAccountID != nil {
+                viewModel.selectAccount(id: nil)
+            }
+            return
+        }
+
+        if let selectedAccountID = viewModel.selectedAccountID,
+           environment.activeAccounts.contains(where: { $0.id == selectedAccountID }) {
+            return
+        }
+
+        viewModel.selectAccount(id: nil)
     }
 
     private func monthTitle(for date: Date) -> String {
@@ -374,7 +452,9 @@ struct HistoryView: View {
                             .fill(Color.black.opacity(0.30))
                     )
                     .offset(x: 0, y: 19)
+
             }
+            .frame(width: 46, height: 46)
 
             VStack(alignment: .leading, spacing: 3) {
                 Text(standardizedCategoryTitle(for: transaction))
@@ -450,6 +530,13 @@ struct HistoryView: View {
             RoundedRectangle(cornerRadius: 26, style: .continuous)
                 .stroke(Color.white.opacity(0.72), lineWidth: 1)
         )
+        .overlay(alignment: .top) {
+            if environment.activeAccounts.isEmpty == false,
+               let account = account(for: transaction) {
+                transactionAccountBadge(account)
+                    .offset(y: -10)
+            }
+        }
         .contentShape(RoundedRectangle(cornerRadius: 26, style: .continuous))
         .swipeActions(edge: .leading, allowsFullSwipe: true) {
             Button(role: .destructive) {
@@ -482,6 +569,29 @@ struct HistoryView: View {
 
     private var historyButtonBackgroundColor: Color {
         colorScheme == .dark ? Color.black.opacity(0.10) : Color.white.opacity(0.62)
+    }
+
+    private func account(for transaction: Transaction) -> Account? {
+        environment.accounts.first { $0.id == transaction.accountID }
+    }
+
+    private func transactionAccountBadge(_ account: Account) -> some View {
+        Text(account.name)
+            .font(.system(size: 10, weight: .black, design: .rounded))
+            .foregroundStyle(AppPalette.teal)
+            .lineLimit(1)
+            .minimumScaleFactor(0.72)
+            .padding(.horizontal, 10)
+            .padding(.vertical, 3)
+            .background(
+                Capsule(style: .continuous)
+                    .fill(Color.white.opacity(0.94))
+            )
+            .overlay(
+                Capsule(style: .continuous)
+                    .stroke(AppPalette.teal.opacity(0.24), lineWidth: 1)
+            )
+            .shadow(color: AppPalette.teal.opacity(0.12), radius: 8, y: 3)
     }
 
     private func dayNumber(for date: Date) -> String {
@@ -697,6 +807,7 @@ private struct HistoryTransactionDraft: Identifiable {
     var category: Category
     var amountText: String
     var currencyCode: String
+    var accountID: String
     var note: String
     var createdAt: Date
 
@@ -707,6 +818,7 @@ private struct HistoryTransactionDraft: Identifiable {
         category = transaction.category
         amountText = Self.decimalText(fromMinorUnits: transaction.amountMinorUnits)
         currencyCode = transaction.currencyCode
+        accountID = transaction.accountID
         note = transaction.note
         createdAt = transaction.createdAt
     }
@@ -717,6 +829,7 @@ private struct HistoryTransactionDraft: Identifiable {
             type: type,
             amount: Decimal(Self.minorUnits(from: amountText)) / 100,
             currencyCode: currencyCode,
+            accountID: accountID,
             category: category,
             note: note.trimmingCharacters(in: .whitespacesAndNewlines),
             createdAt: min(createdAt, Date()),
@@ -752,6 +865,7 @@ private struct HistoryTransactionEditor: View {
     let draft: HistoryTransactionDraft
     let categories: [Category]
     let currencies: [String]
+    let accounts: [Account]
     let onCancel: () -> Void
     let onSave: (HistoryTransactionDraft) -> Void
 
@@ -764,6 +878,7 @@ private struct HistoryTransactionEditor: View {
         draft: HistoryTransactionDraft,
         categories: [Category],
         currencies: [String],
+        accounts: [Account],
         onCancel: @escaping () -> Void,
         onSave: @escaping (HistoryTransactionDraft) -> Void
     ) {
@@ -774,6 +889,7 @@ private struct HistoryTransactionEditor: View {
             guard result.contains(currencyCode) == false else { return }
             result.append(currencyCode)
         }
+        self.accounts = accounts
         self.onCancel = onCancel
         self.onSave = onSave
         _editedDraft = State(initialValue: draft)
@@ -804,6 +920,10 @@ private struct HistoryTransactionEditor: View {
             }
 
             categoryMenu
+
+            if accounts.isEmpty == false {
+                accountMenu
+            }
 
             HStack(spacing: 10) {
                 VStack(alignment: .leading, spacing: 2) {
@@ -911,6 +1031,10 @@ private struct HistoryTransactionEditor: View {
         copy.currency
     }
 
+    private var accountTitle: String {
+        copy.account
+    }
+
     private var primaryTextColor: Color {
         Color.black.opacity(0.84)
     }
@@ -1003,6 +1127,55 @@ private struct HistoryTransactionEditor: View {
             .background(fieldBackground)
         }
         .buttonStyle(.plain)
+    }
+
+    private var accountMenu: some View {
+        Menu {
+            ForEach(accounts) { account in
+                Button(account.name) {
+                    editedDraft.accountID = account.id
+                }
+            }
+        } label: {
+            HStack(spacing: 10) {
+                ZStack {
+                    Circle()
+                        .fill(AppPalette.teal.opacity(0.14))
+
+                    Image(systemName: "creditcard.fill")
+                        .font(.headline.weight(.bold))
+                        .foregroundStyle(AppPalette.teal)
+                }
+                .frame(width: 36, height: 36)
+
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(accountTitle)
+                        .font(.caption.weight(.bold))
+                        .foregroundStyle(secondaryTextColor)
+
+                    Text(selectedAccountName)
+                        .font(.subheadline.weight(.black))
+                        .foregroundStyle(primaryTextColor)
+                        .lineLimit(1)
+                }
+
+                Spacer(minLength: 0)
+
+                Image(systemName: "chevron.down")
+                    .font(.caption.weight(.black))
+                    .foregroundStyle(secondaryTextColor)
+            }
+            .padding(.horizontal, 12)
+            .frame(height: 52)
+            .background(fieldBackground)
+        }
+        .buttonStyle(.plain)
+    }
+
+    private var selectedAccountName: String {
+        accounts.first(where: { $0.id == editedDraft.accountID })?.name
+            ?? accounts.first?.name
+            ?? "Основной"
     }
 
     private var currencyMenu: some View {
