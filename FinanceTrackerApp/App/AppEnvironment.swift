@@ -106,6 +106,7 @@ final class AppEnvironment: ObservableObject {
     @Published private(set) var userProfile: UserProfile
     @Published private(set) var initialOnboardingStep: InitialOnboardingStep?
     @Published private(set) var launchFailure: LaunchFailure?
+    @Published private(set) var isHomeMainMenuPresented = false
     @Published var notificationPermissionPrompt: NotificationPermissionPrompt?
 
     let container: DependencyContainer
@@ -124,6 +125,11 @@ final class AppEnvironment: ObservableObject {
 
     var preferredColorScheme: ColorScheme? {
         appThemeMode.preferredColorScheme
+    }
+
+    func setHomeMainMenuPresented(_ isPresented: Bool) {
+        guard isHomeMainMenuPresented != isPresented else { return }
+        isHomeMainMenuPresented = isPresented
     }
 
     init(

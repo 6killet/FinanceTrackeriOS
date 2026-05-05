@@ -810,6 +810,10 @@ struct AppCopy {
         AppLocalizer.localized("settings.title", language: appLanguage, fallback: "Settings")
     }
 
+    var mainMenu: String {
+        localized("common.main_menu", fallback: "Main menu")
+    }
+
     var wallets: String {
         localized("common.wallets", fallback: "Wallets")
     }

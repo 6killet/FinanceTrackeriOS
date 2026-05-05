@@ -35,6 +35,7 @@
 "common.add" = "Add";
 "common.account" = "Account";
 "common.history" = "History";
+"common.main_menu" = "Main menu";
 "common.overview" = "Overview";
 "common.big_picture" = "Big Picture";
 "common.analysis" = "Analysis";

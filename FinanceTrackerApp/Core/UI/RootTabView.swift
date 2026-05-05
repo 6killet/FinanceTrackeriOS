@@ -100,12 +100,12 @@ struct RootTabView: View {
                     .zIndex(2)
                 }
 
-                if shouldShowSimpleFooter {
+                if shouldShowBottomNavigation {
                     VStack {
                         Spacer(minLength: 0)
 
-                        simpleFooter
-                            .padding(.horizontal, 22)
+                        bottomNavigation
+                            .padding(.horizontal, 20)
                             .padding(.bottom, 24)
                     }
                     .frame(width: proxy.size.width, height: proxy.size.height)
@@ -652,8 +652,11 @@ struct RootTabView: View {
             .zIndex(isVisible ? 1 : 0)
     }
 
-    private var shouldShowSimpleFooter: Bool {
-        environment.router.selectedScreen == .history || environment.router.selectedScreen == .settings
+    private var shouldShowBottomNavigation: Bool {
+        environment.isHomeMainMenuPresented
+            || environment.router.selectedScreen == .history
+            || environment.router.selectedScreen == .overview
+            || environment.router.selectedScreen == .settings
     }
 
     private var simpleFooter: some View {
@@ -679,9 +682,6 @@ struct RootTabView: View {
         .buttonStyle(.plain)
         .frame(height: 64)
     }
-
-    /*
-    Legacy footer menu kept for reference while redesigning the navigation.
 
     private var bottomNavigation: some View {
         ZStack(alignment: .top) {
@@ -710,7 +710,6 @@ struct RootTabView: View {
         }
         .frame(height: 88)
     }
-    */
 
     private var primaryActionButton: some View {
         Button {
@@ -720,6 +719,7 @@ struct RootTabView: View {
             }
 
             environment.router.open(.home)
+            environment.setHomeMainMenuPresented(false)
             isAnalyzePaletteOpen = false
             isManagementPaletteOpen = false
             isAddMenuOpen = false
@@ -821,6 +821,7 @@ struct RootTabView: View {
                     before: TapGesture()
                         .onEnded {
                             environment.router.openLastAnalyzeScreen()
+                            environment.setHomeMainMenuPresented(false)
                             isAnalyzePaletteOpen = false
                             isManagementPaletteOpen = false
                             isAddMenuOpen = false
@@ -855,6 +856,7 @@ struct RootTabView: View {
 
                     if let selectedTool = analyzeTool(at: drag.location) {
                         environment.router.open(selectedTool.screen)
+                        environment.setHomeMainMenuPresented(false)
                         isAnalyzePaletteOpen = false
                         isManagementPaletteOpen = false
                         isAddMenuOpen = false
@@ -925,6 +927,7 @@ struct RootTabView: View {
     }
 
     private func openQuickAdd(kind: QuickTransactionKind) {
+        environment.setHomeMainMenuPresented(false)
         environment.router.triggerPrimaryAction(kind: kind)
         closeFloatingMenus()
     }
@@ -1059,6 +1062,7 @@ struct RootTabView: View {
     private var accountButton: some View {
         Button {
             environment.router.open(.settings)
+            environment.setHomeMainMenuPresented(false)
             isAnalyzePaletteOpen = false
             isManagementPaletteOpen = false
             isAddMenuOpen = false

@@ -35,6 +35,7 @@
 "common.add" = "Добавить";
 "common.account" = "Аккаунт";
 "common.history" = "История";
+"common.main_menu" = "Главное меню";
 "common.overview" = "Обзор";
 "common.big_picture" = "Картина";
 "common.analysis" = "Анализ";

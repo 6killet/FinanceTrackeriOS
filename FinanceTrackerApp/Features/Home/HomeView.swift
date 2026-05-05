@@ -12,6 +12,8 @@ struct HomeView: View {
     @State private var keyboardHeight: CGFloat = 0
     @State private var isComposerVisible = false
     @State private var composerEntranceOffset: CGFloat = -18
+    @State private var isMainMenuPresented = false
+    @State private var sceneInactiveDate: Date?
     @State private var usesSelectionMode = false
     @State private var promptShimmerOffset: CGFloat = -220
     @State private var onboardingCTAAccentOpacity: CGFloat = 0.2
@@ -58,17 +60,18 @@ struct HomeView: View {
         ZStack {
             backgroundLayer
 
-            if isComposerPrimaryExperience == false {
+            if isComposerPrimaryExperience == false || isMainMenuPresented {
                 mainContent
                     .compositingGroup()
-                    .blur(radius: isComposerPresented && environment.scenePhase == .active ? 8 : 0)
+                    .blur(radius: isComposerPresented && isMainMenuPresented == false && environment.scenePhase == .active ? 8 : 0)
                     .animation(.easeOut(duration: 0.14), value: isComposerPresented)
+                    .transition(.opacity)
             }
 
             Color.white.opacity(isComposerPrimaryExperience ? 0 : (isComposerPresented ? 0.14 : 0))
                 .ignoresSafeArea()
                 .contentShape(Rectangle())
-                .allowsHitTesting(isComposerPresented)
+                .allowsHitTesting(isComposerPresented && isMainMenuPresented == false)
                 .onTapGesture {
                     if viewModel.isRecentCategoriesExpanded {
                         dismissCategoryDropdown()
@@ -76,7 +79,7 @@ struct HomeView: View {
                     }
 
                     guard isComposerPrimaryExperience == false else {
-                        restoreComposerFocus()
+                        openMainMenu()
                         return
                     }
 
@@ -85,14 +88,16 @@ struct HomeView: View {
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .overlay(alignment: .top) {
-            GeometryReader { proxy in
-                VStack(spacing: 12) {
-                    composerSettingsButton
-                    composerStatsRow
+            if isMainMenuPresented == false {
+                GeometryReader { proxy in
+                    VStack(spacing: 12) {
+                        composerSettingsButton
+                        composerStatsRow
+                    }
+                        .padding(.horizontal, 22)
+                        .padding(.top, composerTopControlsPadding(proxySafeAreaTop: proxy.safeAreaInsets.top))
+                        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
                 }
-                    .padding(.horizontal, 22)
-                    .padding(.top, composerTopControlsPadding(proxySafeAreaTop: proxy.safeAreaInsets.top))
-                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
             }
         }
         .overlay(alignment: .bottom) {
@@ -105,8 +110,8 @@ struct HomeView: View {
                     .padding(.bottom, bottomPadding)
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
                     .offset(y: isComposerPresented ? composerEntranceOffset : 420)
-                    .opacity(isComposerVisible ? 1 : 0)
-                    .allowsHitTesting(isComposerPresented)
+                    .opacity(isComposerVisible && isMainMenuPresented == false ? 1 : 0)
+                    .allowsHitTesting(isComposerPresented && isMainMenuPresented == false)
                     .animation(.spring(response: 0.2, dampingFraction: 0.92), value: isComposerPresented)
                     .animation(.easeOut(duration: 0.16), value: isComposerVisible)
                     .animation(.spring(response: 0.28, dampingFraction: 0.9), value: composerEntranceOffset)
@@ -191,7 +196,7 @@ struct HomeView: View {
             }
         }
         .onReceive(NotificationCenter.default.publisher(for: UIApplication.willResignActiveNotification)) { _ in
-            preserveComposerForSceneTransitionIfNeeded()
+            prepareForSceneTransitionAwayFromActive()
         }
         .onChange(of: environment.scenePhase) { _, newPhase in
             guard newPhase != .active else {
@@ -199,7 +204,7 @@ struct HomeView: View {
                 return
             }
 
-            preserveComposerForSceneTransitionIfNeeded()
+            prepareForSceneTransitionAwayFromActive()
         }
         .onAppear {
             viewModel.syncAvailableCurrencies(
@@ -267,6 +272,7 @@ struct HomeView: View {
             updateInterfaceIntroPulse()
             if isHomeScreenActive == false {
                 dismissComposerKeyboard()
+                environment.setHomeMainMenuPresented(false)
             }
             if isHomeScreenActive {
                 activateComposerPrimaryExperienceIfNeeded()
@@ -543,7 +549,7 @@ struct HomeView: View {
     private func quickInputLauncher(screenHeight: CGFloat) -> some View {
         Button {
             handleInterfaceIntroInteractionIfNeeded()
-            openComposer(selectionMode: false)
+            closeMainMenuAndOpenComposer(selectionMode: false)
         } label: {
             Group {
                 if viewModel.rawInput.isEmpty {
@@ -694,7 +700,7 @@ struct HomeView: View {
         Button {
             handleInterfaceIntroInteractionIfNeeded()
             viewModel.selectKindAndContinue(kind)
-            openComposer(selectionMode: true)
+            closeMainMenuAndOpenComposer(selectionMode: true)
         } label: {
             HStack(spacing: 10) {
                 Image(systemName: systemImage)
@@ -820,14 +826,19 @@ struct HomeView: View {
 
     private var composerSettingsButton: some View {
         Button {
-            environment.router.open(.settings)
+            openMainMenu()
         } label: {
-            Text(environment.copy.settings)
+            Text(environment.copy.mainMenu)
                 .font(.system(size: 15, weight: .black, design: .rounded))
-                .foregroundStyle(Color.primary.opacity(0.78))
+                .foregroundStyle(.white)
                 .lineLimit(1)
                 .padding(.horizontal, 18)
-                .frame(height: 30)
+                .frame(height: 36)
+                .background(
+                    Capsule(style: .continuous)
+                        .fill(AppPalette.orange)
+                )
+                .shadow(color: AppPalette.orange.opacity(0.22), radius: 10, x: 0, y: 5)
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -1745,6 +1756,8 @@ struct HomeView: View {
     private func openComposer(selectionMode: Bool) {
         focusComposerWorkItem?.cancel()
         revealComposerWorkItem?.cancel()
+        isMainMenuPresented = false
+        environment.setHomeMainMenuPresented(false)
         refreshQuickAddCTA()
         usesSelectionMode = selectionMode
         isQuickInputFocused = false
@@ -1769,6 +1782,29 @@ struct HomeView: View {
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.18, execute: focusWorkItem)
 
         scheduleComposerRevealFallback()
+    }
+
+    private func openMainMenu() {
+        dismissCategoryDropdown()
+        pauseComposerAnimationWork()
+        isQuickInputFocused = false
+        isNewCategoryNameFocused = false
+        usesSelectionMode = false
+        triggerIgguMessageAnimation()
+
+        withAnimation(.spring(response: 0.24, dampingFraction: 0.9)) {
+            isComposerVisible = false
+            isMainMenuPresented = true
+        }
+        environment.setHomeMainMenuPresented(true)
+    }
+
+    private func closeMainMenuAndOpenComposer(selectionMode: Bool) {
+        withAnimation(.easeOut(duration: 0.14)) {
+            isMainMenuPresented = false
+        }
+        environment.setHomeMainMenuPresented(false)
+        openComposer(selectionMode: selectionMode)
     }
 
     private func closeComposer() {
@@ -1985,7 +2021,8 @@ struct HomeView: View {
         }
     }
 
-    private func preserveComposerForSceneTransitionIfNeeded() {
+    private func prepareForSceneTransitionAwayFromActive() {
+        sceneInactiveDate = Date()
         guard isComposerPresented, environment.router.selectedScreen == .home else { return }
 
         pauseComposerAnimationWork()
@@ -2002,7 +2039,16 @@ struct HomeView: View {
     }
 
     private func restoreComposerAfterActivationIfNeeded() {
-        guard isComposerPresented else { return }
+        let inactiveDuration = sceneInactiveDate.map { Date().timeIntervalSince($0) } ?? 0
+        sceneInactiveDate = nil
+
+        if inactiveDuration > 10 {
+            environment.router.open(.home)
+            closeMainMenuAndOpenComposer(selectionMode: false)
+            return
+        }
+
+        guard environment.router.selectedScreen == .home, isMainMenuPresented == false, isComposerPresented else { return }
 
         restoreComposerInputFocus()
     }
