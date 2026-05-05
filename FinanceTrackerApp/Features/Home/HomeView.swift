@@ -1648,6 +1648,7 @@ struct HomeView: View {
             .padding(.horizontal, 14)
             .frame(maxWidth: .infinity)
             .frame(height: isOnboardingComposerCompact ? 46 : 54)
+            .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
     }
