@@ -11,6 +11,12 @@ struct SettingsView: View {
     @State private var activeCurrencySearchText = ""
     @State private var languageSearchText = ""
     @State private var isDebugStatsPresented = false
+    @State private var isCategoriesExpanded = false
+    @State private var isCurrenciesExpanded = false
+    @State private var isLanguageExpanded = false
+    @State private var isRemindersExpanded = false
+    @State private var isTimezoneExpanded = false
+    @State private var settingsRoute: SettingsRoute?
 
     init(viewModel: SettingsViewModel) {
         _viewModel = StateObject(wrappedValue: viewModel)
@@ -19,61 +25,50 @@ struct SettingsView: View {
     var body: some View {
         NavigationStack {
             List {
-                Section(environment.copy.categories) {
-                    ForEach(environment.container.transactionStore.categories) { category in
-                        Button {
-                            categoryDraft = CategoryDraft(category: category)
-                        } label: {
-                            HStack(spacing: 14) {
-                                Image(systemName: category.icon)
-                                    .font(.system(size: 15, weight: .bold))
-                                    .foregroundStyle(Color(hex: category.colorHex))
-                                    .frame(width: 30, height: 30)
-                                    .background(
-                                        RoundedRectangle(cornerRadius: 10, style: .continuous)
-                                            .fill(Color.white.opacity(0.62))
-                                    )
-
-                                Text(environment.copy.localizedCategoryName(category.name))
-                                    .font(.body.weight(.semibold))
-                                    .foregroundStyle(Color.primary)
-
-                                Spacer()
-                            }
-                            .padding(.vertical, 2)
-                        }
-                        .buttonStyle(.plain)
-                        .swipeActions(edge: .trailing, allowsFullSwipe: true) {
-                            Button(role: .destructive) {
-                                environment.deleteCategory(id: category.id)
-                            } label: {
-                                Label(environment.copy.deleteAction, systemImage: "trash")
-                            }
-                        }
-                    }
-
-                    Button {
-                        categoryDraft = CategoryDraft()
-                    } label: {
-                        Label(environment.copy.addCategory, systemImage: "plus.circle.fill")
-                            .font(.body.weight(.semibold))
-                            .foregroundStyle(AppPalette.teal)
+                Section {
+                    settingsExpandableBlock(
+                        title: environment.copy.categories,
+                        isExpanded: $isCategoriesExpanded
+                    ) {
+                        categoriesSettingsContent
                     }
                 }
 
-                Section(environment.copy.languageSettingsTitle) {
-                    NavigationLink {
-                        languageList
-                    } label: {
-                        HStack {
-                            Text(environment.copy.languageSettingsTitle)
-                                .font(.body.weight(.semibold))
+                Section {
+                    settingsExpandableBlock(
+                        title: environment.copy.currency,
+                        isExpanded: $isCurrenciesExpanded
+                    ) {
+                        currenciesSettingsContent
+                    }
+                }
 
-                            Spacer()
+                Section {
+                    settingsExpandableBlock(
+                        title: environment.copy.languageSettingsTitle,
+                        isExpanded: $isLanguageExpanded
+                    ) {
+                        languageSettingsContent
+                    }
+                }
 
-                            Text(environment.appLanguage.title)
-                                .foregroundStyle(.secondary)
-                        }
+                Section {
+                    settingsExpandableBlock(
+                        title: environment.copy.reminders,
+                        isExpanded: $isRemindersExpanded
+                    ) {
+                        Toggle(environment.copy.reminders, isOn: remindersBinding)
+                            .tint(AppPalette.teal)
+                            .padding(.vertical, 8)
+                    }
+                }
+
+                Section {
+                    settingsExpandableBlock(
+                        title: environment.copy.timezone,
+                        isExpanded: $isTimezoneExpanded
+                    ) {
+                        timezoneSettingsContent
                     }
                 }
 
@@ -84,79 +79,6 @@ struct SettingsView: View {
                         Text(environment.copy.darkTheme).tag(AppThemeMode.dark)
                     }
                     .pickerStyle(.segmented)
-                }
-
-                Section(environment.copy.mainCurrency) {
-                    NavigationLink {
-                        mainCurrencyList
-                    } label: {
-                        HStack {
-                            Text(environment.copy.mainCurrency)
-                                .font(.body.weight(.semibold))
-
-                            Spacer()
-
-                            Text(environment.userProfile.baseCurrency)
-                                .foregroundStyle(.secondary)
-                        }
-                    }
-
-                    NavigationLink {
-                        activeCurrenciesList
-                    } label: {
-                        HStack {
-                            VStack(alignment: .leading, spacing: 4) {
-                                Text(environment.copy.activeCurrencies)
-                                    .font(.body.weight(.semibold))
-
-                                Text(environment.copy.activeCurrenciesHint)
-                                    .font(.footnote)
-                                    .foregroundStyle(.secondary)
-                            }
-
-                            Spacer()
-
-                            Text("\(environment.activeCurrencies.count)/\(SettingsViewModel.maxActiveCurrencies)")
-                                .foregroundStyle(.secondary)
-                        }
-                    }
-                }
-
-                Section(environment.copy.reminders) {
-                    Toggle(environment.copy.reminders, isOn: remindersBinding)
-                        .tint(AppPalette.teal)
-                }
-
-                Section(environment.copy.quickInput) {
-                    Toggle(isOn: keepsCategoryPickerExpandedBinding) {
-                        VStack(alignment: .leading, spacing: 4) {
-                            Text(environment.copy.keepCategoryPickerExpanded)
-                                .font(.body.weight(.semibold))
-
-                            Text(environment.copy.keepCategoryPickerExpandedHint)
-                                .font(.footnote)
-                                .foregroundStyle(.secondary)
-                        }
-                    }
-                    .tint(AppPalette.teal)
-                }
-
-                Section(environment.copy.timezone) {
-                    NavigationLink {
-                        timezoneList
-                    } label: {
-                        HStack {
-                            Text(environment.copy.timezone)
-                                .font(.body.weight(.semibold))
-
-                            Spacer()
-
-                            Text(environment.userProfile.timezoneIdentifier)
-                                .foregroundStyle(.secondary)
-                                .lineLimit(1)
-                                .minimumScaleFactor(0.8)
-                        }
-                    }
                 }
 
                 Section(environment.copy.onboardingSection) {
@@ -226,9 +148,27 @@ struct SettingsView: View {
                 Color.clear
                     .frame(height: 118)
             }
+            .scrollDismissesKeyboard(.immediately)
+            .simultaneousGesture(
+                TapGesture().onEnded {
+                    dismissKeyboard()
+                }
+            )
             .navigationDestination(isPresented: $isDebugStatsPresented) {
                 DebugStatsView()
                     .environmentObject(environment)
+            }
+            .navigationDestination(item: $settingsRoute) { route in
+                switch route {
+                case .mainCurrency:
+                    mainCurrencyList
+                case .activeCurrencies:
+                    activeCurrenciesList
+                case .language:
+                    languageList
+                case .timezone:
+                    timezoneList
+                }
             }
             .sheet(item: $categoryDraft) { draft in
                 CategoryEditorSheet(
@@ -275,6 +215,177 @@ struct SettingsView: View {
                 )
             }
         }
+    }
+
+    private func settingsExpandableBlock<Content: View>(
+        title: String,
+        isExpanded: Binding<Bool>,
+        @ViewBuilder content: () -> Content
+    ) -> some View {
+        VStack(spacing: 0) {
+            Button {
+                dismissKeyboard()
+                withAnimation(.spring(response: 0.24, dampingFraction: 0.9)) {
+                    isExpanded.wrappedValue.toggle()
+                }
+            } label: {
+                HStack {
+                    Text(title)
+                        .font(.body.weight(.black))
+                        .foregroundStyle(Color.primary)
+
+                    Spacer()
+
+                    Image(systemName: "chevron.down")
+                        .font(.system(size: 14, weight: .black))
+                        .foregroundStyle(Color.primary)
+                        .rotationEffect(.degrees(isExpanded.wrappedValue ? 180 : 0))
+                }
+                .padding(.vertical, 4)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+
+            if isExpanded.wrappedValue {
+                Divider()
+                    .padding(.top, 10)
+                    .padding(.bottom, 8)
+
+                content()
+            }
+        }
+    }
+
+    private var categoriesSettingsContent: some View {
+        VStack(spacing: 0) {
+            ForEach(environment.container.transactionStore.categories) { category in
+                Button {
+                    categoryDraft = CategoryDraft(category: category)
+                } label: {
+                    HStack(spacing: 14) {
+                        Image(systemName: category.icon)
+                            .font(.system(size: 15, weight: .bold))
+                            .foregroundStyle(Color(hex: category.colorHex))
+                            .frame(width: 30, height: 30)
+                            .background(
+                                RoundedRectangle(cornerRadius: 10, style: .continuous)
+                                    .fill(Color.white.opacity(0.62))
+                            )
+
+                        Text(environment.copy.localizedCategoryName(category.name))
+                            .font(.body.weight(.semibold))
+                            .foregroundStyle(Color.primary)
+
+                        Spacer()
+                    }
+                    .padding(.vertical, 8)
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .swipeActions(edge: .trailing, allowsFullSwipe: true) {
+                    Button(role: .destructive) {
+                        environment.deleteCategory(id: category.id)
+                    } label: {
+                        Label(environment.copy.deleteAction, systemImage: "trash")
+                    }
+                }
+            }
+
+            Button {
+                categoryDraft = CategoryDraft()
+            } label: {
+                Label(environment.copy.addCategory, systemImage: "plus.circle.fill")
+                    .font(.body.weight(.semibold))
+                    .foregroundStyle(AppPalette.teal)
+                    .padding(.vertical, 8)
+            }
+        }
+    }
+
+    private var currenciesSettingsContent: some View {
+        Group {
+            Button {
+                settingsRoute = .mainCurrency
+            } label: {
+                HStack {
+                    Text(environment.copy.mainCurrency)
+                        .font(.body.weight(.semibold))
+
+                    Spacer()
+
+                    Text(environment.userProfile.baseCurrency)
+                        .foregroundStyle(.secondary)
+                }
+                .padding(.vertical, 8)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+
+            Divider()
+
+            Button {
+                settingsRoute = .activeCurrencies
+            } label: {
+                HStack {
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text(environment.copy.activeCurrencies)
+                            .font(.body.weight(.semibold))
+
+                        Text(environment.copy.activeCurrenciesHint)
+                            .font(.footnote)
+                            .foregroundStyle(.secondary)
+                    }
+
+                    Spacer()
+
+                    Text("\(environment.activeCurrencies.count)/\(SettingsViewModel.maxActiveCurrencies)")
+                        .foregroundStyle(.secondary)
+                }
+                .padding(.vertical, 8)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+        }
+    }
+
+    private var languageSettingsContent: some View {
+        Button {
+            settingsRoute = .language
+        } label: {
+            HStack {
+                Text(environment.copy.languageSettingsTitle)
+                    .font(.body.weight(.semibold))
+
+                Spacer()
+
+                Text(environment.appLanguage.title)
+                    .foregroundStyle(.secondary)
+            }
+            .padding(.vertical, 8)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+    }
+
+    private var timezoneSettingsContent: some View {
+        Button {
+            settingsRoute = .timezone
+        } label: {
+            HStack {
+                Text(environment.copy.timezone)
+                    .font(.body.weight(.semibold))
+
+                Spacer()
+
+                Text(environment.userProfile.timezoneIdentifier)
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.8)
+            }
+            .padding(.vertical, 8)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
     }
 
     private var timezoneList: some View {
@@ -622,6 +733,15 @@ struct SettingsView: View {
     }
 }
 
+private enum SettingsRoute: Hashable, Identifiable {
+    case mainCurrency
+    case activeCurrencies
+    case language
+    case timezone
+
+    var id: Self { self }
+}
+
 private struct CurrencyOption: Identifiable, Hashable {
     let code: String
     let name: String
@@ -775,12 +895,14 @@ private struct CategoryEditorSheet: View {
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {
                     Button(copy.cancel) {
+                        dismissKeyboard()
                         dismiss()
                     }
                 }
 
                 ToolbarItem(placement: .topBarTrailing) {
                     Button(copy.saveCategory) {
+                        dismissKeyboard()
                         onSave(draft)
                     }
                     .disabled(draft.name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || hasDuplicateName)
@@ -807,6 +929,15 @@ private struct CategoryEditorSheet: View {
         value
             .trimmingCharacters(in: .whitespacesAndNewlines)
             .folding(options: [.caseInsensitive, .diacriticInsensitive], locale: .current)
+    }
+
+    private func dismissKeyboard() {
+        UIApplication.shared.sendAction(
+            #selector(UIResponder.resignFirstResponder),
+            to: nil,
+            from: nil,
+            for: nil
+        )
     }
 }
 
