@@ -28,6 +28,7 @@ struct RootTabView: View {
     @State private var isCurrencyDoneButtonVisible = false
     @State private var isNotificationsPrimaryButtonVisible = false
     @State private var isNotificationsSkipButtonVisible = false
+    @State private var sceneInactiveDate: Date?
     @FocusState private var isOnboardingCurrencySearchFocused: Bool
 
     private let managementTools: [AnalyzeTool] = []
@@ -135,10 +136,19 @@ struct RootTabView: View {
         .animation(.spring(response: 0.28, dampingFraction: 0.86), value: isAnalyzePaletteOpen)
         .animation(.spring(response: 0.28, dampingFraction: 0.86), value: isManagementPaletteOpen)
         .animation(.spring(response: 0.28, dampingFraction: 0.86), value: isAddMenuOpen)
+        .onReceive(NotificationCenter.default.publisher(for: UIApplication.willResignActiveNotification)) { _ in
+            prepareForSceneTransitionAwayFromActive()
+        }
+        .onReceive(NotificationCenter.default.publisher(for: UIApplication.didBecomeActiveNotification)) { _ in
+            restoreAfterSceneActivationIfNeeded()
+        }
         .onChange(of: environment.scenePhase) { _, newPhase in
-            guard newPhase != .active else { return }
-            environment.router.resetLastAnalyzeScreenToHistory()
-            closeFloatingMenus()
+            guard newPhase != .active else {
+                restoreAfterSceneActivationIfNeeded()
+                return
+            }
+
+            prepareForSceneTransitionAwayFromActive()
         }
         .onChange(of: environment.router.selectedScreen) { oldScreen, newScreen in
             guard oldScreen != .overview, newScreen == .overview else { return }
@@ -924,6 +934,25 @@ struct RootTabView: View {
         resetAnalyzeDragSelection()
         resetManagementDragSelection()
         resetAddDragSelection()
+    }
+
+    private func prepareForSceneTransitionAwayFromActive() {
+        if sceneInactiveDate == nil {
+            sceneInactiveDate = Date()
+        }
+        environment.router.resetLastAnalyzeScreenToHistory()
+        closeFloatingMenus()
+    }
+
+    private func restoreAfterSceneActivationIfNeeded() {
+        let inactiveDuration = sceneInactiveDate.map { Date().timeIntervalSince($0) } ?? 0
+        sceneInactiveDate = nil
+
+        guard inactiveDuration > 10 else { return }
+
+        environment.setHomeMainMenuPresented(false)
+        closeFloatingMenus()
+        environment.router.triggerPrimaryAction()
     }
 
     private func openQuickAdd(kind: QuickTransactionKind) {

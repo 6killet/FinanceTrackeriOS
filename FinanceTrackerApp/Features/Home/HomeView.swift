@@ -13,7 +13,6 @@ struct HomeView: View {
     @State private var isComposerVisible = false
     @State private var composerEntranceOffset: CGFloat = -18
     @State private var isMainMenuPresented = false
-    @State private var sceneInactiveDate: Date?
     @State private var usesSelectionMode = false
     @State private var promptShimmerOffset: CGFloat = -220
     @State private var onboardingCTAAccentOpacity: CGFloat = 0.2
@@ -2022,7 +2021,6 @@ struct HomeView: View {
     }
 
     private func prepareForSceneTransitionAwayFromActive() {
-        sceneInactiveDate = Date()
         guard isComposerPresented, environment.router.selectedScreen == .home else { return }
 
         pauseComposerAnimationWork()
@@ -2039,15 +2037,6 @@ struct HomeView: View {
     }
 
     private func restoreComposerAfterActivationIfNeeded() {
-        let inactiveDuration = sceneInactiveDate.map { Date().timeIntervalSince($0) } ?? 0
-        sceneInactiveDate = nil
-
-        if inactiveDuration > 10 {
-            environment.router.open(.home)
-            closeMainMenuAndOpenComposer(selectionMode: false)
-            return
-        }
-
         guard environment.router.selectedScreen == .home, isMainMenuPresented == false, isComposerPresented else { return }
 
         restoreComposerInputFocus()
