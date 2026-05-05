@@ -606,6 +606,10 @@ struct AppCopy {
         localized("home.automatic_category_hint", fallback: "Write how much you spent and on what")
     }
 
+    var automaticIncomeCategoryHint: String {
+        localized("home.automatic_income_category_hint", fallback: "Write how much you received and for what")
+    }
+
     var quickCategories: String {
         localized("home.quick_categories", fallback: "Quick categories")
     }

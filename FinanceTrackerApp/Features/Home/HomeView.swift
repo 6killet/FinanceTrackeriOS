@@ -1509,7 +1509,7 @@ struct HomeView: View {
                 Button {
                     openCategoryDropdown()
                 } label: {
-                    Text(environment.copy.automaticCategoryHint)
+                    Text(automaticCategoryHintText)
                         .font(isOnboardingComposerCompact ? .caption2.weight(.bold) : .caption.weight(.bold))
                         .foregroundStyle(composerSecondaryTextColor)
                         .multilineTextAlignment(.center)
@@ -1538,6 +1538,12 @@ struct HomeView: View {
 
     private var shouldShowAutomaticCategoryHint: Bool {
         viewModel.rawInput.isEmpty && viewModel.parserPreview == nil
+    }
+
+    private var automaticCategoryHintText: String {
+        viewModel.selectedKind == .income
+            ? environment.copy.automaticIncomeCategoryHint
+            : environment.copy.automaticCategoryHint
     }
 
     private func liveParserLine(for preview: HomeParserPreview) -> some View {
