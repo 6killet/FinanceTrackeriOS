@@ -62,7 +62,7 @@ struct HistoryView: View {
                         }
 
                         Color.clear
-                            .frame(height: 124)
+                            .frame(height: 156)
                     }
                 }
                 .zIndex(0)
