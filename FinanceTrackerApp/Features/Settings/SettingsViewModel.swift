@@ -1139,6 +1139,10 @@ struct AppCopy {
         localized("history.empty_subtitle", fallback: "Log your spending and income, and your money history will show up here.")
     }
 
+    var historyRecentDaysFilterTitle: String {
+        localized("history.recent_days_filter", fallback: "Last 30 days")
+    }
+
     var editAction: String {
         localized("common.edit", fallback: "Edit")
     }

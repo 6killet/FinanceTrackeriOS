@@ -3,7 +3,7 @@ import SQLite3
 
 final class SQLiteDatabase {
     private enum SchemaVersion {
-        static let current = 10
+        static let current = 11
     }
 
     enum DatabaseError: Error {
@@ -180,6 +180,11 @@ final class SQLiteDatabase {
                 try migrateToV10()
                 try setSchemaVersion(10)
             }
+
+            if currentVersion < 11 {
+                try migrateToV11()
+                try setSchemaVersion(11)
+            }
         }
     }
 
@@ -304,6 +309,22 @@ final class SQLiteDatabase {
 
     private func migrateToV10() throws {
         try addColumnIfNeeded(table: "transactions", column: "deleted_at", definition: "REAL")
+    }
+
+    private func migrateToV11() throws {
+        try execute(
+            """
+            CREATE INDEX IF NOT EXISTS idx_transactions_occurred_at
+            ON transactions(created_at DESC);
+            """
+        )
+
+        try execute(
+            """
+            CREATE INDEX IF NOT EXISTS idx_transactions_deleted_at
+            ON transactions(deleted_at);
+            """
+        )
     }
 
     private func schemaVersion() throws -> Int {

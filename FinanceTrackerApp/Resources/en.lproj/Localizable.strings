@@ -97,6 +97,7 @@
 "history.empty_title" = "Nothing here yet";
 "history.empty_subtitle" = "Log your spending and income, and your money history will show up here.";
 "history.edit_transaction" = "Edit Transaction";
+"history.recent_days_filter" = "Last 30 days";
 "settings.add_category" = "Add category";
 "settings.edit_category" = "Edit category";
 "settings.save_category" = "Save category";

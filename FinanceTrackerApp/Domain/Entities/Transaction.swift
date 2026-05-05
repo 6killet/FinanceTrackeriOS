@@ -81,6 +81,7 @@ struct Transaction: Identifiable, Equatable, Hashable {
         note
     }
 
+    // created_at currently used as occurred_at for MVP simplicity.
     var occurredAt: Date {
         createdAt
     }

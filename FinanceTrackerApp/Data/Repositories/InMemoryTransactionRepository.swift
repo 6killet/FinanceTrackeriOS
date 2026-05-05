@@ -61,6 +61,49 @@ final class InMemoryTransactionRepository: TransactionRepository {
         getAll().filter { $0.deletedAt == nil && calendar.isDateInToday($0.createdAt) }
     }
 
+    func getRecentActiveHistoryTransactions(dayLimit: Int) -> [Transaction] {
+        let cappedDayLimit = min(dayLimit, 50)
+        guard cappedDayLimit > 0 else { return [] }
+
+        let activeTransactions = transactions
+            .filter { $0.deletedAt == nil }
+            .sorted { $0.occurredAt > $1.occurredAt }
+        let recentDays = Array(
+            Set(activeTransactions.map { calendar.startOfDay(for: $0.occurredAt) })
+                .sorted(by: >)
+                .prefix(cappedDayLimit)
+        )
+        let recentDaySet = Set(recentDays)
+
+        return activeTransactions
+            .filter { recentDaySet.contains(calendar.startOfDay(for: $0.occurredAt)) }
+            .sorted { $0.occurredAt > $1.occurredAt }
+    }
+
+    func getActiveHistoryTransactions(monthContaining date: Date) -> [Transaction] {
+        guard
+            let monthInterval = calendar.dateInterval(of: .month, for: date)
+        else {
+            return []
+        }
+
+        return transactions
+            .filter {
+                $0.deletedAt == nil
+                    && $0.occurredAt >= monthInterval.start
+                    && $0.occurredAt < monthInterval.end
+            }
+            .sorted { $0.occurredAt > $1.occurredAt }
+    }
+
+    func getActiveHistoryMonths() -> [Date] {
+        let monthStarts = transactions
+            .filter { $0.deletedAt == nil }
+            .compactMap { calendar.dateInterval(of: .month, for: $0.occurredAt)?.start }
+
+        return Set(monthStarts).sorted(by: >)
+    }
+
     func replaceAll(with transactions: [Transaction]) {
         self.transactions = transactions
     }

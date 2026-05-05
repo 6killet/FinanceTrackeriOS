@@ -2,6 +2,9 @@ import Foundation
 import SQLite3
 
 final class SQLiteTransactionRepository: TransactionRepository {
+    // NOTE: grouping by localtime day; may need UTC normalization later.
+    private static let historyDayExpression = "strftime('%Y-%m-%d', created_at, 'unixepoch', 'localtime')"
+
     private let database: SQLiteDatabase
     private let calendar: Calendar
 
@@ -120,6 +123,93 @@ final class SQLiteTransactionRepository: TransactionRepository {
             }
         } catch {
             assertionFailure("Failed to load today's transactions: \(error)")
+            return []
+        }
+    }
+
+    func getRecentActiveHistoryTransactions(dayLimit: Int) -> [Transaction] {
+        let cappedDayLimit = min(dayLimit, 50)
+        guard cappedDayLimit > 0 else { return [] }
+
+        do {
+            return try database.withStatement(
+                """
+                WITH recent_days AS (
+                    SELECT DISTINCT \(Self.historyDayExpression) AS day
+                    FROM transactions
+                    WHERE deleted_at IS NULL
+                    ORDER BY day DESC
+                    LIMIT ?
+                )
+                SELECT id, type, amount, currency_code, category_id, category_name, category_icon, category_color_hex, note, created_at,
+                       client_idempotency_key, sync_status, retry_count, next_retry_at, deleted_at
+                FROM transactions
+                WHERE deleted_at IS NULL
+                    AND \(Self.historyDayExpression) IN (SELECT day FROM recent_days)
+                ORDER BY created_at DESC, id DESC;
+                """
+            ) { statement in
+                try database.bind(int: Int32(cappedDayLimit), at: 1, in: statement)
+                return makeTransactions(from: statement)
+            }
+        } catch {
+            assertionFailure("Failed to load history transactions: \(error)")
+            return []
+        }
+    }
+
+    func getActiveHistoryTransactions(monthContaining date: Date) -> [Transaction] {
+        guard
+            let monthInterval = calendar.dateInterval(of: .month, for: date)
+        else {
+            return []
+        }
+
+        do {
+            return try database.withStatement(
+                """
+                SELECT id, type, amount, currency_code, category_id, category_name, category_icon, category_color_hex, note, created_at,
+                       client_idempotency_key, sync_status, retry_count, next_retry_at, deleted_at
+                FROM transactions
+                WHERE deleted_at IS NULL
+                    AND created_at >= ?
+                    AND created_at < ?
+                ORDER BY created_at DESC, id DESC;
+                """
+            ) { statement in
+                try database.bind(double: monthInterval.start.timeIntervalSince1970, at: 1, in: statement)
+                try database.bind(double: monthInterval.end.timeIntervalSince1970, at: 2, in: statement)
+                return makeTransactions(from: statement)
+            }
+        } catch {
+            assertionFailure("Failed to load month history transactions: \(error)")
+            return []
+        }
+    }
+
+    func getActiveHistoryMonths() -> [Date] {
+        do {
+            return try database.withStatement(
+                """
+                SELECT MAX(created_at)
+                FROM transactions
+                WHERE deleted_at IS NULL
+                GROUP BY strftime('%Y-%m', created_at, 'unixepoch', 'localtime')
+                ORDER BY MAX(created_at) DESC;
+                """
+            ) { statement in
+                var monthStarts: [Date] = []
+
+                while sqlite3_step(statement) == SQLITE_ROW {
+                    let date = Date(timeIntervalSince1970: sqlite3_column_double(statement, 0))
+                    guard let monthStart = calendar.dateInterval(of: .month, for: date)?.start else { continue }
+                    monthStarts.append(monthStart)
+                }
+
+                return monthStarts
+            }
+        } catch {
+            assertionFailure("Failed to load history months: \(error)")
             return []
         }
     }

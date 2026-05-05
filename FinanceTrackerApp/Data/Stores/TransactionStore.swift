@@ -90,6 +90,18 @@ final class TransactionStore: ObservableObject {
         summaryBuilder.makeSummary(from: todayTransactions())
     }
 
+    func recentHistoryTransactions(dayLimit: Int = 30) -> [Transaction] {
+        repository.getRecentActiveHistoryTransactions(dayLimit: dayLimit)
+    }
+
+    func historyTransactions(monthContaining date: Date) -> [Transaction] {
+        repository.getActiveHistoryTransactions(monthContaining: date)
+    }
+
+    func historyMonths() -> [Date] {
+        repository.getActiveHistoryMonths()
+    }
+
     func streak() -> Streak {
         streakRepository.get()
     }

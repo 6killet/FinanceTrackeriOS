@@ -83,6 +83,14 @@ struct HistoryView: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .zIndex(2)
 
+                VStack {
+                    Spacer()
+                    historyMonthMenu
+                        .padding(.bottom, proxy.safeAreaInsets.bottom + 78)
+                }
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .zIndex(2)
+
                 if let editingDraft {
                     Color.black.opacity(0.16)
                         .ignoresSafeArea()
@@ -123,6 +131,73 @@ struct HistoryView: View {
                 keyboardHeight = 0
             }
         }
+    }
+
+    private var historyMonthMenu: some View {
+        Menu {
+            Button(environment.copy.historyRecentDaysFilterTitle) {
+                viewModel.showRecentDays()
+            }
+
+            if viewModel.monthOptions.isEmpty == false {
+                Divider()
+            }
+
+            ForEach(viewModel.monthOptions) { option in
+                Button(monthTitle(for: option.startDate)) {
+                    viewModel.showMonth(startDate: option.startDate)
+                }
+            }
+        } label: {
+            HStack(spacing: 8) {
+                Image(systemName: "calendar")
+                    .font(.system(size: 13, weight: .black))
+
+                Text(selectedHistoryPeriodTitle)
+                    .font(.system(size: 13, weight: .black, design: .rounded))
+                    .lineLimit(1)
+
+                Image(systemName: "chevron.up.chevron.down")
+                    .font(.system(size: 10, weight: .black))
+            }
+            .foregroundStyle(historyPrimaryTextColor)
+            .padding(.horizontal, 14)
+            .frame(height: 38)
+            .background(
+                Capsule(style: .continuous)
+                    .fill(
+                        colorScheme == .dark
+                            ? Color.white.opacity(0.12)
+                            : Color.white.opacity(0.88)
+                    )
+            )
+            .overlay(
+                Capsule(style: .continuous)
+                    .stroke(
+                        colorScheme == .dark
+                            ? Color.white.opacity(0.10)
+                            : Color.white.opacity(0.68),
+                        lineWidth: 1
+                    )
+            )
+            .shadow(color: Color.black.opacity(0.08), radius: 14, y: 8)
+        }
+    }
+
+    private var selectedHistoryPeriodTitle: String {
+        guard let selectedMonthStart = viewModel.selectedMonthStart else {
+            return environment.copy.historyRecentDaysFilterTitle
+        }
+
+        return monthTitle(for: selectedMonthStart)
+    }
+
+    private func monthTitle(for date: Date) -> String {
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: environment.copy.localeIdentifier)
+        formatter.calendar = Calendar.current
+        formatter.dateFormat = "LLLL yyyy"
+        return formatter.string(from: date).capitalized(with: formatter.locale)
     }
 
     private func editorBottomPadding(safeAreaBottom: CGFloat) -> CGFloat {

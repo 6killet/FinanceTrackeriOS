@@ -19,28 +19,45 @@ struct HistoryDaySection: Identifiable, Equatable {
     }
 }
 
+struct HistoryMonthOption: Identifiable, Equatable {
+    let startDate: Date
+
+    var id: Date {
+        startDate
+    }
+}
+
 final class HistoryViewModel: ObservableObject {
     @Published private(set) var sections: [HistoryDaySection]
     @Published private(set) var isLoading = false
     @Published private(set) var pendingUndoTransaction: Transaction?
+    @Published private(set) var monthOptions: [HistoryMonthOption] = []
+    @Published private(set) var selectedMonthStart: Date?
     private var transactions: [Transaction]
     private let store: TransactionStore
+    private let calendar: Calendar
     private var cancellables: Set<AnyCancellable> = []
     private var undoResetWorkItem: DispatchWorkItem?
     private var sectionBuildTask: Task<Void, Never>?
+    private let recentDayLimit = 30
 
-    init(container: DependencyContainer) {
+    init(container: DependencyContainer, calendar: Calendar = .current) {
         self.store = container.transactionStore
-        self.transactions = container.transactionStore.transactions.filter { $0.deletedAt == nil }
+        self.calendar = calendar
+        self.transactions = []
         self.sections = []
-        rebuildSections(using: transactions)
+        refreshHistory()
 
         store.$transactions
+            .dropFirst()
+            .removeDuplicates { previous, current in
+                previous == current
+            }
             .receive(on: RunLoop.main)
-            .sink { [weak self] transactions in
+            .sink { [weak self] _ in
                 guard let self else { return }
-                self.transactions = transactions.filter { $0.deletedAt == nil }
-                self.rebuildSections(using: self.transactions)
+                // Future improvement: debounce rapid consecutive writes if history data grows large.
+                self.refreshHistory()
             }
             .store(in: &cancellables)
     }
@@ -73,6 +90,16 @@ final class HistoryViewModel: ObservableObject {
         pendingUndoTransaction = nil
     }
 
+    func showRecentDays() {
+        selectedMonthStart = nil
+        refreshHistory()
+    }
+
+    func showMonth(startDate: Date) {
+        selectedMonthStart = calendar.dateInterval(of: .month, for: startDate)?.start ?? startDate
+        refreshHistory()
+    }
+
     private static func makeSections(from transactions: [Transaction]) -> [HistoryDaySection] {
         let grouped = Dictionary(grouping: transactions) {
             Calendar.current.startOfDay(for: $0.occurredAt)
@@ -87,6 +114,24 @@ final class HistoryViewModel: ObservableObject {
                 )
             }
             .sorted { $0.date > $1.date }
+    }
+
+    private func refreshHistory() {
+        monthOptions = store.historyMonths().map(HistoryMonthOption.init(startDate:))
+
+        if let selectedMonthStart {
+            let monthStillExists = monthOptions.contains { calendar.isDate($0.startDate, equalTo: selectedMonthStart, toGranularity: .month) }
+            if monthStillExists {
+                transactions = store.historyTransactions(monthContaining: selectedMonthStart)
+                rebuildSections(using: transactions)
+                return
+            }
+
+            self.selectedMonthStart = nil
+        }
+
+        transactions = store.recentHistoryTransactions(dayLimit: recentDayLimit)
+        rebuildSections(using: transactions)
     }
 
     private func rebuildSections(using transactions: [Transaction]) {
