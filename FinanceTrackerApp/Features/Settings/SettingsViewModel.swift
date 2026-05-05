@@ -602,6 +602,10 @@ struct AppCopy {
         localized("home.input_format_hint", fallback: "Format: 150 coffee")
     }
 
+    var automaticCategoryHint: String {
+        localized("home.automatic_category_hint", fallback: "Write how much you spent and on what")
+    }
+
     var quickCategories: String {
         localized("home.quick_categories", fallback: "Quick categories")
     }
@@ -648,6 +652,10 @@ struct AppCopy {
 
     var cancel: String {
         localized("common.cancel", fallback: "Cancel")
+    }
+
+    var back: String {
+        localized("common.back", fallback: "Back")
     }
 
     var more: String {

@@ -55,6 +55,11 @@ final class HomeViewModel: ObservableObject {
     @Published var rawInput: String = "" {
         didSet {
             guard oldValue != rawInput else { return }
+            if rawInput.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
+               oldValue.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty == false {
+                hasManualCategoryOverride = false
+                selectedCategoryID = nil
+            }
             schedulePreviewRefresh(source: .textInput, debounceNanoseconds: 120_000_000)
         }
     }

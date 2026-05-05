@@ -100,16 +100,17 @@ struct RootTabView: View {
                     .zIndex(2)
                 }
 
-                VStack {
-                    Spacer(minLength: 0)
+                if shouldShowSimpleFooter {
+                    VStack {
+                        Spacer(minLength: 0)
 
-                    bottomNavigation
-                        .padding(.horizontal, 22)
-                        .padding(.bottom, 0)
-                        .offset(y: -6)
+                        simpleFooter
+                            .padding(.horizontal, 22)
+                            .padding(.bottom, 24)
+                    }
+                    .frame(width: proxy.size.width, height: proxy.size.height)
+                    .zIndex(3)
                 }
-                .frame(width: proxy.size.width, height: proxy.size.height)
-                .zIndex(3)
 
                 if environment.initialOnboardingStep != nil && environment.initialOnboardingStep != .interfaceIntro {
                     initialOnboardingOverlay
@@ -651,6 +652,37 @@ struct RootTabView: View {
             .zIndex(isVisible ? 1 : 0)
     }
 
+    private var shouldShowSimpleFooter: Bool {
+        environment.router.selectedScreen == .history || environment.router.selectedScreen == .settings
+    }
+
+    private var simpleFooter: some View {
+        Button {
+            environment.router.open(.home)
+            closeFloatingMenus()
+        } label: {
+            Text(environment.copy.back)
+                .font(.system(size: 17, weight: .black, design: .rounded))
+                .foregroundStyle(Color.primary.opacity(0.88))
+                .frame(maxWidth: .infinity)
+                .frame(height: 58)
+                .background {
+                    RoundedRectangle(cornerRadius: 10, style: .continuous)
+                        .fill(.ultraThinMaterial)
+                }
+                .overlay {
+                    RoundedRectangle(cornerRadius: 10, style: .continuous)
+                        .stroke(Color.white.opacity(0.66), lineWidth: 1)
+                }
+                .shadow(color: Color.black.opacity(0.08), radius: 16, y: 8)
+        }
+        .buttonStyle(.plain)
+        .frame(height: 64)
+    }
+
+    /*
+    Legacy footer menu kept for reference while redesigning the navigation.
+
     private var bottomNavigation: some View {
         ZStack(alignment: .top) {
             HStack(spacing: 20) {
@@ -678,6 +710,7 @@ struct RootTabView: View {
         }
         .frame(height: 88)
     }
+    */
 
     private var primaryActionButton: some View {
         Button {

@@ -26,6 +26,7 @@
 "common.done" = "Готово";
 "common.save" = "Сохранить";
 "common.cancel" = "Отменить";
+"common.back" = "Назад";
 "common.confirm" = "Подтвердить";
 "common.edit" = "Изменить";
 "common.delete" = "Удалить";
@@ -88,6 +89,7 @@
 "home.hold_to_say" = "ЗАЖМИ, ЧТОБЫ СКАЗАТЬ";
 "home.voice_input" = "Голос";
 "home.input_format_hint" = "Формат: 150 кофе";
+"home.automatic_category_hint" = "Напиши сколько потратил и на что";
 "home.quick_categories" = "Быстрые категории";
 "home.recent_categories" = "Последние категории";
 "home.live_parser" = "Живой парсер";

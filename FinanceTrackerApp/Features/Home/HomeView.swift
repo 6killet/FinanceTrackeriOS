@@ -90,6 +90,17 @@ struct HomeView: View {
             .allowsHitTesting(false)
             .accessibilityHidden(true)
         }
+        .overlay(alignment: .top) {
+            GeometryReader { proxy in
+                VStack(spacing: 12) {
+                    composerSettingsButton
+                    composerStatsRow
+                }
+                    .padding(.horizontal, 22)
+                    .padding(.top, composerTopControlsPadding(proxySafeAreaTop: proxy.safeAreaInsets.top))
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+            }
+        }
         .overlay(alignment: .bottom) {
             GeometryReader { proxy in
                 let bottomPadding = composerBottomPadding(safeAreaBottom: proxy.safeAreaInsets.bottom)
@@ -239,6 +250,9 @@ struct HomeView: View {
             startOnboardingCTAGlowIfNeeded()
             updateInterfaceIntroPulse()
             scheduleInputWarmupIfNeeded()
+            if isHomeScreenActive == false {
+                dismissComposerKeyboard()
+            }
             if isHomeScreenActive {
                 activateComposerPrimaryExperienceIfNeeded()
             }
@@ -708,13 +722,9 @@ struct HomeView: View {
 
             composerHeaderRow
 
-            composerStatsRow
-
             composerInputRow
 
             composerParserPreviewSlot
-
-            composerCategorySection
 
             if let suggestedCategoryDraft = viewModel.suggestedCategoryDraft {
                 suggestedCategoryBanner(for: suggestedCategoryDraft)
@@ -763,16 +773,14 @@ struct HomeView: View {
     }
 
     private var composerStatsRow: some View {
-        HStack(spacing: 8) {
+        HStack(alignment: .firstTextBaseline, spacing: 18) {
             composerStatText(
                 title: environment.copy.streakCardTitle,
                 value: viewModel.streakCount,
                 tint: AppPalette.orange
             )
 
-            Text("/")
-                .font(.system(size: 13, weight: .black, design: .rounded))
-                .foregroundStyle(composerSecondaryTextColor.opacity(0.56))
+            Spacer(minLength: 16)
 
             composerStatText(
                 title: environment.copy.activityTitle,
@@ -782,15 +790,42 @@ struct HomeView: View {
         }
         .frame(maxWidth: .infinity, alignment: .center)
         .lineLimit(1)
-        .minimumScaleFactor(0.78)
+        .minimumScaleFactor(0.72)
     }
 
     private func composerStatText(title: String, value: Int, tint: Color) -> some View {
         (Text(title + " ")
-            .foregroundStyle(composerSecondaryTextColor)
+            .foregroundStyle(Color.primary.opacity(0.62))
          + Text("\(value)")
             .foregroundStyle(tint))
-        .font(.system(size: 13, weight: .black, design: .rounded))
+        .font(.system(size: 17, weight: .black, design: .rounded))
+    }
+
+    private var composerSettingsButton: some View {
+        Button {
+            environment.router.open(.settings)
+        } label: {
+            Text(environment.copy.settings)
+                .font(.system(size: 15, weight: .black, design: .rounded))
+                .foregroundStyle(Color.primary.opacity(0.78))
+                .lineLimit(1)
+                .padding(.horizontal, 18)
+                .frame(height: 30)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+    }
+
+    private func composerTopControlsPadding(proxySafeAreaTop: CGFloat) -> CGFloat {
+        max(max(proxySafeAreaTop, windowSafeAreaTop) + 8, 62)
+    }
+
+    private var windowSafeAreaTop: CGFloat {
+        UIApplication.shared.connectedScenes
+            .compactMap { $0 as? UIWindowScene }
+            .flatMap(\.windows)
+            .first { $0.isKeyWindow }?
+            .safeAreaInsets.top ?? 0
     }
 
     private var composerHeaderRow: some View {
@@ -810,39 +845,6 @@ struct HomeView: View {
             }
 
             Spacer(minLength: 0)
-
-            Button {
-                openTransactionDateEditor()
-            } label: {
-                VStack(alignment: .trailing, spacing: 2) {
-                    if viewModel.hasCustomTransactionDate {
-                        Text(selectedTransactionDateText)
-                            .font(.caption.weight(.black))
-                            .foregroundStyle(Color.blue)
-                            .lineLimit(1)
-                    }
-
-                    Text(environment.copy.changeTime)
-                        .font(.subheadline.weight(.bold))
-                        .foregroundStyle(composerSecondaryTextColor)
-                }
-            }
-            .buttonStyle(.plain)
-        }
-        .overlay(alignment: .topTrailing) {
-            Button {
-                openTransactionDateEditor()
-            } label: {
-                Color.clear
-                    .frame(
-                        width: composerChangeTimeUpperHitboxWidth,
-                        height: composerChangeTimeUpperHitboxHeight + composerChangeTimeLowerHitboxExpansion
-                    )
-                    .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-            .accessibilityHidden(true)
-            .offset(y: -composerChangeTimeUpperHitboxHeight)
         }
     }
 
@@ -929,37 +931,6 @@ struct HomeView: View {
                 .stroke(AppPalette.orange.opacity(0.24), lineWidth: 1)
         )
         .shadow(color: AppPalette.orange.opacity(0.10), radius: 14, y: 6)
-    }
-
-    private var composerCategorySection: some View {
-        VStack(alignment: .leading, spacing: isOnboardingComposerCompact ? 8 : 10) {
-            if environment.keepsCategoryPickerExpanded {
-                HStack(spacing: composerCategoryTileSpacing) {
-                    ForEach(viewModel.quickCategoriesForSelectedKind) { category in
-                        composerCategoryButton(for: category)
-                    }
-
-                    composerOverflowCategoriesButton
-                }
-                .frame(maxWidth: .infinity, alignment: .center)
-            } else {
-                composerCategoriesDropdownButton
-            }
-        }
-        .overlay(alignment: .bottomTrailing) {
-            if viewModel.isRecentCategoriesExpanded {
-                composerOverflowCategoriesPanel
-                    .frame(width: environment.keepsCategoryPickerExpanded ? composerOverflowPanelWidth : nil)
-                    .frame(maxWidth: environment.keepsCategoryPickerExpanded ? nil : .infinity)
-                    .offset(
-                        x: environment.keepsCategoryPickerExpanded ? -(composerCategoryTileWidth + composerCategoryTileSpacing) : 0,
-                        y: -4
-                    )
-                    .transition(.scale(scale: 0.96, anchor: .bottomTrailing).combined(with: .opacity))
-                    .zIndex(4)
-            }
-        }
-        .zIndex(4)
     }
 
     private func suggestedCategoryBanner(for draft: SuggestedCategoryDraft) -> some View {
@@ -1165,7 +1136,7 @@ struct HomeView: View {
             .foregroundStyle(.white)
             .padding(.horizontal, 14)
             .frame(maxWidth: .infinity)
-            .frame(height: 48)
+            .frame(height: composerOverflowRowHeight)
             .background(
                 RoundedRectangle(cornerRadius: 18, style: .continuous)
                     .fill(categoryColor.opacity(0.86))
@@ -1199,7 +1170,7 @@ struct HomeView: View {
                 .foregroundStyle(AppPalette.teal)
                 .padding(.horizontal, 14)
                 .frame(maxWidth: .infinity)
-                .frame(height: 48)
+                .frame(height: composerOverflowRowHeight)
                 .background(
                     RoundedRectangle(cornerRadius: 18, style: .continuous)
                         .fill(AppPalette.teal.opacity(0.12))
@@ -1370,6 +1341,14 @@ struct HomeView: View {
         }
     }
 
+    private func openCategoryDropdown() {
+        cancelParserDemo(transferFocusToUser: true, clearsInput: false)
+
+        withAnimation(.spring(response: 0.24, dampingFraction: 0.9)) {
+            viewModel.isRecentCategoriesExpanded = true
+        }
+    }
+
     private var transactionDateEditorOverlay: some View {
         VStack(alignment: .leading, spacing: 12) {
             HStack {
@@ -1517,13 +1496,48 @@ struct HomeView: View {
     private var composerParserPreviewSlot: some View {
         ZStack {
             if let parserPreview = viewModel.parserPreview {
-                liveParserLine(for: parserPreview)
-                    .frame(maxWidth: .infinity)
-                    .transition(.opacity)
+                Button {
+                    openCategoryDropdown()
+                } label: {
+                    liveParserLine(for: parserPreview)
+                }
+                .buttonStyle(.plain)
+                .contentShape(Rectangle())
+                .frame(maxWidth: .infinity)
+                .transition(.opacity)
+            } else if shouldShowAutomaticCategoryHint {
+                Button {
+                    openCategoryDropdown()
+                } label: {
+                    Text(environment.copy.automaticCategoryHint)
+                        .font(isOnboardingComposerCompact ? .caption2.weight(.bold) : .caption.weight(.bold))
+                        .foregroundStyle(composerSecondaryTextColor)
+                        .multilineTextAlignment(.center)
+                        .lineLimit(2)
+                        .minimumScaleFactor(0.82)
+                        .frame(maxWidth: .infinity)
+                }
+                .buttonStyle(.plain)
+                .contentShape(Rectangle())
+                .transition(.opacity)
             }
         }
         .frame(maxWidth: .infinity)
-        .frame(height: isOnboardingComposerCompact ? 34 : 44)
+        .frame(height: isOnboardingComposerCompact ? 44 : 52)
+        .overlay(alignment: .topTrailing) {
+            if viewModel.isRecentCategoriesExpanded {
+                composerOverflowCategoriesPanel
+                    .frame(maxWidth: .infinity)
+                    .offset(y: -(composerOverflowPanelHeight + 8))
+                    .transition(.scale(scale: 0.96, anchor: .bottomTrailing).combined(with: .opacity))
+                    .zIndex(4)
+            }
+        }
+        .zIndex(4)
+    }
+
+    private var shouldShowAutomaticCategoryHint: Bool {
+        viewModel.rawInput.isEmpty && viewModel.parserPreview == nil
     }
 
     private func liveParserLine(for preview: HomeParserPreview) -> some View {
@@ -1561,10 +1575,17 @@ struct HomeView: View {
     }
 
     private var previewActionSlot: some View {
-        previewActionRow
-            .opacity(viewModel.previewTransaction == nil ? 0 : 1)
-            .allowsHitTesting(viewModel.previewTransaction != nil)
-            .accessibilityHidden(viewModel.previewTransaction == nil)
+        Group {
+            if isComposerInputActive {
+                previewActionRow
+            } else if let latestTransaction = viewModel.latestTransactions.first {
+                latestTransactionActionCard(latestTransaction)
+            } else {
+                Color.clear
+            }
+        }
+        .frame(maxWidth: .infinity)
+        .frame(height: isOnboardingComposerCompact ? 46 : 54)
     }
 
     private var previewActionRow: some View {
@@ -1577,7 +1598,7 @@ struct HomeView: View {
                 .font(.headline.weight(.bold))
                 .foregroundStyle(.white)
                 .frame(maxWidth: .infinity)
-                .padding(.vertical, isOnboardingComposerCompact ? 11 : 14)
+                .frame(height: isOnboardingComposerCompact ? 46 : 54)
                 .background(
                     RoundedRectangle(cornerRadius: 20, style: .continuous)
                         .fill(viewModel.selectedKind == .income ? AppPalette.green : AppPalette.red)
@@ -1585,7 +1606,62 @@ struct HomeView: View {
         }
         .buttonStyle(.plain)
         .disabled(viewModel.canSave == false)
-        .opacity(viewModel.previewTransaction == nil ? 0 : (viewModel.canSave ? 1 : 0.5))
+        .opacity(viewModel.canSave ? 1 : 0.5)
+    }
+
+    private func latestTransactionActionCard(_ transaction: Transaction) -> some View {
+        let categoryColor = Color(hex: transaction.category.colorHex)
+        let amountColor = transaction.type == .income ? AppPalette.green : AppPalette.red
+
+        return Button {
+            environment.router.open(.history)
+        } label: {
+            HStack(spacing: 10) {
+                Image(systemName: transaction.category.icon)
+                    .font(.system(size: 15, weight: .black))
+                    .foregroundStyle(.white)
+                    .frame(width: 34, height: 34)
+                    .background(Circle().fill(categoryColor))
+
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(environment.copy.localizedCategoryName(transaction.category.name))
+                        .font(.system(size: 13, weight: .black, design: .rounded))
+                        .foregroundStyle(composerPrimaryTextColor)
+                        .lineLimit(1)
+
+                    if transaction.note.isEmpty == false {
+                        Text(transaction.note)
+                            .font(.system(size: 11, weight: .semibold, design: .rounded))
+                            .foregroundStyle(composerSecondaryTextColor)
+                            .lineLimit(1)
+                    }
+                }
+
+                Spacer(minLength: 8)
+
+                Text(latestTransactionAmountText(transaction))
+                    .font(.system(size: 14, weight: .black, design: .rounded))
+                    .foregroundStyle(amountColor)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.76)
+            }
+            .padding(.horizontal, 14)
+            .frame(maxWidth: .infinity)
+            .frame(height: isOnboardingComposerCompact ? 46 : 54)
+        }
+        .buttonStyle(.plain)
+    }
+
+    private var isComposerInputActive: Bool {
+        viewModel.rawInput.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty == false
+    }
+
+    private func latestTransactionAmountText(_ transaction: Transaction) -> String {
+        let formattedAmount = CurrencyFormatter.string(
+            for: transaction.amountMinorUnits,
+            currencyCode: transaction.currencyCode
+        )
+        return transaction.type == .income ? "+\(formattedAmount)" : "-\(formattedAmount)"
     }
 
     private func composerBottomPadding(safeAreaBottom: CGFloat) -> CGFloat {
@@ -1688,6 +1764,13 @@ struct HomeView: View {
         }
 
         isQuickInputFocused = true
+    }
+
+    private func dismissComposerKeyboard() {
+        focusComposerWorkItem?.cancel()
+        focusComposerWorkItem = nil
+        isQuickInputFocused = false
+        isNewCategoryNameFocused = false
     }
 
     private func scheduleInitialComposerDemoIfNeeded() {
@@ -2071,16 +2154,19 @@ struct HomeView: View {
         let availableCategoryRows = composerDropdownCategories.count
         let visibleCategoryRows = availableCategoryRows == 0
             ? 0
-            : min(max(availableCategoryRows, 3), 4)
+            : min(max(availableCategoryRows, 2), 3)
         let addRowCount = 1
         let visibleRows = visibleCategoryRows + addRowCount
-        let rowHeight: CGFloat = 48
-        let rowSpacing: CGFloat = 8
-        let verticalPadding: CGFloat = 20
+        let rowSpacing: CGFloat = 6
+        let verticalPadding: CGFloat = 16
 
-        return CGFloat(visibleRows) * rowHeight
+        return CGFloat(visibleRows) * composerOverflowRowHeight
             + CGFloat(max(visibleRows - 1, 0)) * rowSpacing
             + verticalPadding
+    }
+
+    private var composerOverflowRowHeight: CGFloat {
+        42
     }
 
     private var composerCategoryTileWidth: CGFloat {

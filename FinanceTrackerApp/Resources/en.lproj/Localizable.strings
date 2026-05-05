@@ -26,6 +26,7 @@
 "common.done" = "Done";
 "common.save" = "Save";
 "common.cancel" = "Cancel";
+"common.back" = "Back";
 "common.confirm" = "Confirm";
 "common.edit" = "Edit";
 "common.delete" = "Delete";
@@ -88,6 +89,7 @@
 "home.hold_to_say" = "HOLD TO SAY";
 "home.voice_input" = "Voice";
 "home.input_format_hint" = "Format: 150 coffee";
+"home.automatic_category_hint" = "Write how much you spent and on what";
 "home.quick_categories" = "Quick categories";
 "home.recent_categories" = "Recent categories";
 "home.live_parser" = "Live parser";
