@@ -26,6 +26,7 @@ struct HomeView: View {
     @State private var isApplyingParserDemoInput = false
     @State private var parserDemoExpectedInput: String?
     @State private var parserDemoTask: Task<Void, Never>?
+    @State private var hasInitialComposerDemoRun = false
     @State private var composerShakeTrigger = 0
     @State private var validationBannerText: String?
     @State private var validationBannerStyle: ComposerBannerStyle = .warning
@@ -44,6 +45,8 @@ struct HomeView: View {
     @FocusState private var isQuickInputFocused: Bool
     @FocusState private var isNewCategoryNameFocused: Bool
 
+    private let isComposerPrimaryExperience = true
+
     init(viewModel: HomeViewModel) {
         _viewModel = StateObject(wrappedValue: viewModel)
     }
@@ -52,18 +55,25 @@ struct HomeView: View {
         ZStack {
             backgroundLayer
 
-            mainContent
-                .compositingGroup()
-                .blur(radius: isComposerPresented && environment.scenePhase == .active ? 8 : 0)
-                .animation(.easeOut(duration: 0.14), value: isComposerPresented)
+            if isComposerPrimaryExperience == false {
+                mainContent
+                    .compositingGroup()
+                    .blur(radius: isComposerPresented && environment.scenePhase == .active ? 8 : 0)
+                    .animation(.easeOut(duration: 0.14), value: isComposerPresented)
+            }
 
-            Color.white.opacity(isComposerPresented ? 0.14 : 0)
+            Color.white.opacity(isComposerPrimaryExperience ? 0 : (isComposerPresented ? 0.14 : 0))
                 .ignoresSafeArea()
                 .contentShape(Rectangle())
                 .allowsHitTesting(isComposerPresented)
                 .onTapGesture {
                     if viewModel.isRecentCategoriesExpanded {
                         dismissCategoryDropdown()
+                        return
+                    }
+
+                    guard isComposerPrimaryExperience == false else {
+                        restoreComposerFocus()
                         return
                     }
 
@@ -175,6 +185,7 @@ struct HomeView: View {
             }
             startOnboardingCTAGlowIfNeeded()
             scheduleInputWarmupIfNeeded()
+            activateComposerPrimaryExperienceIfNeeded()
         }
         .onChange(of: environment.activeCurrencies) { _, newCurrencies in
             viewModel.syncAvailableCurrencies(
@@ -228,6 +239,9 @@ struct HomeView: View {
             startOnboardingCTAGlowIfNeeded()
             updateInterfaceIntroPulse()
             scheduleInputWarmupIfNeeded()
+            if isHomeScreenActive {
+                activateComposerPrimaryExperienceIfNeeded()
+            }
         }
     }
 
@@ -694,6 +708,8 @@ struct HomeView: View {
 
             composerHeaderRow
 
+            composerStatsRow
+
             composerInputRow
 
             composerParserPreviewSlot
@@ -746,16 +762,52 @@ struct HomeView: View {
         )
     }
 
+    private var composerStatsRow: some View {
+        HStack(spacing: 8) {
+            composerStatText(
+                title: environment.copy.streakCardTitle,
+                value: viewModel.streakCount,
+                tint: AppPalette.orange
+            )
+
+            Text("/")
+                .font(.system(size: 13, weight: .black, design: .rounded))
+                .foregroundStyle(composerSecondaryTextColor.opacity(0.56))
+
+            composerStatText(
+                title: environment.copy.activityTitle,
+                value: viewModel.todayEntriesCount,
+                tint: AppPalette.teal
+            )
+        }
+        .frame(maxWidth: .infinity, alignment: .center)
+        .lineLimit(1)
+        .minimumScaleFactor(0.78)
+    }
+
+    private func composerStatText(title: String, value: Int, tint: Color) -> some View {
+        (Text(title + " ")
+            .foregroundStyle(composerSecondaryTextColor)
+         + Text("\(value)")
+            .foregroundStyle(tint))
+        .font(.system(size: 13, weight: .black, design: .rounded))
+    }
+
     private var composerHeaderRow: some View {
         HStack {
-            Button {
-                closeComposer()
-            } label: {
-                Text(environment.copy.cancel)
-                    .font(.subheadline.weight(.bold))
-                    .foregroundStyle(composerSecondaryTextColor)
+            if isComposerPrimaryExperience == false {
+                Button {
+                    closeComposer()
+                } label: {
+                    Text(environment.copy.cancel)
+                        .font(.subheadline.weight(.bold))
+                        .foregroundStyle(composerSecondaryTextColor)
+                }
+                .buttonStyle(.plain)
+            } else {
+                Color.clear
+                    .frame(width: 1, height: 20)
             }
-            .buttonStyle(.plain)
 
             Spacer(minLength: 0)
 
@@ -1552,6 +1604,12 @@ struct HomeView: View {
             isQuickInputFocused = false
             viewModel.confirmPreview()
             completeInterfaceIntroIfNeeded()
+            if isComposerPrimaryExperience {
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.16) {
+                    openComposer(selectionMode: false)
+                }
+                return
+            }
             closeComposer()
             return
         }
@@ -1584,6 +1642,11 @@ struct HomeView: View {
     }
 
     private func closeComposer() {
+        guard isComposerPrimaryExperience == false else {
+            restoreComposerFocus()
+            return
+        }
+
         let shouldCompleteInterfaceIntroOnClose = isInterfaceIntroActive
         cancelParserDemo(transferFocusToUser: false, clearsInput: true)
         focusComposerWorkItem?.cancel()
@@ -1610,6 +1673,54 @@ struct HomeView: View {
         hasParserDemoRun = true
         isParserDemoHintVisible = true
         parserDemoHintTrigger += 1
+    }
+
+    private func activateComposerPrimaryExperienceIfNeeded() {
+        guard isComposerPrimaryExperience else { return }
+        openComposer(selectionMode: false)
+        scheduleInitialComposerDemoIfNeeded()
+    }
+
+    private func restoreComposerFocus() {
+        guard isComposerPresented else {
+            openComposer(selectionMode: false)
+            return
+        }
+
+        isQuickInputFocused = true
+    }
+
+    private func scheduleInitialComposerDemoIfNeeded() {
+        guard hasInitialComposerDemoRun == false else { return }
+        guard isInterfaceIntroActive == false else { return }
+        guard viewModel.rawInput.isEmpty else { return }
+
+        hasInitialComposerDemoRun = true
+        isParserDemoRunning = true
+        parserDemoTask?.cancel()
+        parserDemoTask = Task {
+            try? await Task.sleep(for: .milliseconds(450))
+            guard Task.isCancelled == false else { return }
+
+            await MainActor.run {
+                isParserDemoRunning = true
+            }
+
+            await runParserDemoEntry(text: "150 кофе")
+            guard Task.isCancelled == false else { return }
+            try? await Task.sleep(for: .milliseconds(850))
+
+            await clearParserDemoInput()
+
+            guard Task.isCancelled == false else { return }
+            await MainActor.run {
+                isParserDemoRunning = false
+                isApplyingParserDemoInput = false
+                parserDemoExpectedInput = nil
+                viewModel.selectKindAndContinue(.expense)
+                isQuickInputFocused = true
+            }
+        }
     }
 
     private func scheduleParserDemoAfterHint() {

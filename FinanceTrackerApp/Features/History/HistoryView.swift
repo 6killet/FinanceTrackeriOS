@@ -76,11 +76,16 @@ struct HistoryView: View {
                         .zIndex(1)
                 }
 
-                AnalyzeTopHeader(currentScreen: .history)
+                Text(environment.copy.history)
+                    .font(.system(size: 17, weight: .black, design: .rounded))
+                    .foregroundStyle(Color.primary.opacity(0.98))
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.82)
+                    .frame(height: menuHeight)
+                    .frame(maxWidth: .infinity, alignment: .center)
                     .padding(.horizontal, AnalyzeScreenLayout.horizontalPadding)
                     .padding(.top, headerTopPadding)
                     .padding(.bottom, AnalyzeScreenLayout.menuBottomSpacing)
-                    .frame(maxWidth: .infinity, alignment: .leading)
                     .zIndex(2)
 
                 if let editingDraft {
