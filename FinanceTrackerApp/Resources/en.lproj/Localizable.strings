@@ -91,6 +91,7 @@
 "home.input_format_hint" = "Format: 150 coffee";
 "home.automatic_category_hint" = "Write how much you spent and on what";
 "home.automatic_income_category_hint" = "Write how much you received and for what";
+"home.auto_category_title" = "Auto-category";
 "home.iggu_saved_transaction_toast" = "%@ %@, recorded";
 "home.quick_categories" = "Quick categories";
 "home.recent_categories" = "Recent categories";

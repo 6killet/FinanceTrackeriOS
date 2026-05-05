@@ -10,6 +10,8 @@ struct HomeView: View {
     @State private var streakCardMessage = ""
     @State private var igguMessageAnimationTrigger = 0
     @State private var keyboardHeight: CGFloat = 0
+    @State private var isComposerVisible = false
+    @State private var composerEntranceOffset: CGFloat = -18
     @State private var usesSelectionMode = false
     @State private var promptShimmerOffset: CGFloat = -220
     @State private var onboardingCTAAccentOpacity: CGFloat = 0.2
@@ -32,9 +34,8 @@ struct HomeView: View {
     @State private var validationBannerStyle: ComposerBannerStyle = .warning
     @State private var isValidationBannerVisible = false
     @State private var focusComposerWorkItem: DispatchWorkItem?
+    @State private var revealComposerWorkItem: DispatchWorkItem?
     @State private var onboardingGlowTask: Task<Void, Never>?
-    @State private var inputWarmupTrigger = 0
-    @State private var hasScheduledInputWarmup = false
     @State private var isAddingCategoryFromDropdown = false
     @State private var newCategoryName = ""
     @State private var newCategoryIcon = "square.grid.2x2.fill"
@@ -83,15 +84,6 @@ struct HomeView: View {
                 }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .overlay {
-            HiddenKeyboardWarmupView(
-                trigger: inputWarmupTrigger,
-                isEnabled: shouldRunInputWarmup
-            )
-            .frame(width: 0, height: 0)
-            .allowsHitTesting(false)
-            .accessibilityHidden(true)
-        }
         .overlay(alignment: .top) {
             GeometryReader { proxy in
                 VStack(spacing: 12) {
@@ -112,10 +104,13 @@ struct HomeView: View {
                     .padding(.horizontal, 18)
                     .padding(.bottom, bottomPadding)
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
-                    .offset(y: isComposerPresented ? 0 : 420)
-                    .opacity(isComposerPresented ? 1 : 0)
+                    .offset(y: isComposerPresented ? composerEntranceOffset : 420)
+                    .opacity(isComposerVisible ? 1 : 0)
                     .allowsHitTesting(isComposerPresented)
                     .animation(.spring(response: 0.2, dampingFraction: 0.92), value: isComposerPresented)
+                    .animation(.easeOut(duration: 0.16), value: isComposerVisible)
+                    .animation(.spring(response: 0.28, dampingFraction: 0.9), value: composerEntranceOffset)
+                    .animation(.easeOut(duration: 0.22), value: keyboardHeight)
 
                 if let savedTransactionToastText {
                     IgguSavedTransactionToast(
@@ -185,10 +180,18 @@ struct HomeView: View {
                 let frame = notification.userInfo?[UIResponder.keyboardFrameEndUserInfoKey] as? CGRect
             else { return }
 
-            keyboardHeight = frame.height
+            withAnimation(keyboardAnimation(from: notification)) {
+                keyboardHeight = frame.height
+            }
+            revealComposerEntrance()
         }
         .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillHideNotification)) { _ in
-            keyboardHeight = 0
+            withAnimation(.easeOut(duration: 0.18)) {
+                keyboardHeight = 0
+            }
+        }
+        .onReceive(NotificationCenter.default.publisher(for: UIApplication.willResignActiveNotification)) { _ in
+            preserveComposerForSceneTransitionIfNeeded()
         }
         .onChange(of: environment.scenePhase) { _, newPhase in
             guard newPhase != .active else {
@@ -196,7 +199,7 @@ struct HomeView: View {
                 return
             }
 
-            enterHibernationMode()
+            preserveComposerForSceneTransitionIfNeeded()
         }
         .onAppear {
             viewModel.syncAvailableCurrencies(
@@ -209,7 +212,6 @@ struct HomeView: View {
                 triggerIgguMessageAnimation()
             }
             startOnboardingCTAGlowIfNeeded()
-            scheduleInputWarmupIfNeeded()
             activateComposerPrimaryExperienceIfNeeded()
         }
         .onChange(of: environment.activeCurrencies) { _, newCurrencies in
@@ -263,7 +265,6 @@ struct HomeView: View {
         .onChange(of: environment.router.selectedScreen) { _, _ in
             startOnboardingCTAGlowIfNeeded()
             updateInterfaceIntroPulse()
-            scheduleInputWarmupIfNeeded()
             if isHomeScreenActive == false {
                 dismissComposerKeyboard()
             }
@@ -740,6 +741,8 @@ struct HomeView: View {
 
             composerParserPreviewSlot
 
+            composerCategoryDropdownSlot
+
             if let suggestedCategoryDraft = viewModel.suggestedCategoryDraft {
                 suggestedCategoryBanner(for: suggestedCategoryDraft)
             }
@@ -1031,11 +1034,19 @@ struct HomeView: View {
 
     private var composerCategoriesDropdownButton: some View {
         let selectedCategory = viewModel.selectedCategory
-        let categoryColor = selectedCategory.map { Color(hex: $0.colorHex) } ?? AppPalette.teal
+        let isInputEmpty = viewModel.rawInput.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        let shouldShowAutoCategory = isInputEmpty && viewModel.hasManualCategoryOverride == false
+        let displayedCategory = shouldShowAutoCategory ? nil : selectedCategory
+        let categoryColor = displayedCategory.map { Color(hex: $0.colorHex) } ?? AppPalette.teal
+        let categoryTitle = shouldShowAutoCategory
+            ? environment.copy.autoCategoryTitle
+            : displayedCategory.map { environment.copy.localizedCategoryName($0.name) } ?? environment.copy.categoryTitle
 
         return Button {
-            withAnimation(.spring(response: 0.24, dampingFraction: 0.9)) {
-                viewModel.isRecentCategoriesExpanded.toggle()
+            if viewModel.isRecentCategoriesExpanded {
+                dismissCategoryDropdown()
+            } else {
+                openCategoryDropdown()
             }
         } label: {
             HStack(spacing: 12) {
@@ -1043,7 +1054,7 @@ struct HomeView: View {
                     Circle()
                         .fill(categoryColor.opacity(0.16))
 
-                    Image(systemName: selectedCategory?.icon ?? "square.grid.2x2")
+                    Image(systemName: displayedCategory?.icon ?? "square.grid.2x2")
                         .font(.headline.weight(.bold))
                         .foregroundStyle(categoryColor)
                 }
@@ -1054,7 +1065,7 @@ struct HomeView: View {
                         .font(.caption.weight(.bold))
                         .foregroundStyle(composerSecondaryTextColor)
 
-                    Text(selectedCategory.map { environment.copy.localizedCategoryName($0.name) } ?? environment.copy.categoryTitle)
+                    Text(categoryTitle)
                         .font(isOnboardingComposerCompact ? .subheadline.weight(.bold) : .headline.weight(.bold))
                         .foregroundStyle(composerPrimaryTextColor)
                         .lineLimit(1)
@@ -1070,7 +1081,7 @@ struct HomeView: View {
             }
             .padding(.horizontal, 14)
             .frame(maxWidth: .infinity)
-            .frame(height: isOnboardingComposerCompact ? 50 : 58)
+            .frame(height: composerCategoryDropdownButtonHeight)
             .background(
                 RoundedRectangle(cornerRadius: 18, style: .continuous)
                     .fill(Color.white.opacity(0.68))
@@ -1111,8 +1122,10 @@ struct HomeView: View {
         VStack(spacing: 10) {
             ScrollView(.vertical, showsIndicators: true) {
                 VStack(spacing: 8) {
-                    ForEach(composerDropdownCategories) { category in
-                        composerOverflowCategoryRow(for: category)
+                    LazyVGrid(columns: composerCategoryGridColumns, spacing: 8) {
+                        ForEach(composerDropdownCategories) { category in
+                            composerOverflowCategoryTile(for: category)
+                        }
                     }
 
                     composerAddCategoryRow
@@ -1139,27 +1152,26 @@ struct HomeView: View {
             : viewModel.dropdownCategoriesForSelectedKind
     }
 
-    private func composerOverflowCategoryRow(for category: Category) -> some View {
+    private func composerOverflowCategoryTile(for category: Category) -> some View {
         let categoryColor = Color(hex: category.colorHex)
 
         return Button {
             viewModel.selectCategory(category)
+            dismissCategoryDropdown()
         } label: {
-            HStack(spacing: 10) {
+            VStack(spacing: 6) {
                 Image(systemName: category.icon)
                     .font(.headline.weight(.bold))
                     .frame(width: 24, height: 24)
 
                 Text(environment.copy.localizedCategoryName(category.name))
-                    .font(.subheadline.weight(.bold))
+                    .font(.caption.weight(.bold))
                     .lineLimit(1)
-
-                Spacer(minLength: 0)
+                    .minimumScaleFactor(0.78)
             }
             .foregroundStyle(.white)
-            .padding(.horizontal, 14)
             .frame(maxWidth: .infinity)
-            .frame(height: composerOverflowRowHeight)
+            .frame(height: composerOverflowCategoryTileHeight)
             .background(
                 RoundedRectangle(cornerRadius: 18, style: .continuous)
                     .fill(categoryColor.opacity(0.86))
@@ -1483,10 +1495,8 @@ struct HomeView: View {
     }
 
     private func restoreComposerInputFocus() {
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.08) {
-            guard isComposerPresented else { return }
-            isQuickInputFocused = true
-        }
+        focusComposerInputWithRetries()
+        scheduleComposerRevealFallback()
     }
 
     private func composerKindButton(title: String, kind: QuickTransactionKind, tint: Color) -> some View {
@@ -1517,56 +1527,26 @@ struct HomeView: View {
 
     @ViewBuilder
     private var composerParserPreviewSlot: some View {
-        ZStack {
-            if let parserPreview = viewModel.parserPreview {
-                Button {
-                    openCategoryDropdown()
-                } label: {
-                    liveParserLine(for: parserPreview)
-                }
-                .buttonStyle(.plain)
-                .contentShape(Rectangle())
+        if let parserPreview = viewModel.parserPreview {
+            liveParserLine(for: parserPreview)
                 .frame(maxWidth: .infinity)
+                .frame(height: isOnboardingComposerCompact ? 28 : 34)
                 .transition(.opacity)
-            } else if shouldShowAutomaticCategoryHint {
-                Button {
-                    openCategoryDropdown()
-                } label: {
-                    Text(automaticCategoryHintText)
-                        .font(isOnboardingComposerCompact ? .caption2.weight(.bold) : .caption.weight(.bold))
-                        .foregroundStyle(composerSecondaryTextColor)
-                        .multilineTextAlignment(.center)
-                        .lineLimit(2)
-                        .minimumScaleFactor(0.82)
-                        .frame(maxWidth: .infinity)
-                }
-                .buttonStyle(.plain)
-                .contentShape(Rectangle())
-                .transition(.opacity)
-            }
         }
-        .frame(maxWidth: .infinity)
-        .frame(height: isOnboardingComposerCompact ? 44 : 52)
+    }
+
+    private var composerCategoryDropdownSlot: some View {
+        composerCategoriesDropdownButton
         .overlay(alignment: .topTrailing) {
             if viewModel.isRecentCategoriesExpanded {
                 composerOverflowCategoriesPanel
                     .frame(maxWidth: .infinity)
-                    .offset(y: -(composerOverflowPanelHeight + 8))
+                    .offset(y: composerCategoryDropdownButtonHeight - composerOverflowPanelHeight)
                     .transition(.scale(scale: 0.96, anchor: .bottomTrailing).combined(with: .opacity))
                     .zIndex(4)
             }
         }
         .zIndex(4)
-    }
-
-    private var shouldShowAutomaticCategoryHint: Bool {
-        viewModel.rawInput.isEmpty && viewModel.parserPreview == nil
-    }
-
-    private var automaticCategoryHintText: String {
-        viewModel.selectedKind == .income
-            ? environment.copy.automaticIncomeCategoryHint
-            : environment.copy.automaticCategoryHint
     }
 
     private func liveParserLine(for preview: HomeParserPreview) -> some View {
@@ -1708,6 +1688,11 @@ struct HomeView: View {
         return keyboardLift + 22
     }
 
+    private func keyboardAnimation(from notification: Notification) -> Animation {
+        let duration = notification.userInfo?[UIResponder.keyboardAnimationDurationUserInfoKey] as? Double
+        return .easeOut(duration: duration ?? 0.22)
+    }
+
     private func handleKeyboardSubmit() {
         cancelParserDemo(transferFocusToUser: true, clearsInput: false)
         if viewModel.canSave {
@@ -1759,8 +1744,12 @@ struct HomeView: View {
 
     private func openComposer(selectionMode: Bool) {
         focusComposerWorkItem?.cancel()
+        revealComposerWorkItem?.cancel()
         refreshQuickAddCTA()
         usesSelectionMode = selectionMode
+        isQuickInputFocused = false
+        isComposerVisible = false
+        composerEntranceOffset = -18
         withAnimation(.spring(response: 0.2, dampingFraction: 0.92)) {
             isComposerPresented = true
         }
@@ -1774,11 +1763,12 @@ struct HomeView: View {
         }
 
         let focusWorkItem = DispatchWorkItem {
-            guard isComposerPresented else { return }
-            isQuickInputFocused = true
+            focusComposerInputWithRetries()
         }
         focusComposerWorkItem = focusWorkItem
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.12, execute: focusWorkItem)
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.18, execute: focusWorkItem)
+
+        scheduleComposerRevealFallback()
     }
 
     private func closeComposer() {
@@ -1790,11 +1780,14 @@ struct HomeView: View {
         let shouldCompleteInterfaceIntroOnClose = isInterfaceIntroActive
         cancelParserDemo(transferFocusToUser: false, clearsInput: true)
         focusComposerWorkItem?.cancel()
+        revealComposerWorkItem?.cancel()
         focusComposerWorkItem = nil
+        revealComposerWorkItem = nil
         viewModel.dismissComposer()
         isQuickInputFocused = false
         isNewCategoryNameFocused = false
         withAnimation(.spring(response: 0.2, dampingFraction: 0.92)) {
+            isComposerVisible = false
             isComposerPresented = false
         }
         usesSelectionMode = false
@@ -1827,7 +1820,8 @@ struct HomeView: View {
             return
         }
 
-        isQuickInputFocused = true
+        focusComposerInputWithRetries()
+        scheduleComposerRevealFallback()
     }
 
     private func dismissComposerKeyboard() {
@@ -1837,37 +1831,50 @@ struct HomeView: View {
         isNewCategoryNameFocused = false
     }
 
-    private func scheduleInitialComposerDemoIfNeeded() {
-        guard hasInitialComposerDemoRun == false else { return }
-        guard isInterfaceIntroActive == false else { return }
-        guard viewModel.rawInput.isEmpty else { return }
+    private func revealComposerEntrance() {
+        guard isComposerPresented else { return }
 
-        hasInitialComposerDemoRun = true
-        isParserDemoRunning = true
-        parserDemoTask?.cancel()
-        parserDemoTask = Task {
-            try? await Task.sleep(for: .milliseconds(450))
-            guard Task.isCancelled == false else { return }
+        revealComposerWorkItem?.cancel()
+        revealComposerWorkItem = nil
 
-            await MainActor.run {
-                isParserDemoRunning = true
-            }
+        guard isComposerVisible == false else {
+            composerEntranceOffset = 0
+            return
+        }
 
-            await runParserDemoEntry(text: "150 кофе")
-            guard Task.isCancelled == false else { return }
-            try? await Task.sleep(for: .milliseconds(850))
+        composerEntranceOffset = -18
+        withAnimation(.spring(response: 0.28, dampingFraction: 0.9)) {
+            isComposerVisible = true
+            composerEntranceOffset = 0
+        }
+    }
 
-            await clearParserDemoInput()
+    private func scheduleComposerRevealFallback() {
+        revealComposerWorkItem?.cancel()
 
-            guard Task.isCancelled == false else { return }
-            await MainActor.run {
-                isParserDemoRunning = false
-                isApplyingParserDemoInput = false
-                parserDemoExpectedInput = nil
-                viewModel.selectKindAndContinue(.expense)
+        let revealWorkItem = DispatchWorkItem {
+            revealComposerEntrance()
+        }
+        revealComposerWorkItem = revealWorkItem
+        DispatchQueue.main.asyncAfter(
+            deadline: .now() + (keyboardHeight > 0 ? 0.08 : 0.55),
+            execute: revealWorkItem
+        )
+    }
+
+    private func focusComposerInputWithRetries() {
+        guard isComposerPresented, environment.router.selectedScreen == .home else { return }
+
+        [0.08, 0.28, 0.55].forEach { delay in
+            DispatchQueue.main.asyncAfter(deadline: .now() + delay) {
+                guard isComposerPresented, environment.router.selectedScreen == .home else { return }
                 isQuickInputFocused = true
             }
         }
+    }
+
+    private func scheduleInitialComposerDemoIfNeeded() {
+        hasInitialComposerDemoRun = true
     }
 
     private func scheduleParserDemoAfterHint() {
@@ -1978,17 +1985,20 @@ struct HomeView: View {
         }
     }
 
-    private func enterHibernationMode() {
-        cancelParserDemo(transferFocusToUser: false, clearsInput: true)
+    private func preserveComposerForSceneTransitionIfNeeded() {
+        guard isComposerPresented, environment.router.selectedScreen == .home else { return }
+
+        pauseComposerAnimationWork()
+    }
+
+    private func pauseComposerAnimationWork() {
+        cancelParserDemo(transferFocusToUser: false, clearsInput: false)
         onboardingGlowTask?.cancel()
         onboardingGlowTask = nil
         focusComposerWorkItem?.cancel()
+        revealComposerWorkItem?.cancel()
         focusComposerWorkItem = nil
-        keyboardHeight = 0
-        isQuickInputFocused = false
-        isValidationBannerVisible = false
-        validationBannerText = nil
-        viewModel.dismissComposer()
+        revealComposerWorkItem = nil
     }
 
     private func restoreComposerAfterActivationIfNeeded() {
@@ -2115,10 +2125,6 @@ struct HomeView: View {
         isOnboardingComposerCompact ? .subheadline.weight(.bold) : .headline.weight(.bold)
     }
 
-    private var shouldRunInputWarmup: Bool {
-        isHomeScreenActive && hasScheduledInputWarmup
-    }
-
     private var composerPrimaryTextColor: Color {
         colorScheme == .dark ? Color.black.opacity(0.84) : Color.primary.opacity(0.88)
     }
@@ -2215,8 +2221,8 @@ struct HomeView: View {
     }
 
     private var composerOverflowPanelHeight: CGFloat {
-        let availableCategoryRows = composerDropdownCategories.count
-        let visibleCategoryRows = availableCategoryRows == 0
+        let availableCategoryRows = Int(ceil(Double(composerDropdownCategories.count) / 2.0))
+        let visibleCategoryRows = composerDropdownCategories.isEmpty
             ? 0
             : min(max(availableCategoryRows, 2), 3)
         let addRowCount = 1
@@ -2224,13 +2230,29 @@ struct HomeView: View {
         let rowSpacing: CGFloat = 6
         let verticalPadding: CGFloat = 16
 
-        return CGFloat(visibleRows) * composerOverflowRowHeight
+        return CGFloat(visibleCategoryRows) * composerOverflowCategoryTileHeight
+            + CGFloat(addRowCount) * composerOverflowRowHeight
             + CGFloat(max(visibleRows - 1, 0)) * rowSpacing
             + verticalPadding
     }
 
     private var composerOverflowRowHeight: CGFloat {
         42
+    }
+
+    private var composerCategoryDropdownButtonHeight: CGFloat {
+        isOnboardingComposerCompact ? 50 : 58
+    }
+
+    private var composerOverflowCategoryTileHeight: CGFloat {
+        isOnboardingComposerCompact ? 54 : 62
+    }
+
+    private var composerCategoryGridColumns: [GridItem] {
+        [
+            GridItem(.flexible(), spacing: 8),
+            GridItem(.flexible(), spacing: 8)
+        ]
     }
 
     private var composerCategoryTileWidth: CGFloat {
@@ -2304,18 +2326,6 @@ struct HomeView: View {
 
     private func triggerIgguMessageAnimation() {
         igguMessageAnimationTrigger += 1
-    }
-
-    private func scheduleInputWarmupIfNeeded() {
-        guard hasScheduledInputWarmup == false else { return }
-        guard isHomeScreenActive else { return }
-
-        hasScheduledInputWarmup = true
-
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) {
-            guard hasScheduledInputWarmup, isHomeScreenActive else { return }
-            inputWarmupTrigger += 1
-        }
     }
 
     private func igguMessageFontSize(screenHeight: CGFloat, text: String) -> CGFloat {
@@ -2559,72 +2569,6 @@ private struct IgguSavedTransactionToast: View {
         case waiting
         case dismissed
     }
-}
-
-private struct HiddenKeyboardWarmupView: UIViewRepresentable {
-    let trigger: Int
-    let isEnabled: Bool
-
-    func makeCoordinator() -> Coordinator {
-        Coordinator()
-    }
-
-    func makeUIView(context: Context) -> UIView {
-        let view = UIView(frame: .zero)
-        view.isUserInteractionEnabled = false
-
-        let textField = context.coordinator.textField
-        textField.alpha = 0.001
-        textField.tintColor = .clear
-        textField.textColor = .clear
-        textField.backgroundColor = .clear
-        textField.autocorrectionType = .no
-        textField.spellCheckingType = .no
-        textField.autocapitalizationType = .none
-        textField.keyboardType = .default
-        textField.returnKeyType = .done
-        textField.isAccessibilityElement = false
-        view.addSubview(textField)
-
-        return view
-    }
-
-    func updateUIView(_ uiView: UIView, context: Context) {
-        guard isEnabled else { return }
-        guard context.coordinator.lastTrigger != trigger else { return }
-
-        context.coordinator.lastTrigger = trigger
-        context.coordinator.runWarmup()
-    }
-
-    final class Coordinator {
-        let textField = UITextField(frame: .zero)
-        let dummyInputView = UIView(frame: CGRect(x: 0, y: 0, width: 1, height: 1))
-        var lastTrigger = 0
-        private var isRunning = false
-
-        init() {
-            dummyInputView.backgroundColor = .clear
-            textField.inputView = dummyInputView
-        }
-
-        func runWarmup() {
-            guard isRunning == false else { return }
-            isRunning = true
-
-            DispatchQueue.main.async { [weak self] in
-                guard let self else { return }
-                self.textField.becomeFirstResponder()
-
-                DispatchQueue.main.asyncAfter(deadline: .now() + 0.08) { [weak self] in
-                    guard let self else { return }
-                    self.textField.resignFirstResponder()
-                    self.isRunning = false
-                }
-            }
-        }
-    }
-
 }
 
 private enum ComposerBannerStyle {

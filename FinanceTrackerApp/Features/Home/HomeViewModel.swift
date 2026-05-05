@@ -106,6 +106,7 @@ final class HomeViewModel: ObservableObject {
     }
     @Published var hasCustomTransactionDate = false
     @Published var isRecentCategoriesExpanded = false
+    @Published private(set) var hasManualCategoryOverride = false
     @Published private(set) var availableCurrencies: [String]
     @Published private(set) var recentCategories: [Category] = []
 
@@ -117,7 +118,6 @@ final class HomeViewModel: ObservableObject {
     private var allCategories: [Category]
     private let parser = TransactionParser()
     private var cancellables: Set<AnyCancellable> = []
-    private var hasManualCategoryOverride = false
     private var parserMatchedCategoryID: UUID?
     private var currentAliasCandidates: [String] = []
     private var learnedAliases: [CategoryAlias]
