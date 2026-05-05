@@ -42,6 +42,8 @@ struct HomeView: View {
     @State private var newCategoryCustomColor = Color(hex: "#2A9D8F")
     @State private var isTransactionDateEditorPresented = false
     @State private var transactionDateDraft = Date()
+    @State private var savedTransactionToastText: String?
+    @State private var savedTransactionToastTrigger = 0
     @FocusState private var isQuickInputFocused: Bool
     @FocusState private var isNewCategoryNameFocused: Bool
 
@@ -114,6 +116,18 @@ struct HomeView: View {
                     .opacity(isComposerPresented ? 1 : 0)
                     .allowsHitTesting(isComposerPresented)
                     .animation(.spring(response: 0.2, dampingFraction: 0.92), value: isComposerPresented)
+
+                if let savedTransactionToastText {
+                    IgguSavedTransactionToast(
+                        text: savedTransactionToastText,
+                        trigger: savedTransactionToastTrigger,
+                        bottomPadding: bottomPadding + composerPanelPadding
+                    ) {
+                        hideSavedTransactionToast()
+                    }
+                    .transition(.move(edge: .bottom).combined(with: .opacity))
+                    .zIndex(20)
+                }
 
                 if isParserDemoHintVisible {
                     parserDemoHint
@@ -1596,9 +1610,13 @@ struct HomeView: View {
 
     private var previewActionRow: some View {
         Button {
-            viewModel.confirmPreview()
-            completeInterfaceIntroIfNeeded()
-            closeComposer()
+            if let savedTransaction = viewModel.confirmPreview() {
+                showSavedTransactionToast(for: savedTransaction)
+                completeInterfaceIntroIfNeeded()
+                closeComposer()
+            } else {
+                showValidationFeedback()
+            }
         } label: {
             Text(environment.copy.previewConfirm)
                 .font(.headline.weight(.bold))
@@ -1685,19 +1703,49 @@ struct HomeView: View {
         cancelParserDemo(transferFocusToUser: true, clearsInput: false)
         if viewModel.canSave {
             isQuickInputFocused = false
-            viewModel.confirmPreview()
-            completeInterfaceIntroIfNeeded()
-            if isComposerPrimaryExperience {
-                DispatchQueue.main.asyncAfter(deadline: .now() + 0.16) {
-                    openComposer(selectionMode: false)
+            if let savedTransaction = viewModel.confirmPreview() {
+                showSavedTransactionToast(for: savedTransaction)
+                completeInterfaceIntroIfNeeded()
+                if isComposerPrimaryExperience {
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.16) {
+                        openComposer(selectionMode: false)
+                    }
+                    return
                 }
+                closeComposer()
                 return
             }
-            closeComposer()
-            return
         }
 
         showValidationFeedback()
+    }
+
+    private func showSavedTransactionToast(for transaction: Transaction) {
+        let categoryTitle = environment.copy.localizedCategoryName(transaction.category.name)
+        let amountText = savedTransactionToastAmountText(for: transaction)
+        savedTransactionToastText = environment.copy.igguSavedTransactionToast(
+            amount: amountText,
+            category: categoryTitle
+        )
+        savedTransactionToastTrigger += 1
+    }
+
+    private func hideSavedTransactionToast() {
+        withAnimation(.easeOut(duration: 0.14)) {
+            savedTransactionToastText = nil
+        }
+    }
+
+    private func savedTransactionToastAmountText(for transaction: Transaction) -> String {
+        let number = NSDecimalNumber(decimal: transaction.amount)
+        let formatter = NumberFormatter()
+        formatter.locale = Locale(identifier: environment.appLanguage.localeIdentifier)
+        formatter.numberStyle = .decimal
+        formatter.minimumFractionDigits = 0
+        formatter.maximumFractionDigits = 2
+
+        let amount = formatter.string(from: number) ?? "\(transaction.amount)"
+        return "\(amount) \(transaction.currencyCode)"
     }
 
     private func openComposer(selectionMode: Bool) {
@@ -2373,6 +2421,134 @@ private struct HomeInterfaceIntroTypewriterText: View {
         }
 
         return 40
+    }
+}
+
+private struct IgguSavedTransactionToast: View {
+    let text: String
+    let trigger: Int
+    let bottomPadding: CGFloat
+    let onDismiss: () -> Void
+
+    @State private var displayedText = ""
+    @State private var phase: Phase = .typing
+    @State private var dismissTask: Task<Void, Never>?
+
+    var body: some View {
+        GeometryReader { _ in
+            ZStack(alignment: .bottom) {
+                Color.clear
+                    .contentShape(Rectangle())
+                    .ignoresSafeArea()
+                    .onTapGesture {
+                        handleTap()
+                    }
+
+                toastCard
+                    .padding(.horizontal, 18)
+                    .padding(.bottom, bottomPadding)
+            }
+        }
+        .task(id: "\(trigger)-\(text)") {
+            await runTypingAnimation()
+        }
+        .onDisappear {
+            dismissTask?.cancel()
+            dismissTask = nil
+        }
+    }
+
+    private var toastCard: some View {
+        HStack(alignment: .center, spacing: 12) {
+            IguanaReplyMark()
+                .frame(width: 34, height: 34)
+
+            Text(displayedText)
+                .font(.system(size: 17, weight: .black, design: .rounded))
+                .foregroundStyle(Color(red: 0.12, green: 0.20, blue: 0.17))
+                .lineLimit(2)
+                .minimumScaleFactor(0.82)
+                .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .padding(.horizontal, 16)
+        .padding(.vertical, 14)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(
+            RoundedRectangle(cornerRadius: 24, style: .continuous)
+                .fill(Color.white.opacity(0.92))
+        )
+        .overlay(
+            RoundedRectangle(cornerRadius: 24, style: .continuous)
+                .stroke(Color.white.opacity(0.82), lineWidth: 1)
+        )
+        .shadow(color: AppPalette.orange.opacity(0.16), radius: 22, x: 0, y: 12)
+    }
+
+    @MainActor
+    private func runTypingAnimation() async {
+        dismissTask?.cancel()
+        dismissTask = nil
+        displayedText = ""
+        phase = .typing
+
+        for character in text {
+            guard Task.isCancelled == false, phase == .typing else { return }
+            displayedText.append(character)
+            try? await Task.sleep(for: .milliseconds(delay(for: character)))
+        }
+
+        guard Task.isCancelled == false, phase == .typing else { return }
+        phase = .waiting
+        scheduleDismissDelay()
+    }
+
+    @MainActor
+    private func handleTap() {
+        switch phase {
+        case .typing:
+            displayedText = text
+            phase = .waiting
+            scheduleDismissDelay()
+        case .waiting:
+            dismissTask?.cancel()
+            dismissTask = nil
+            phase = .dismissed
+            onDismiss()
+        case .dismissed:
+            break
+        }
+    }
+
+    @MainActor
+    private func scheduleDismissDelay() {
+        dismissTask?.cancel()
+        dismissTask = Task {
+            try? await Task.sleep(for: .milliseconds(1500))
+            guard Task.isCancelled == false else { return }
+            await MainActor.run {
+                guard phase == .waiting else { return }
+                phase = .dismissed
+                onDismiss()
+            }
+        }
+    }
+
+    private func delay(for character: Character) -> UInt64 {
+        if character.isWhitespace {
+            return 45
+        }
+
+        if [".", ",", "-", "!", "?", ":", ";"].contains(String(character)) {
+            return 120
+        }
+
+        return 28
+    }
+
+    private enum Phase {
+        case typing
+        case waiting
+        case dismissed
     }
 }
 

@@ -33,30 +33,53 @@ final class SQLiteTransactionRepository: TransactionRepository {
         }
     }
 
-    func add(_ transaction: Transaction) {
-        persist(transaction)
+    @discardableResult
+    func add(_ transaction: Transaction) -> Transaction {
+        do {
+            try insert(transaction)
+            return transaction
+        } catch {
+            let fallbackTransaction = Transaction(
+                type: transaction.type,
+                amount: transaction.amount,
+                currencyCode: transaction.currencyCode,
+                category: transaction.category,
+                note: transaction.note,
+                createdAt: transaction.createdAt
+            )
+
+            do {
+                try insert(fallbackTransaction)
+                return fallbackTransaction
+            } catch {
+                debugPrint("Failed to add transaction: \(error)")
+                return transaction
+            }
+        }
     }
 
     func update(_ transaction: Transaction) {
-        persist(transaction)
-    }
-
-    private func persist(_ transaction: Transaction) {
         do {
             try database.withStatement(
                 """
-                INSERT OR REPLACE INTO transactions (
-                    id, type, amount, currency_code, category_id, category_name, category_icon, category_color_hex, note, created_at
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
+                UPDATE transactions
+                SET type = ?,
+                    amount = ?,
+                    currency_code = ?,
+                    category_id = ?,
+                    category_name = ?,
+                    category_icon = ?,
+                    category_color_hex = ?,
+                    note = ?,
+                    created_at = ?
+                WHERE id = ?;
                 """
             ) { statement in
-                try bind(transaction: transaction, to: statement)
-                guard sqlite3_step(statement) == SQLITE_DONE else {
-                    throw SQLiteDatabase.DatabaseError.stepFailed("Failed to save transaction")
-                }
+                try bindUpdate(transaction: transaction, to: statement)
+                try database.stepDone(statement, message: "Failed to update transaction")
             }
         } catch {
-            assertionFailure("Failed to save transaction: \(error)")
+            assertionFailure("Failed to update transaction: \(error)")
         }
     }
 
@@ -64,9 +87,7 @@ final class SQLiteTransactionRepository: TransactionRepository {
         do {
             try database.withStatement("DELETE FROM transactions WHERE id = ?;") { statement in
                 try database.bind(text: id.uuidString, at: 1, in: statement)
-                guard sqlite3_step(statement) == SQLITE_DONE else {
-                    throw SQLiteDatabase.DatabaseError.stepFailed("Failed to delete transaction")
-                }
+                try database.stepDone(statement, message: "Failed to delete transaction")
             }
         } catch {
             assertionFailure("Failed to delete transaction: \(error)")
@@ -89,20 +110,31 @@ final class SQLiteTransactionRepository: TransactionRepository {
                 for transaction in transactions {
                     try database.withStatement(
                         """
-                        INSERT OR REPLACE INTO transactions (
-                            id, type, amount, currency_code, category_id, category_name, category_icon, category_color_hex, note, created_at
-                        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
+                        INSERT INTO transactions (
+                            id, type, amount, currency_code, category_id, category_name, category_icon, category_color_hex, note, created_at, client_idempotency_key
+                        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
                         """
                     ) { statement in
                         try bind(transaction: transaction, to: statement)
-                        guard sqlite3_step(statement) == SQLITE_DONE else {
-                            throw SQLiteDatabase.DatabaseError.stepFailed("Failed to replace transactions")
-                        }
+                        try database.stepDone(statement, message: "Failed to replace transactions")
                     }
                 }
             }
         } catch {
             assertionFailure("Failed to replace transactions: \(error)")
+        }
+    }
+
+    private func insert(_ transaction: Transaction) throws {
+        try database.withStatement(
+            """
+            INSERT INTO transactions (
+                id, type, amount, currency_code, category_id, category_name, category_icon, category_color_hex, note, created_at, client_idempotency_key
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
+            """
+        ) { statement in
+            try bind(transaction: transaction, to: statement)
+            try database.stepDone(statement, message: "Failed to add transaction")
         }
     }
 
@@ -117,6 +149,20 @@ final class SQLiteTransactionRepository: TransactionRepository {
         try database.bind(text: transaction.category.colorHex, at: 8, in: statement)
         try database.bind(text: transaction.note, at: 9, in: statement)
         try database.bind(double: transaction.createdAt.timeIntervalSince1970, at: 10, in: statement)
+        try database.bind(text: transaction.id.uuidString, at: 11, in: statement)
+    }
+
+    private func bindUpdate(transaction: Transaction, to statement: OpaquePointer?) throws {
+        try database.bind(text: transaction.type.rawValue, at: 1, in: statement)
+        try database.bind(text: NSDecimalNumber(decimal: transaction.amount).stringValue, at: 2, in: statement)
+        try database.bind(text: transaction.currencyCode, at: 3, in: statement)
+        try database.bind(text: transaction.category.id.uuidString, at: 4, in: statement)
+        try database.bind(text: transaction.category.name, at: 5, in: statement)
+        try database.bind(text: transaction.category.icon, at: 6, in: statement)
+        try database.bind(text: transaction.category.colorHex, at: 7, in: statement)
+        try database.bind(text: transaction.note, at: 8, in: statement)
+        try database.bind(double: transaction.createdAt.timeIntervalSince1970, at: 9, in: statement)
+        try database.bind(text: transaction.id.uuidString, at: 10, in: statement)
     }
 
     private func makeTransaction(from statement: OpaquePointer?) -> Transaction {

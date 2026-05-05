@@ -610,6 +610,10 @@ struct AppCopy {
         localized("home.automatic_income_category_hint", fallback: "Write how much you received and for what")
     }
 
+    func igguSavedTransactionToast(amount: String, category: String) -> String {
+        formatted("home.iggu_saved_transaction_toast", fallback: "%@ %@, recorded", amount, category)
+    }
+
     var quickCategories: String {
         localized("home.quick_categories", fallback: "Quick categories")
     }

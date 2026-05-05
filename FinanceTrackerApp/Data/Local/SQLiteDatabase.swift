@@ -3,7 +3,7 @@ import SQLite3
 
 final class SQLiteDatabase {
     private enum SchemaVersion {
-        static let current = 7
+        static let current = 8
     }
 
     enum DatabaseError: Error {
@@ -65,6 +65,12 @@ final class SQLiteDatabase {
             }
 
             return try body(statement)
+        }
+    }
+
+    func stepDone(_ statement: OpaquePointer?, message: String) throws {
+        guard sqlite3_step(statement) == SQLITE_DONE else {
+            throw DatabaseError.stepFailed("\(message): \(lastErrorMessage())")
         }
     }
 
@@ -155,6 +161,11 @@ final class SQLiteDatabase {
                 try migrateToV7()
                 try setSchemaVersion(7)
             }
+
+            if currentVersion < 8 {
+                try migrateToV8()
+                try setSchemaVersion(8)
+            }
         }
     }
 
@@ -170,7 +181,8 @@ final class SQLiteDatabase {
                 category_icon TEXT NOT NULL,
                 category_color_hex TEXT NOT NULL DEFAULT '#2A9D8F',
                 note TEXT NOT NULL,
-                created_at REAL NOT NULL
+                created_at REAL NOT NULL,
+                client_idempotency_key TEXT NOT NULL DEFAULT ''
             );
             """
         )
@@ -252,6 +264,10 @@ final class SQLiteDatabase {
 
     private func migrateToV7() throws {
         try addColumnIfNeeded(table: "streak_state", column: "picture_active_day_keys", definition: "TEXT NOT NULL DEFAULT ''")
+    }
+
+    private func migrateToV8() throws {
+        try addColumnIfNeeded(table: "transactions", column: "client_idempotency_key", definition: "TEXT NOT NULL DEFAULT ''")
     }
 
     private func schemaVersion() throws -> Int {

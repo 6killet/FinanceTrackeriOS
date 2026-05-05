@@ -16,8 +16,24 @@ final class InMemoryTransactionRepository: TransactionRepository {
         transactions.sorted { $0.createdAt > $1.createdAt }
     }
 
-    func add(_ transaction: Transaction) {
-        transactions.append(transaction)
+    @discardableResult
+    func add(_ transaction: Transaction) -> Transaction {
+        let transactionToSave: Transaction
+        if transactions.contains(where: { $0.id == transaction.id }) {
+            transactionToSave = Transaction(
+                type: transaction.type,
+                amount: transaction.amount,
+                currencyCode: transaction.currencyCode,
+                category: transaction.category,
+                note: transaction.note,
+                createdAt: transaction.createdAt
+            )
+        } else {
+            transactionToSave = transaction
+        }
+
+        transactions.append(transactionToSave)
+        return transactionToSave
     }
 
     func update(_ transaction: Transaction) {

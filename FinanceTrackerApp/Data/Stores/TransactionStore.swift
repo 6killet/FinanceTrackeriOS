@@ -46,17 +46,33 @@ final class TransactionStore: ObservableObject {
         streakRepository.save(makeStreak(from: transactions, previousStreak: streakRepository.get()))
     }
 
-    func add(_ transaction: Transaction) {
-        repository.add(transaction)
+    @discardableResult
+    func add(_ transaction: Transaction) -> Transaction {
+        let transactionToSave: Transaction
+        if transactions.contains(where: { $0.id == transaction.id }) {
+            transactionToSave = Transaction(
+                type: transaction.type,
+                amount: transaction.amount,
+                currencyCode: transaction.currencyCode,
+                category: transaction.category,
+                note: transaction.note,
+                createdAt: transaction.createdAt
+            )
+        } else {
+            transactionToSave = transaction
+        }
+
+        let persistedTransaction = repository.add(transactionToSave)
         analyticsStore.track(
             "transaction_created",
             metadata: [
-                "transaction_id": transaction.id.uuidString,
-                "type": transaction.type.rawValue,
-                "category": transaction.category.name
+                "transaction_id": persistedTransaction.id.uuidString,
+                "type": persistedTransaction.type.rawValue,
+                "category": persistedTransaction.category.name
             ]
         )
         load()
+        return persistedTransaction
     }
 
     func delete(id: UUID) {

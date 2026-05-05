@@ -121,6 +121,7 @@ final class HomeViewModel: ObservableObject {
     private var isApplyingParserSuggestedCurrency = false
     private var previewRefreshTask: Task<Void, Never>?
     private var previewRefreshRevision: UInt64 = 0
+    private var previewInput: String?
 
     init(container: DependencyContainer) {
         let user = container.userProfileRepository.get()
@@ -171,7 +172,8 @@ final class HomeViewModel: ObservableObject {
     }
 
     var canSave: Bool {
-        previewTransaction != nil && suggestedCategoryDraft == nil
+        previewTransaction != nil
+            && suggestedCategoryDraft == nil
     }
 
     var streakCount: Int {
@@ -264,21 +266,36 @@ final class HomeViewModel: ObservableObject {
         schedulePreviewRefresh(source: .stateReload)
     }
 
-    func addTransaction() {
+    @discardableResult
+    func addTransaction() -> Transaction? {
         guard let transaction = previewTransaction else {
             insightText = currentCopy.typeAmountFirstMessage
-            return
+            return nil
+        }
+        guard previewInput == rawInput else {
+            insightText = currentCopy.typeAmountFirstMessage
+            return nil
         }
 
-        store.add(transaction)
-        learnAliasIfNeeded(for: transaction)
-        pushRecentCategory(transaction.category)
-        selectedCategoryID = transaction.category.id
+        let savedTransaction = Transaction(
+            type: transaction.type,
+            amount: transaction.amount,
+            currencyCode: transaction.currencyCode,
+            category: transaction.category,
+            note: transaction.note,
+            createdAt: transaction.createdAt
+        )
+
+        let persistedTransaction = store.add(savedTransaction)
+        learnAliasIfNeeded(for: persistedTransaction)
+        pushRecentCategory(persistedTransaction.category)
+        selectedCategoryID = persistedTransaction.category.id
         let updatedTodayCount = todayEntriesCount + 1
         feedbackMessage = feedbackMessage(for: updatedTodayCount)
         insightText = feedbackMessage
         inputText = ""
         previewTransaction = nil
+        previewInput = nil
         suggestedCategoryDraft = nil
         parserMatchedCategoryID = nil
         currentAliasCandidates = []
@@ -286,6 +303,7 @@ final class HomeViewModel: ObservableObject {
         selectedTransactionDate = Date()
         hasCustomTransactionDate = false
         isRecentCategoriesExpanded = false
+        return persistedTransaction
     }
 
     func selectKindAndContinue(_ kind: QuickTransactionKind) {
@@ -301,7 +319,8 @@ final class HomeViewModel: ObservableObject {
         schedulePreviewRefresh(source: .stateReload)
     }
 
-    func confirmPreview() {
+    @discardableResult
+    func confirmPreview() -> Transaction? {
         addTransaction()
     }
 
@@ -408,6 +427,7 @@ final class HomeViewModel: ObservableObject {
     ) {
         previewRefreshTask?.cancel()
         previewRefreshRevision &+= 1
+        previewInput = nil
         let revision = previewRefreshRevision
 
         let input = inputText
@@ -461,6 +481,7 @@ final class HomeViewModel: ObservableObject {
 
         guard let parsingResult else {
             previewTransaction = nil
+            previewInput = nil
             suggestedCategoryDraft = nil
             parserMatchedCategoryID = nil
             currentAliasCandidates = []
@@ -497,6 +518,7 @@ final class HomeViewModel: ObservableObject {
 
         guard let previewCategory = resolvedCategory ?? parsingResult.suggestedCategory else {
             previewTransaction = nil
+            previewInput = nil
             return
         }
 
@@ -516,6 +538,7 @@ final class HomeViewModel: ObservableObject {
             note: parsingResult.note,
             createdAt: min(selectedTransactionDate, Date())
         )
+        previewInput = input
     }
 
     private func applyParserSuggestedType(_ type: TransactionType) {
