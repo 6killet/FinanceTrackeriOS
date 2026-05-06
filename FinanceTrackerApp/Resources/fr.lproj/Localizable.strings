@@ -53,6 +53,16 @@
 "onboarding.initial_message" = "Note simplement tes dépenses.\nCommence par une";
 "onboarding.initial_home_cta" = "Touchez ici pour ajouter votre première dépense";
 "onboarding.initial_composer_hint" = "Saisissez simplement combien vous avez dépensé et pour quoi";
+"onboarding.composer.stage1" = "Écrivez simplement ce que vous avez acheté et pour combien — je m’occupe du reste.";
+"onboarding.composer.stage2" = "Vous pouvez aussi écrire seulement un montant, et je l’enregistrerai dans \"Autre\".";
+"onboarding.composer.stage3" = "Ou écrivez le montant et ce que vous avez acheté, et j’essaierai de trouver la bonne catégorie.";
+"onboarding.composer.try_it" = "Essayez de créer votre première entrée. Écrivez par exemple : 150 café";
+"onboarding.composer.success" = "Félicitations pour votre première entrée !";
+"onboarding.composer.demo.amount" = "150";
+"onboarding.composer.demo.category.1" = "150 café";
+"onboarding.composer.demo.category.2" = "100000 salaire";
+"onboarding.composer.demo.category.3" = "4000 essence";
+"onboarding.composer.demo.category.4" = "12000 achats";
 "home.quick_input_prompt" = "Touchez pour ajouter une dépense";
 "home.tap_to_text" = "TOUCHEZ POUR AJOUTER VOTRE DÉPENSE";
 "home.first_entry_cta" = "AJOUTEZ VOTRE PREMIÈRE ENTRÉE";
@@ -108,6 +118,9 @@
 "common.balance" = "Solde";
 "common.accounts" = "Comptes";
 "common.all_accounts" = "Tous les comptes";
+"account.system.main" = "Compte principal";
+"account.system.extra" = "Supplémentaire";
+"account.system.reserve" = "Réserve";
 "common.currency" = "Devise";
 "common.iggu" = "Iggu";
 "common.on" = "Activé";

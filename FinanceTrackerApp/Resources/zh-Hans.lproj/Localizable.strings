@@ -53,6 +53,16 @@
 "onboarding.initial_message" = "只需记录你的支出。\n先从一笔开始";
 "onboarding.initial_home_cta" = "点这里添加你的第一笔支出";
 "onboarding.initial_composer_hint" = "只要输入花了多少钱、花在什么上面";
+"onboarding.composer.stage1" = "只要写下买了什么、花了多少，我会自己判断。";
+"onboarding.composer.stage2" = "你也可以只写金额，我会把这笔支出记到“其他”。";
+"onboarding.composer.stage3" = "或者写下金额和用途，我会尽量判断应该记到哪里。";
+"onboarding.composer.try_it" = "试着记录第一笔吧。比如输入：150 咖啡";
+"onboarding.composer.success" = "恭喜完成第一笔记录！";
+"onboarding.composer.demo.amount" = "150";
+"onboarding.composer.demo.category.1" = "150 咖啡";
+"onboarding.composer.demo.category.2" = "100000 工资";
+"onboarding.composer.demo.category.3" = "4000 加油";
+"onboarding.composer.demo.category.4" = "12000 购物";
 "home.quick_input_prompt" = "点击添加支出";
 "home.tap_to_text" = "点击添加你的支出";
 "home.first_entry_cta" = "添加你的第一条记录";
@@ -108,6 +118,9 @@
 "common.balance" = "余额";
 "common.accounts" = "账户";
 "common.all_accounts" = "所有账户";
+"account.system.main" = "主账户";
+"account.system.extra" = "额外";
+"account.system.reserve" = "储备";
 "common.currency" = "货币";
 "common.iggu" = "Iggu";
 "common.on" = "开";

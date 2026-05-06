@@ -399,7 +399,7 @@ struct SettingsView: View {
                         .textInputAutocapitalization(.sentences)
                         .autocorrectionDisabled()
                 } else {
-                    Text(account.name)
+                    Text(environment.copy.localizedAccountName(account))
                         .font(.body.weight(.semibold))
                         .foregroundStyle(Color.primary)
                 }
@@ -442,7 +442,7 @@ struct SettingsView: View {
             editingAccountName = ""
         } else {
             editingAccountID = account.id
-            editingAccountName = account.name
+            editingAccountName = environment.copy.localizedAccountName(account)
         }
     }
 

@@ -53,6 +53,16 @@
 "onboarding.initial_message" = "แค่บันทึกรายจ่าย\nเริ่มจากหนึ่งรายการ";
 "onboarding.initial_home_cta" = "แตะตรงนี้เพื่อเพิ่มรายจ่ายแรก";
 "onboarding.initial_composer_hint" = "แค่พิมพ์ว่าจ่ายไปเท่าไรและจ่ายไปกับอะไร";
+"onboarding.composer.stage1" = "แค่พิมพ์ว่าซื้ออะไรและราคาเท่าไร เดี๋ยวฉันจัดการเอง";
+"onboarding.composer.stage2" = "จะพิมพ์แค่จำนวนเงินก็ได้ แล้วฉันจะบันทึกรายจ่ายไว้ใน \"อื่นๆ\"";
+"onboarding.composer.stage3" = "หรือพิมพ์จำนวนเงินและใช้ไปกับอะไร ฉันจะพยายามเลือกหมวดหมู่ให้เอง";
+"onboarding.composer.try_it" = "ลองทำรายการแรกดูสิ เช่นพิมพ์: 150 กาแฟ";
+"onboarding.composer.success" = "ยินดีกับรายการแรกของคุณ!";
+"onboarding.composer.demo.amount" = "150";
+"onboarding.composer.demo.category.1" = "150 กาแฟ";
+"onboarding.composer.demo.category.2" = "100000 เงินเดือน";
+"onboarding.composer.demo.category.3" = "4000 น้ำมัน";
+"onboarding.composer.demo.category.4" = "12000 ช้อปปิ้ง";
 "home.quick_input_prompt" = "แตะเพื่อเพิ่มรายจ่าย";
 "home.tap_to_text" = "แตะเพื่อเพิ่มรายจ่าย";
 "home.first_entry_cta" = "เพิ่มรายการแรกของคุณ";
@@ -107,6 +117,9 @@
 "common.balance" = "ยอดรวม";
 "common.accounts" = "บัญชีเงิน";
 "common.all_accounts" = "ทุกบัญชี";
+"account.system.main" = "หลัก";
+"account.system.extra" = "เสริม";
+"account.system.reserve" = "สำรอง";
 "common.currency" = "สกุลเงิน";
 "common.iggu" = "อิกกู";
 "common.on" = "เปิด";

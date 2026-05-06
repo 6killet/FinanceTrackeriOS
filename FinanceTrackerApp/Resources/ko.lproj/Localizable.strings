@@ -53,6 +53,16 @@
 "onboarding.initial_message" = "지출을 기록하기만 하면 됩니다.\n하나부터 시작하세요";
 "onboarding.initial_home_cta" = "여기를 눌러 첫 지출을 추가하세요";
 "onboarding.initial_composer_hint" = "얼마를 어디에 썼는지만 입력하세요";
+"onboarding.composer.stage1" = "무엇을 얼마에 샀는지만 적어 주세요. 제가 알아서 정리할게요.";
+"onboarding.composer.stage2" = "금액만 적어도 돼요. 그러면 지출을 \"기타\" 카테고리에 기록할게요.";
+"onboarding.composer.stage3" = "또는 금액과 어디에 썼는지 적어 주세요. 제가 알맞은 카테고리를 찾아볼게요.";
+"onboarding.composer.try_it" = "첫 기록을 만들어 보세요. 예: 150 커피";
+"onboarding.composer.success" = "첫 기록을 축하해요!";
+"onboarding.composer.demo.amount" = "150";
+"onboarding.composer.demo.category.1" = "150 커피";
+"onboarding.composer.demo.category.2" = "100000 급여";
+"onboarding.composer.demo.category.3" = "4000 기름값";
+"onboarding.composer.demo.category.4" = "12000 쇼핑";
 "home.quick_input_prompt" = "눌러서 지출 추가";
 "home.tap_to_text" = "눌러서 지출 추가";
 "home.first_entry_cta" = "첫 기록 추가";
@@ -108,6 +118,9 @@
 "common.balance" = "잔액";
 "common.accounts" = "계정";
 "common.all_accounts" = "모든 계정";
+"account.system.main" = "기본";
+"account.system.extra" = "추가";
+"account.system.reserve" = "예비";
 "common.currency" = "통화";
 "common.iggu" = "Iggu";
 "common.on" = "켜짐";

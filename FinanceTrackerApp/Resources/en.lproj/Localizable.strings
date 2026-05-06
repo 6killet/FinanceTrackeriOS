@@ -57,6 +57,16 @@
 "onboarding.initial_message" = "Just log your expenses.\nStart with one";
 "onboarding.initial_home_cta" = "Tap here to add your first expense";
 "onboarding.initial_composer_hint" = "Just enter how much you spent and what on";
+"onboarding.composer.stage1" = "Just write what you bought and for how much — I'll figure it out myself.";
+"onboarding.composer.stage2" = "You can simply write an amount, and I'll record the expense in \"Other\".";
+"onboarding.composer.stage3" = "Or write the amount and what you spent it on, and I'll try to understand where it should go.";
+"onboarding.composer.try_it" = "Try making your first entry. Write, for example: 150 coffee";
+"onboarding.composer.success" = "Congratulations on your first entry!";
+"onboarding.composer.demo.amount" = "150";
+"onboarding.composer.demo.category.1" = "150 coffee";
+"onboarding.composer.demo.category.2" = "100000 salary";
+"onboarding.composer.demo.category.3" = "4000 gas";
+"onboarding.composer.demo.category.4" = "12000 shopping";
 "onboarding.welcome.title" = "Hi! I'm Iggu.";
 "onboarding.welcome.body" = "I'll keep an eye on your money.\nWell, help keep an eye on it — you're in charge.\nShall we start?";
 "onboarding.welcome.hello" = "Hi!";
@@ -143,6 +153,9 @@
 "common.balance" = "Balance";
 "common.accounts" = "Accounts";
 "common.all_accounts" = "All accounts";
+"account.system.main" = "Main";
+"account.system.extra" = "Extra";
+"account.system.reserve" = "Reserve";
 "common.currency" = "Currency";
 "common.iggu" = "Iggu";
 "common.on" = "On";

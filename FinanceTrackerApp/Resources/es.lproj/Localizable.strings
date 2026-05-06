@@ -55,6 +55,16 @@
 "onboarding.initial_message" = "Solo registra tus gastos.\nEmpieza con uno";
 "onboarding.initial_home_cta" = "Toca aquí para añadir tu primer gasto";
 "onboarding.initial_composer_hint" = "Solo escribe cuánto gastaste y en qué";
+"onboarding.composer.stage1" = "Solo escribe qué compraste y por cuánto — yo lo entenderé.";
+"onboarding.composer.stage2" = "También puedes escribir solo una cantidad, y registraré el gasto en \"Otro\".";
+"onboarding.composer.stage3" = "O escribe la cantidad y en qué gastaste, e intentaré elegir la categoría correcta.";
+"onboarding.composer.try_it" = "Prueba a crear tu primer registro. Escribe, por ejemplo: 150 café";
+"onboarding.composer.success" = "¡Felicidades por tu primer registro!";
+"onboarding.composer.demo.amount" = "150";
+"onboarding.composer.demo.category.1" = "150 café";
+"onboarding.composer.demo.category.2" = "100000 salario";
+"onboarding.composer.demo.category.3" = "4000 gasolina";
+"onboarding.composer.demo.category.4" = "12000 compras";
 "onboarding.welcome.title" = "¡Hola! Soy Iggu.";
 "onboarding.welcome.body" = "Vigilaré tu dinero.
 Bueno, ayudaré a vigilarlo: tú mandas.
@@ -139,6 +149,9 @@ Lo comprobé.";
 "common.balance" = "Saldo";
 "common.accounts" = "Cuentas";
 "common.all_accounts" = "Todas las cuentas";
+"account.system.main" = "Principal";
+"account.system.extra" = "Adicional";
+"account.system.reserve" = "Reserva";
 "common.currency" = "Moneda";
 "common.iggu" = "Iggu";
 "common.on" = "Activado";

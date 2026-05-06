@@ -57,6 +57,16 @@
 "onboarding.initial_message" = "Просто записывай траты.\nНачни с одной";
 "onboarding.initial_home_cta" = "Нажми сюда, чтобы добавить первый расход";
 "onboarding.initial_composer_hint" = "Просто введи сколько потратил и на что";
+"onboarding.composer.stage1" = "Просто напиши что купил и за сколько — я разберу сам.";
+"onboarding.composer.stage2" = "Можешь просто написать сумму, и я запишу трату в категорию \"Другое\".";
+"onboarding.composer.stage3" = "Или напиши сумму и на что потратил, я постараюсь сам определить куда это записать.";
+"onboarding.composer.try_it" = "Попробуй сделать первую запись! Напиши например: 150 кофе";
+"onboarding.composer.success" = "Поздравляю с первой записью!";
+"onboarding.composer.demo.amount" = "150";
+"onboarding.composer.demo.category.1" = "150 кофе";
+"onboarding.composer.demo.category.2" = "100000 зарплата";
+"onboarding.composer.demo.category.3" = "4000 бензин";
+"onboarding.composer.demo.category.4" = "12000 шоппинг";
 "onboarding.welcome.title" = "Привет! Я Иггу.";
 "onboarding.welcome.body" = "Буду следить за твоими деньгами.\nНу, помогать следить — ты главный.\nНачнём?";
 "onboarding.welcome.hello" = "Привет!";
@@ -143,6 +153,9 @@
 "common.balance" = "Баланс";
 "common.accounts" = "Счета";
 "common.all_accounts" = "Все счета";
+"account.system.main" = "Основной";
+"account.system.extra" = "Дополнительный";
+"account.system.reserve" = "Запасной";
 "common.currency" = "Валюта";
 "common.iggu" = "Иггу";
 "common.on" = "Вкл";

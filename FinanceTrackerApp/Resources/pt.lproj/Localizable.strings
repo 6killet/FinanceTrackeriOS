@@ -53,6 +53,16 @@
 "onboarding.initial_message" = "Apenas registe os seus gastos.\nComece com um";
 "onboarding.initial_home_cta" = "Toque aqui para adicionar a sua primeira despesa";
 "onboarding.initial_composer_hint" = "Basta introduzir quanto gastou e em quê";
+"onboarding.composer.stage1" = "Escreva apenas o que comprou e por quanto — eu trato do resto.";
+"onboarding.composer.stage2" = "Também pode escrever só o valor, e eu registo a despesa em \"Outro\".";
+"onboarding.composer.stage3" = "Ou escreva o valor e em que gastou, e eu tento encontrar a categoria certa.";
+"onboarding.composer.try_it" = "Experimente fazer o seu primeiro registo. Escreva, por exemplo: 150 café";
+"onboarding.composer.success" = "Parabéns pelo seu primeiro registo!";
+"onboarding.composer.demo.amount" = "150";
+"onboarding.composer.demo.category.1" = "150 café";
+"onboarding.composer.demo.category.2" = "100000 salário";
+"onboarding.composer.demo.category.3" = "4000 gasolina";
+"onboarding.composer.demo.category.4" = "12000 compras";
 "home.quick_input_prompt" = "Toque para adicionar uma despesa";
 "home.tap_to_text" = "TOQUE PARA ADICIONAR A SUA DESPESA";
 "home.first_entry_cta" = "ADICIONE O SEU PRIMEIRO REGISTO";
@@ -108,6 +118,9 @@
 "common.balance" = "Saldo";
 "common.accounts" = "Contas";
 "common.all_accounts" = "Todas as contas";
+"account.system.main" = "Principal";
+"account.system.extra" = "Extra";
+"account.system.reserve" = "Reserva";
 "common.currency" = "Moeda";
 "common.iggu" = "Iggu";
 "common.on" = "Ligado";

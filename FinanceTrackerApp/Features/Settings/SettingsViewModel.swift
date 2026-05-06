@@ -582,6 +582,38 @@ struct AppCopy {
         localized("onboarding.initial_composer_hint", fallback: "Just enter how much you spent and what on")
     }
 
+    var onboardingComposerStage1: String {
+        localized("onboarding.composer.stage1", fallback: "Just write what you bought and for how much — I'll figure it out myself.")
+    }
+
+    var onboardingComposerStage2: String {
+        localized("onboarding.composer.stage2", fallback: "You can simply write an amount, and I'll record the expense in \"Other\".")
+    }
+
+    var onboardingComposerStage3: String {
+        localized("onboarding.composer.stage3", fallback: "Or write the amount and what you spent it on, and I'll try to understand where it should go.")
+    }
+
+    var onboardingComposerTryIt: String {
+        localized("onboarding.composer.try_it", fallback: "Try making your first entry. Write, for example: 150 coffee")
+    }
+
+    var onboardingComposerSuccess: String {
+        localized("onboarding.composer.success", fallback: "Good job! You're one step closer to keeping track of your finances.")
+    }
+
+    var onboardingComposerAmountDemoInput: String {
+        localized("onboarding.composer.demo.amount", fallback: "150")
+    }
+
+    var onboardingComposerCategoryDemoInputs: [String] {
+        localizedOptions(
+            "onboarding.composer.demo.category",
+            count: 4,
+            fallback: ["150 coffee", "100000 salary", "4000 gas", "12000 shopping"]
+        )
+    }
+
     var streakHint: String {
         localized("home.streak_hint", fallback: "Today is already earned, just keep going")
     }
@@ -844,6 +876,41 @@ struct AppCopy {
 
     var allAccounts: String {
         localized("common.all_accounts", fallback: "All accounts")
+    }
+
+    func localizedAccountName(_ account: Account) -> String {
+        guard account.isSystem, isDefaultSystemAccountName(account) else {
+            return account.name
+        }
+
+        switch account.code {
+        case Account.mainID:
+            return localized("account.system.main", fallback: "Main")
+        case Account.extraID:
+            return localized("account.system.extra", fallback: "Extra")
+        case Account.reserveID:
+            return localized("account.system.reserve", fallback: "Reserve")
+        default:
+            return account.name
+        }
+    }
+
+    private func isDefaultSystemAccountName(_ account: Account) -> Bool {
+        defaultSystemAccountNames(for: account.code)
+            .contains(account.name.trimmingCharacters(in: .whitespacesAndNewlines))
+    }
+
+    private func defaultSystemAccountNames(for code: String) -> Set<String> {
+        switch code {
+        case Account.mainID:
+            return ["Основной", "Main", "Principal", "Hauptkonto", "Compte principal", "主账户", "メイン", "기본", "หลัก"]
+        case Account.extraID:
+            return ["Дополнительный", "Extra", "Additional", "Adicional", "Zusätzlich", "Supplémentaire", "额外", "追加", "추가", "เสริม"]
+        case Account.reserveID:
+            return ["Запасной", "Reserve", "Backup", "Reserva", "Réserve", "储备", "予備", "예비", "สำรอง"]
+        default:
+            return []
+        }
     }
 
     var addAccount: String {

@@ -30,6 +30,12 @@ struct HomeView: View {
     @State private var isApplyingParserDemoInput = false
     @State private var parserDemoExpectedInput: String?
     @State private var parserDemoTask: Task<Void, Never>?
+    @State private var composerOnboardingStage: ComposerOnboardingStage = .first
+    @State private var composerOnboardingTextTrigger = 0
+    @State private var isComposerOnboardingActive = false
+    @State private var isComposerOnboardingTextFinished = false
+    @State private var isComposerOnboardingOKVisible = false
+    @State private var composerOnboardingTask: Task<Void, Never>?
     @State private var hasInitialComposerDemoRun = false
     @State private var composerShakeTrigger = 0
     @State private var validationBannerText: String?
@@ -73,7 +79,7 @@ struct HomeView: View {
             Color.white.opacity(isComposerPrimaryExperience ? 0 : (isComposerPresented ? 0.14 : 0))
                 .ignoresSafeArea()
                 .contentShape(Rectangle())
-                .allowsHitTesting(isComposerPresented && isMainMenuPresented == false)
+                .allowsHitTesting(isComposerPresented && isMainMenuPresented == false && isComposerOnboardingLocked == false)
                 .onTapGesture {
                     if viewModel.isRecentCategoriesExpanded {
                         dismissCategoryDropdown()
@@ -102,6 +108,7 @@ struct HomeView: View {
                     .padding(.horizontal, 22)
                     .padding(.top, composerTopControlsPadding(proxySafeAreaTop: proxy.safeAreaInsets.top))
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+                    .allowsHitTesting(isComposerOnboardingLocked == false)
                 }
             }
         }
@@ -271,6 +278,7 @@ struct HomeView: View {
                 isInterfaceIntroSkipVisible = false
                 hasInterfaceIntroInteractionStarted = false
                 hasParserDemoRun = false
+                resetComposerOnboardingFlow()
                 cancelParserDemo(transferFocusToUser: false, clearsInput: true)
             }
             if newValue == nil {
@@ -466,6 +474,24 @@ struct HomeView: View {
             hasInterfaceIntroInteractionStarted = false
             updateInterfaceIntroPulse()
         }
+    }
+
+    private var composerOnboardingSkipButton: some View {
+        Button(environment.copy.onboardingInterfaceSkip) {
+            finishComposerOnboardingFromUserAction()
+        }
+        .font(.system(size: 13, weight: .black, design: .rounded))
+        .foregroundStyle(AppPalette.orange)
+        .padding(.horizontal, 18)
+        .frame(height: 34)
+        .background(
+            Capsule(style: .continuous)
+                .fill(Color.white.opacity(0.78))
+        )
+        .overlay(
+            Capsule(style: .continuous)
+                .stroke(Color.white.opacity(0.72), lineWidth: 1)
+        )
     }
 
     private var igguDailyMessage: String {
@@ -761,6 +787,11 @@ struct HomeView: View {
                     .transition(.move(edge: .top).combined(with: .opacity))
             }
 
+            if isComposerOnboardingTryStep {
+                composerOnboardingSkipButton
+                    .frame(maxWidth: .infinity, alignment: .center)
+            }
+
             composerHeaderRow
 
             composerInputRow
@@ -847,7 +878,7 @@ struct HomeView: View {
     private var composerAccountMenu: some View {
         Menu {
             ForEach(environment.activeAccounts) { account in
-                Button(account.name) {
+                Button(environment.copy.localizedAccountName(account)) {
                     viewModel.selectAccount(account)
                 }
             }
@@ -879,9 +910,12 @@ struct HomeView: View {
     }
 
     private var selectedComposerAccountName: String {
-        environment.activeAccounts.first(where: { $0.id == viewModel.selectedAccountID })?.name
-            ?? environment.activeAccounts.first?.name
-            ?? "Основной"
+        if let account = environment.activeAccounts.first(where: { $0.id == viewModel.selectedAccountID })
+            ?? environment.activeAccounts.first {
+            return environment.copy.localizedAccountName(account)
+        }
+
+        return environment.copy.localizedAccountName(Account.systemAccounts[0])
     }
 
     private var accountBalanceCards: some View {
@@ -894,7 +928,7 @@ struct HomeView: View {
 
     private func accountBalanceCard(_ account: Account, isCentered: Bool) -> some View {
         VStack(alignment: isCentered ? .center : .leading, spacing: 3) {
-            Text(account.name)
+            Text(environment.copy.localizedAccountName(account))
                 .font(.system(size: 10, weight: .black, design: .rounded))
                 .foregroundStyle(Color.primary.opacity(0.54))
                 .lineLimit(1)
@@ -998,7 +1032,7 @@ struct HomeView: View {
             ZStack(alignment: .leading) {
                 if viewModel.rawInput.isEmpty {
                     AnimatedComposerPlaceholder(
-                        isActive: isHomeScreenActive && isComposerPresented,
+                        isActive: isHomeScreenActive && isComposerPresented && isInterfaceIntroActive == false,
                         phrases: environment.copy.composerPlaceholderExamples
                     )
                 }
@@ -1657,7 +1691,9 @@ struct HomeView: View {
 
     private var previewActionSlot: some View {
         Group {
-            if isComposerInputActive {
+            if shouldShowComposerOnboardingCard {
+                composerOnboardingCard
+            } else if isComposerInputActive {
                 previewActionRow
             } else if let latestTransaction = viewModel.latestTransactions.first {
                 latestTransactionActionCard(latestTransaction)
@@ -1666,14 +1702,70 @@ struct HomeView: View {
             }
         }
         .frame(maxWidth: .infinity)
-        .frame(height: isOnboardingComposerCompact ? 46 : 54)
+        .frame(height: shouldShowComposerOnboardingCard ? 104 : (isOnboardingComposerCompact ? 46 : 54))
+    }
+
+    private var shouldShowComposerOnboardingCard: Bool {
+        isComposerOnboardingVisible
+            && (composerOnboardingStage != .tryIt || isComposerInputActive == false)
+    }
+
+    private var composerOnboardingCard: some View {
+        VStack(spacing: 10) {
+            HStack(alignment: .top, spacing: 10) {
+                IguanaReplyMark()
+                    .frame(width: 30, height: 30)
+
+                HomeInterfaceIntroTypewriterText(
+                    segments: [
+                        .init(text: composerOnboardingText, pauseAfterMilliseconds: 0)
+                    ],
+                    animationTrigger: composerOnboardingTextTrigger,
+                    font: .system(size: 13, weight: .black, design: .rounded),
+                    color: composerPrimaryTextColor,
+                    lineSpacing: 3,
+                    onFinished: {
+                        handleComposerOnboardingTextFinished()
+                    }
+                )
+                .frame(maxWidth: .infinity, alignment: .leading)
+            }
+
+            if isComposerOnboardingOKVisible {
+                Button(environment.copy.initialOnboardingOkay) {
+                    advanceComposerOnboardingFromOK()
+                }
+                .font(.system(size: 13, weight: .black, design: .rounded))
+                .foregroundStyle(.white)
+                .padding(.horizontal, 22)
+                .frame(height: 34)
+                .background(Capsule(style: .continuous).fill(AppPalette.orangeGradient))
+                .transition(.scale.combined(with: .opacity))
+            }
+        }
+        .padding(.horizontal, 14)
+        .padding(.vertical, 12)
+        .frame(maxWidth: .infinity)
+        .frame(height: 104)
+        .background(
+            RoundedRectangle(cornerRadius: 20, style: .continuous)
+                .fill(Color.white.opacity(0.78))
+        )
+        .overlay(
+            RoundedRectangle(cornerRadius: 20, style: .continuous)
+                .stroke(Color.white.opacity(0.74), lineWidth: 1)
+        )
     }
 
     private var previewActionRow: some View {
         Button {
             if let savedTransaction = viewModel.confirmPreview() {
-                showSavedTransactionToast(for: savedTransaction, closesComposerOnDismiss: true)
-                completeInterfaceIntroIfNeeded()
+                if isComposerOnboardingTryStep {
+                    showComposerOnboardingSuccess()
+                } else {
+                    showSavedTransactionToast(for: savedTransaction, closesComposerOnDismiss: true)
+                    completeInterfaceIntroIfNeeded()
+                }
             } else {
                 showValidationFeedback()
             }
@@ -1757,7 +1849,7 @@ struct HomeView: View {
 
     private func composerBottomPadding(safeAreaBottom: CGFloat) -> CGFloat {
         let keyboardLift = max(keyboardHeight - safeAreaBottom, 0)
-        return keyboardLift + 12
+        return keyboardLift + (isOnboardingComposerCompact ? 2 : 12)
     }
 
     private func categoryCreationBottomPadding(safeAreaBottom: CGFloat) -> CGFloat {
@@ -1774,8 +1866,12 @@ struct HomeView: View {
         cancelParserDemo(transferFocusToUser: true, clearsInput: false)
         if viewModel.canSave {
             if let savedTransaction = viewModel.confirmPreview() {
-                showSavedTransactionToast(for: savedTransaction, closesComposerOnDismiss: true)
-                completeInterfaceIntroIfNeeded()
+                if isComposerOnboardingTryStep {
+                    showComposerOnboardingSuccess()
+                } else {
+                    showSavedTransactionToast(for: savedTransaction, closesComposerOnDismiss: true)
+                    completeInterfaceIntroIfNeeded()
+                }
                 restoreComposerInputFocus()
                 return
             }
@@ -1837,6 +1933,7 @@ struct HomeView: View {
         }
 
         startParserDemoIfNeeded()
+        startComposerOnboardingFlowIfNeeded()
 
         if selectionMode, viewModel.isQuickGestureTutorialActive {
             if isInterfaceIntroActive == false {
@@ -1889,7 +1986,9 @@ struct HomeView: View {
         }
 
         let shouldCompleteInterfaceIntroOnClose = isInterfaceIntroActive
+            && (isComposerOnboardingTryStep || composerOnboardingStage == .success)
         cancelParserDemo(transferFocusToUser: false, clearsInput: true)
+        composerOnboardingTask?.cancel()
         focusComposerWorkItem?.cancel()
         revealComposerWorkItem?.cancel()
         focusComposerWorkItem = nil
@@ -1909,6 +2008,7 @@ struct HomeView: View {
 
         if shouldCompleteInterfaceIntroOnClose {
             completeInterfaceIntroIfNeeded()
+            resetComposerOnboardingFlow()
         }
 
         withAnimation(.spring(response: 0.24, dampingFraction: 0.9)) {
@@ -1918,10 +2018,160 @@ struct HomeView: View {
     }
 
     private func startParserDemoIfNeeded() {
-        guard isInterfaceIntroActive, hasParserDemoRun == false else { return }
-        hasParserDemoRun = true
-        isParserDemoHintVisible = true
-        parserDemoHintTrigger += 1
+        // The composer onboarding now runs a staged demo after the user opens the composer.
+    }
+
+    private func startComposerOnboardingFlowIfNeeded() {
+        guard isInterfaceIntroActive else { return }
+        guard isComposerOnboardingActive == false else { return }
+
+        composerOnboardingTask?.cancel()
+        composerOnboardingStage = .first
+        isComposerOnboardingActive = true
+        isComposerOnboardingTextFinished = false
+        isComposerOnboardingOKVisible = false
+        composerOnboardingTextTrigger += 1
+        viewModel.rawInput = ""
+        viewModel.selectKindAndContinue(.expense)
+    }
+
+    private func resetComposerOnboardingFlow() {
+        composerOnboardingTask?.cancel()
+        composerOnboardingTask = nil
+        composerOnboardingStage = .first
+        isComposerOnboardingActive = false
+        isComposerOnboardingTextFinished = false
+        isComposerOnboardingOKVisible = false
+    }
+
+    private func handleComposerOnboardingTextFinished() {
+        guard isComposerOnboardingActive, isInterfaceIntroActive else { return }
+        isComposerOnboardingTextFinished = true
+
+        switch composerOnboardingStage {
+        case .first:
+            withAnimation(.easeOut(duration: 0.18)) {
+                isComposerOnboardingOKVisible = true
+            }
+        case .second:
+            runComposerOnboardingSecondDemo()
+        case .third:
+            runComposerOnboardingThirdDemo()
+        case .tryIt:
+            break
+        case .success:
+            composerOnboardingTask?.cancel()
+            composerOnboardingTask = Task {
+                try? await Task.sleep(for: .milliseconds(1_500))
+                guard Task.isCancelled == false else { return }
+                await MainActor.run {
+                    closeComposer()
+                }
+            }
+        }
+    }
+
+    private func advanceComposerOnboardingFromOK() {
+        guard isComposerOnboardingActive else { return }
+
+        switch composerOnboardingStage {
+        case .first:
+            advanceComposerOnboarding(to: .second)
+        case .second:
+            advanceComposerOnboarding(to: .third)
+        case .third:
+            advanceComposerOnboarding(to: .tryIt)
+        case .tryIt, .success:
+            break
+        }
+    }
+
+    private func advanceComposerOnboarding(to stage: ComposerOnboardingStage) {
+        composerOnboardingTask?.cancel()
+        composerOnboardingStage = stage
+        isComposerOnboardingTextFinished = false
+        withAnimation(.easeOut(duration: 0.12)) {
+            isComposerOnboardingOKVisible = false
+        }
+        composerOnboardingTextTrigger += 1
+
+        if stage == .second || stage == .third {
+            viewModel.rawInput = ""
+            viewModel.selectKindAndContinue(.expense)
+        }
+
+        if stage == .tryIt {
+            viewModel.rawInput = ""
+            viewModel.selectKindAndContinue(.expense)
+            restoreComposerInputFocus()
+        }
+    }
+
+    private func finishComposerOnboardingFromUserAction() {
+        guard isComposerOnboardingTryStep else { return }
+        closeComposer()
+    }
+
+    private func showComposerOnboardingSuccess() {
+        composerOnboardingTask?.cancel()
+        composerOnboardingStage = .success
+        isComposerOnboardingActive = true
+        isComposerOnboardingTextFinished = false
+        isComposerOnboardingOKVisible = false
+        composerOnboardingTextTrigger += 1
+        isQuickInputFocused = true
+    }
+
+    private func runComposerOnboardingSecondDemo() {
+        composerOnboardingTask?.cancel()
+        composerOnboardingTask = Task {
+            try? await Task.sleep(for: .milliseconds(1_500))
+            guard Task.isCancelled == false else { return }
+            await MainActor.run {
+                isParserDemoRunning = true
+                isQuickInputFocused = true
+            }
+            await runParserDemoEntry(text: environment.copy.onboardingComposerAmountDemoInput)
+            guard Task.isCancelled == false else { return }
+            try? await Task.sleep(for: .seconds(1))
+            guard Task.isCancelled == false else { return }
+            await MainActor.run {
+                isParserDemoRunning = false
+                withAnimation(.easeOut(duration: 0.18)) {
+                    isComposerOnboardingOKVisible = true
+                }
+            }
+        }
+    }
+
+    private func runComposerOnboardingThirdDemo() {
+        composerOnboardingTask?.cancel()
+        composerOnboardingTask = Task {
+            try? await Task.sleep(for: .milliseconds(1_500))
+            guard Task.isCancelled == false else { return }
+            await MainActor.run {
+                isParserDemoRunning = true
+                isQuickInputFocused = true
+                viewModel.selectKindAndContinue(.expense)
+            }
+
+            for input in environment.copy.onboardingComposerCategoryDemoInputs {
+                await runParserDemoEntry(text: input)
+                guard Task.isCancelled == false else { return }
+                try? await Task.sleep(for: .milliseconds(650))
+                await clearParserDemoInput()
+                guard Task.isCancelled == false else { return }
+            }
+
+            try? await Task.sleep(for: .seconds(1))
+            guard Task.isCancelled == false else { return }
+            await MainActor.run {
+                isParserDemoRunning = false
+                withAnimation(.easeOut(duration: 0.18)) {
+                    isComposerOnboardingOKVisible = true
+                }
+            }
+        }
     }
 
     private func activateComposerPrimaryExperienceIfNeeded() {
@@ -2072,7 +2322,7 @@ struct HomeView: View {
             await MainActor.run {
                 applyParserDemoInput(shortened)
             }
-            try? await Task.sleep(for: .milliseconds(35))
+            try? await Task.sleep(for: .milliseconds(80))
         }
 
         try? await Task.sleep(for: .milliseconds(160))
@@ -2122,6 +2372,8 @@ struct HomeView: View {
 
     private func pauseComposerAnimationWork() {
         cancelParserDemo(transferFocusToUser: false, clearsInput: false)
+        composerOnboardingTask?.cancel()
+        composerOnboardingTask = nil
         onboardingGlowTask?.cancel()
         onboardingGlowTask = nil
         focusComposerWorkItem?.cancel()
@@ -2220,6 +2472,37 @@ struct HomeView: View {
 
     private var isOnboardingComposerCompact: Bool {
         isInterfaceIntroActive && isComposerPresented
+    }
+
+    private var isComposerOnboardingVisible: Bool {
+        isComposerOnboardingActive
+            && isComposerPresented
+            && isInterfaceIntroActive
+    }
+
+    private var isComposerOnboardingLocked: Bool {
+        isComposerOnboardingVisible
+            && composerOnboardingStage != .tryIt
+            && composerOnboardingStage != .success
+    }
+
+    private var isComposerOnboardingTryStep: Bool {
+        isComposerOnboardingVisible && composerOnboardingStage == .tryIt
+    }
+
+    private var composerOnboardingText: String {
+        switch composerOnboardingStage {
+        case .first:
+            return environment.copy.onboardingComposerStage1
+        case .second:
+            return environment.copy.onboardingComposerStage2
+        case .third:
+            return environment.copy.onboardingComposerStage3
+        case .tryIt:
+            return environment.copy.onboardingComposerTryIt
+        case .success:
+            return environment.copy.onboardingComposerSuccess
+        }
     }
 
     private var isHomeScreenActive: Bool {
@@ -2709,6 +2992,14 @@ private enum ComposerBannerStyle {
             return AppPalette.green
         }
     }
+}
+
+private enum ComposerOnboardingStage {
+    case first
+    case second
+    case third
+    case tryIt
+    case success
 }
 
 private struct EqualHeightHStackLayout: Layout {

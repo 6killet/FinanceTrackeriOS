@@ -53,6 +53,16 @@
 "onboarding.initial_message" = "支出を記録するだけ。\nまずは1件から";
 "onboarding.initial_home_cta" = "ここをタップして最初の支出を追加";
 "onboarding.initial_composer_hint" = "いくら使って何に使ったかを入力するだけ";
+"onboarding.composer.stage1" = "何をいくらで買ったかを書くだけ。あとは自分で判断するよ。";
+"onboarding.composer.stage2" = "金額だけでも大丈夫。その場合は支出を「その他」に記録するよ。";
+"onboarding.composer.stage3" = "金額と使い道を書けば、どのカテゴリに入れるかできるだけ判断するよ。";
+"onboarding.composer.try_it" = "最初の記録を試してみよう。例: 150 コーヒー";
+"onboarding.composer.success" = "最初の記録、おめでとう！";
+"onboarding.composer.demo.amount" = "150";
+"onboarding.composer.demo.category.1" = "150 コーヒー";
+"onboarding.composer.demo.category.2" = "100000 給料";
+"onboarding.composer.demo.category.3" = "4000 ガソリン";
+"onboarding.composer.demo.category.4" = "12000 買い物";
 "home.quick_input_prompt" = "タップして支出を追加";
 "home.tap_to_text" = "タップして支出を追加";
 "home.first_entry_cta" = "最初の記録を追加";
@@ -108,6 +118,9 @@
 "common.balance" = "残高";
 "common.accounts" = "口座";
 "common.all_accounts" = "すべての口座";
+"account.system.main" = "メイン";
+"account.system.extra" = "追加";
+"account.system.reserve" = "予備";
 "common.currency" = "通貨";
 "common.iggu" = "Iggu";
 "common.on" = "オン";

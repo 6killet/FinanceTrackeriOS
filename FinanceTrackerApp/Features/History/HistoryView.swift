@@ -213,7 +213,7 @@ struct HistoryView: View {
             Divider()
 
             ForEach(environment.activeAccounts) { account in
-                Button(account.name) {
+                Button(environment.copy.localizedAccountName(account)) {
                     viewModel.selectAccount(id: account.id)
                 }
             }
@@ -249,8 +249,11 @@ struct HistoryView: View {
             return environment.copy.allAccounts
         }
 
-        return environment.activeAccounts.first(where: { $0.id == selectedAccountID })?.name
-            ?? environment.copy.allAccounts
+        guard let account = environment.activeAccounts.first(where: { $0.id == selectedAccountID }) else {
+            return environment.copy.allAccounts
+        }
+
+        return environment.copy.localizedAccountName(account)
     }
 
     private func syncHistoryAccountSelection() {
@@ -576,7 +579,7 @@ struct HistoryView: View {
     }
 
     private func transactionAccountBadge(_ account: Account) -> some View {
-        Text(account.name)
+        Text(environment.copy.localizedAccountName(account))
             .font(.system(size: 10, weight: .black, design: .rounded))
             .foregroundStyle(AppPalette.teal)
             .lineLimit(1)
@@ -1132,7 +1135,7 @@ private struct HistoryTransactionEditor: View {
     private var accountMenu: some View {
         Menu {
             ForEach(accounts) { account in
-                Button(account.name) {
+                Button(copy.localizedAccountName(account)) {
                     editedDraft.accountID = account.id
                 }
             }
@@ -1173,9 +1176,12 @@ private struct HistoryTransactionEditor: View {
     }
 
     private var selectedAccountName: String {
-        accounts.first(where: { $0.id == editedDraft.accountID })?.name
-            ?? accounts.first?.name
-            ?? "Основной"
+        if let account = accounts.first(where: { $0.id == editedDraft.accountID })
+            ?? accounts.first {
+            return copy.localizedAccountName(account)
+        }
+
+        return copy.localizedAccountName(Account.systemAccounts[0])
     }
 
     private var currencyMenu: some View {
