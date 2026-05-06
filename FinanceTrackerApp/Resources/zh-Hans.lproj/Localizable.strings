@@ -26,6 +26,7 @@
 "common.done" = "完成";
 "common.save" = "保存";
 "common.cancel" = "取消";
+"common.back" = "返回";
 "common.confirm" = "确认";
 "home.composer_confirm_save" = "保存";
 "home.composer_confirm_record" = "记录";
@@ -36,6 +37,7 @@
 "common.more" = "更多";
 "common.add" = "添加";
 "common.account" = "账户";
+"common.main_menu" = "主菜单";
 "common.all" = "全部";
 "common.history" = "历史";
 "common.overview" = "概览";
@@ -73,6 +75,10 @@
 "home.hold_to_say" = "按住说话";
 "home.voice_input" = "语音";
 "home.input_format_hint" = "格式：150 咖啡";
+"home.automatic_category_hint" = "写下花了多少、花在什么上";
+"home.automatic_income_category_hint" = "写下收到了多少、为什么收到";
+"home.auto_category_title" = "自动分类";
+"home.iggu_saved_transaction_toast" = "%@ %@，已记录";
 "home.quick_categories" = "快捷分类";
 "home.recent_categories" = "最近分类";
 "home.live_parser" = "实时解析";
@@ -81,6 +87,7 @@
 "home.type_amount_first" = "请先输入金额";
 "history.empty_title" = "这里还没有内容";
 "history.empty_subtitle" = "记录你的收入和支出，资金历史就会显示在这里。";
+"history.recent_days_filter" = "最近 30 天";
 "history.edit_transaction" = "编辑交易";
 "settings.add_category" = "添加分类";
 "settings.edit_category" = "编辑分类";

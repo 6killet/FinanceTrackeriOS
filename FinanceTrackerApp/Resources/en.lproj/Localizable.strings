@@ -179,6 +179,8 @@
 "settings.mock_data" = "Mock-up data";
 "settings.mock_data_hint" = "On: demo data. Off: empty app like a first launch";
 "settings.apple_account" = "Apple Account";
+"notification.daily_save.title" = "Save your streak";
+"notification.late_pressure.title" = "There is still time today";
 "settings.sign_in_soon" = "Sign in soon";
 "overview.placeholder" = "A quick money summary will appear here.";
 "overview.cash_flow_placeholder" = "Daily and weekly cash flow will come next.";

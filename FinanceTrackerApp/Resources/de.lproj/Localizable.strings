@@ -26,6 +26,7 @@
 "common.done" = "Fertig";
 "common.save" = "Speichern";
 "common.cancel" = "Abbrechen";
+"common.back" = "Zurück";
 "common.confirm" = "Bestätigen";
 "home.composer_confirm_save" = "Speichern";
 "home.composer_confirm_record" = "Eintragen";
@@ -36,6 +37,7 @@
 "common.more" = "Mehr";
 "common.add" = "Hinzufügen";
 "common.account" = "Konto";
+"common.main_menu" = "Hauptmenü";
 "common.all" = "Alle";
 "common.history" = "Verlauf";
 "common.overview" = "Überblick";
@@ -73,6 +75,10 @@
 "home.hold_to_say" = "HALTEN ZUM SPRECHEN";
 "home.voice_input" = "Sprache";
 "home.input_format_hint" = "Format: 150 Kaffee";
+"home.automatic_category_hint" = "Schreib, wie viel du ausgegeben hast und wofür";
+"home.automatic_income_category_hint" = "Schreib, wie viel du bekommen hast und wofür";
+"home.auto_category_title" = "Auto-Kategorie";
+"home.iggu_saved_transaction_toast" = "%@ %@, gespeichert";
 "home.quick_categories" = "Schnelle Kategorien";
 "home.recent_categories" = "Letzte Kategorien";
 "home.live_parser" = "Live-Parser";
@@ -81,6 +87,7 @@
 "home.type_amount_first" = "Gib zuerst den Betrag ein";
 "history.empty_title" = "Hier ist noch nichts";
 "history.empty_subtitle" = "Erfasse deine Ausgaben und Einnahmen, und hier erscheint der Verlauf deines Geldes.";
+"history.recent_days_filter" = "Letzte 30 Tage";
 "history.edit_transaction" = "Transaktion bearbeiten";
 "settings.add_category" = "Kategorie hinzufügen";
 "settings.edit_category" = "Kategorie bearbeiten";

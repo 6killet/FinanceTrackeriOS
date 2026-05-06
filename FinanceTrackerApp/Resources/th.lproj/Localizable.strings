@@ -26,6 +26,7 @@
 "common.done" = "เสร็จ";
 "common.save" = "บันทึก";
 "common.cancel" = "ยกเลิก";
+"common.back" = "กลับ";
 "common.confirm" = "ยืนยัน";
 "home.composer_confirm_save" = "บันทึก";
 "home.composer_confirm_record" = "จดบันทึก";
@@ -36,6 +37,7 @@
 "common.more" = "เพิ่มเติม";
 "common.add" = "เพิ่ม";
 "common.account" = "บัญชี";
+"common.main_menu" = "เมนูหลัก";
 "common.all" = "ทั้งหมด";
 "common.history" = "ประวัติ";
 "common.overview" = "ภาพรวม";
@@ -73,6 +75,10 @@
 "home.hold_to_say" = "กดค้างเพื่อพูด";
 "home.voice_input" = "เสียง";
 "home.input_format_hint" = "รูปแบบ: 150 กาแฟ";
+"home.automatic_category_hint" = "พิมพ์ว่าใช้ไปเท่าไรและใช้อะไร";
+"home.automatic_income_category_hint" = "พิมพ์ว่าได้รับเท่าไรและจากอะไร";
+"home.auto_category_title" = "หมวดหมู่อัตโนมัติ";
+"home.iggu_saved_transaction_toast" = "%@ %@ บันทึกแล้ว";
 "home.quick_categories" = "หมวดหมู่ด่วน";
 "home.recent_categories" = "หมวดหมู่ล่าสุด";
 "home.live_parser" = "พาร์เซอร์สด";
@@ -81,6 +87,7 @@
 "home.type_amount_first" = "ใส่จำนวนเงินก่อน";
 "history.empty_title" = "ตอนนี้ยังไม่มีอะไรตรงนี้";
 "history.empty_subtitle" = "บันทึกรายรับรายจ่ายของคุณ แล้วประวัติการเคลื่อนไหวของเงินจะมาแสดงที่นี่";
+"history.recent_days_filter" = "30 วันที่ผ่านมา";
 "history.edit_transaction" = "แก้ไขรายการ";
 "settings.add_category" = "เพิ่มหมวดหมู่";
 "settings.edit_category" = "แก้ไขหมวดหมู่";

@@ -26,6 +26,7 @@
 "common.done" = "完了";
 "common.save" = "保存";
 "common.cancel" = "キャンセル";
+"common.back" = "戻る";
 "common.confirm" = "確認";
 "home.composer_confirm_save" = "保存";
 "home.composer_confirm_record" = "記録";
@@ -36,6 +37,7 @@
 "common.more" = "その他";
 "common.add" = "追加";
 "common.account" = "アカウント";
+"common.main_menu" = "メインメニュー";
 "common.all" = "すべて";
 "common.history" = "履歴";
 "common.overview" = "概要";
@@ -73,6 +75,10 @@
 "home.hold_to_say" = "長押しして話す";
 "home.voice_input" = "音声";
 "home.input_format_hint" = "形式: 150 コーヒー";
+"home.automatic_category_hint" = "いくら使ったか、何に使ったかを書いてください";
+"home.automatic_income_category_hint" = "いくら受け取ったか、何の収入かを書いてください";
+"home.auto_category_title" = "自動カテゴリ";
+"home.iggu_saved_transaction_toast" = "%@ %@、記録したよ";
 "home.quick_categories" = "クイックカテゴリ";
 "home.recent_categories" = "最近のカテゴリ";
 "home.live_parser" = "ライブ解析";
@@ -81,6 +87,7 @@
 "home.type_amount_first" = "まず金額を入力してください";
 "history.empty_title" = "まだ何もありません";
 "history.empty_subtitle" = "支出と収入を記録すると、お金の履歴がここに表示されます。";
+"history.recent_days_filter" = "過去30日";
 "history.edit_transaction" = "取引を編集";
 "settings.add_category" = "カテゴリを追加";
 "settings.edit_category" = "カテゴリを編集";

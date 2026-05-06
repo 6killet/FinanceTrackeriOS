@@ -179,6 +179,8 @@
 "settings.mock_data" = "Mock-up data";
 "settings.mock_data_hint" = "Вкл: демо-данные. Выкл: пустое приложение как при первом запуске";
 "settings.apple_account" = "Apple Account";
+"notification.daily_save.title" = "Сохрани серию";
+"notification.late_pressure.title" = "Сегодня ещё есть время";
 "settings.sign_in_soon" = "Скоро вход";
 "overview.placeholder" = "Короткая сводка по деньгам появится здесь.";
 "overview.cash_flow_placeholder" = "Движение денег по дням и неделям добавим следующим шагом.";
