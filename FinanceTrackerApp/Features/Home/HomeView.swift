@@ -1773,10 +1773,10 @@ struct HomeView: View {
     private func handleKeyboardSubmit() {
         cancelParserDemo(transferFocusToUser: true, clearsInput: false)
         if viewModel.canSave {
-            isQuickInputFocused = false
             if let savedTransaction = viewModel.confirmPreview() {
                 showSavedTransactionToast(for: savedTransaction, closesComposerOnDismiss: true)
                 completeInterfaceIntroIfNeeded()
+                restoreComposerInputFocus()
                 return
             }
         }
