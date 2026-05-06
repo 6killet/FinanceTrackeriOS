@@ -13,6 +13,7 @@ final class DayCloseLiveActivityService {
     private let appSettingsRepository: AppSettingsRepository
     private var launchTask: Task<Void, Never>?
     private var endTask: Task<Void, Never>?
+    private var isLiveActivityEnabled: Bool { false }
 
     init(
         transactionStore: TransactionStore,
@@ -25,20 +26,11 @@ final class DayCloseLiveActivityService {
     }
 
     func appBecameActive(now: Date = Date()) {
-        endExpiredActivities(now: now)
-        scheduleIfNeeded(now: now)
+        disableLiveActivity()
     }
 
     func transactionsChanged(now: Date = Date()) {
-        guard hasEntry(on: now, calendar: calendar()) else { return }
-
-        launchTask?.cancel()
-        launchTask = nil
-        endTask?.cancel()
-        endTask = nil
-        Task {
-            await endAllActivities()
-        }
+        disableLiveActivity()
     }
 
     func handle(url: URL, now: Date = Date()) -> Bool {
@@ -61,7 +53,18 @@ final class DayCloseLiveActivityService {
         }
     }
 
+    private func disableLiveActivity() {
+        launchTask?.cancel()
+        launchTask = nil
+        endTask?.cancel()
+        endTask = nil
+        Task {
+            await endAllActivities()
+        }
+    }
+
     private func scheduleIfNeeded(now: Date) {
+        guard isLiveActivityEnabled else { return }
         guard ActivityAuthorizationInfo().areActivitiesEnabled else { return }
 
         let calendar = calendar()
