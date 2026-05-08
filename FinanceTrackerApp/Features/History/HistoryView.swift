@@ -336,7 +336,7 @@ struct HistoryView: View {
             RoundedRectangle(cornerRadius: 24, style: .continuous)
                 .fill(
                     colorScheme == .dark
-                        ? Color.white.opacity(0.12)
+                        ? Color.black
                         : Color.white.opacity(0.92)
                 )
         )
@@ -344,12 +344,12 @@ struct HistoryView: View {
             RoundedRectangle(cornerRadius: 24, style: .continuous)
                 .stroke(
                     colorScheme == .dark
-                        ? Color.white.opacity(0.10)
+                        ? Color.white.opacity(0.14)
                         : Color.white.opacity(0.72),
                     lineWidth: 1
                 )
         )
-        .shadow(color: Color.black.opacity(0.08), radius: 14, y: 8)
+        .shadow(color: Color.black.opacity(colorScheme == .dark ? 0.28 : 0.08), radius: 14, y: 8)
         .padding(.horizontal, 16)
         .transition(.move(edge: .bottom).combined(with: .opacity))
     }
