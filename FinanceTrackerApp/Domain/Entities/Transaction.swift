@@ -16,6 +16,10 @@ enum TransactionSyncStatus: String, Codable, Hashable {
 struct Transaction: Identifiable, Equatable, Hashable {
     static let maxNoteLength = 200
     static let maxRawInputLength = 300
+    static let maxAmount = Decimal(999_999_999)
+    static let maxAddsPerMinute = 5
+    static let maxAddsPerHour = 20
+    static let maxAddsPerDay = 50
 
     let id: UUID
     let type: TransactionType
@@ -48,7 +52,7 @@ struct Transaction: Identifiable, Equatable, Hashable {
     ) {
         self.id = id
         self.type = type
-        self.amount = amount
+        self.amount = Self.normalizedAmount(amount)
         self.currencyCode = currencyCode
         self.accountID = Self.normalizedAccountID(accountID)
         self.category = category
@@ -71,6 +75,10 @@ struct Transaction: Identifiable, Equatable, Hashable {
         let trimmedValue = value.trimmingCharacters(in: .whitespacesAndNewlines)
         guard trimmedValue.isEmpty == false else { return Account.mainID }
         return trimmedValue
+    }
+
+    private static func normalizedAmount(_ amount: Decimal) -> Decimal {
+        min(max(amount, 0), maxAmount)
     }
 
     var amountMinorUnits: Int {

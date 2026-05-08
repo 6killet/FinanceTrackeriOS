@@ -14,6 +14,7 @@ final class TransactionStore: ObservableObject {
     private let summaryBuilder: DailySummaryBuilder
     private let streakCalculator: StreakCalculator
     private let mockTransactions: [Transaction]
+    private var transactionAddDates: [Date] = []
 
     init(
         repository: TransactionRepository,
@@ -50,7 +51,10 @@ final class TransactionStore: ObservableObject {
     }
 
     @discardableResult
-    func add(_ transaction: Transaction) -> Transaction {
+    func add(_ transaction: Transaction) -> Transaction? {
+        let now = Date()
+        guard canAddTransaction(now: now) else { return nil }
+
         let transactionToSave: Transaction
         if transactions.contains(where: { $0.id == transaction.id }) {
             transactionToSave = Transaction(
@@ -67,6 +71,7 @@ final class TransactionStore: ObservableObject {
         }
 
         let persistedTransaction = repository.add(transactionToSave)
+        recordTransactionAdd(now: now)
         analyticsStore.track(
             "transaction_created",
             metadata: [
@@ -129,6 +134,7 @@ final class TransactionStore: ObservableObject {
     }
 
     func addCategory(_ category: Category) {
+        guard categories.count < Category.maxCategories else { return }
         categoryRepository.add(category)
         load()
     }
@@ -197,6 +203,38 @@ final class TransactionStore: ObservableObject {
 
     private var activeTransactions: [Transaction] {
         transactions.filter { $0.deletedAt == nil }
+    }
+
+    private func canAddTransaction(now: Date) -> Bool {
+        let activeCreatedDates = activeTransactions.map(\.createdAt)
+
+        return transactionCount(
+            savedDates: activeCreatedDates,
+            recentAddDates: transactionAddDates,
+            since: now.addingTimeInterval(-60)
+        ) < Transaction.maxAddsPerMinute
+            && transactionCount(
+                savedDates: activeCreatedDates,
+                recentAddDates: transactionAddDates,
+                since: now.addingTimeInterval(-3_600)
+            ) < Transaction.maxAddsPerHour
+            && transactionCount(
+                savedDates: activeCreatedDates,
+                recentAddDates: transactionAddDates,
+                since: now.addingTimeInterval(-86_400)
+            ) < Transaction.maxAddsPerDay
+    }
+
+    private func transactionCount(savedDates: [Date], recentAddDates: [Date], since startDate: Date) -> Int {
+        max(
+            savedDates.filter { $0 >= startDate }.count,
+            recentAddDates.filter { $0 >= startDate }.count
+        )
+    }
+
+    private func recordTransactionAdd(now: Date) {
+        transactionAddDates.append(now)
+        transactionAddDates = transactionAddDates.filter { $0 >= now.addingTimeInterval(-86_400) }
     }
 
     private func transactionPreservingExistingClientKey(_ transaction: Transaction) -> Transaction {

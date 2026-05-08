@@ -38,7 +38,7 @@ struct TransactionParser {
         }
 
         let amountString = trimmedInput[amountRange].replacingOccurrences(of: ",", with: ".")
-        guard let amount = Decimal(string: String(amountString)), amount > 0 else {
+        guard let amount = Decimal(string: String(amountString)), amount > 0, amount <= Transaction.maxAmount else {
             return nil
         }
 

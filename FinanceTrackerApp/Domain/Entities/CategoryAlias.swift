@@ -1,6 +1,7 @@
 import Foundation
 
 struct CategoryAlias: Identifiable, Equatable, Hashable {
+    static let maxAliases = 1_000
     static let maxPhraseLength = 80
 
     let id: UUID

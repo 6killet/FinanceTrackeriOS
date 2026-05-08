@@ -297,7 +297,10 @@ final class HomeViewModel: ObservableObject {
             createdAt: transaction.createdAt
         )
 
-        let persistedTransaction = store.add(savedTransaction)
+        guard let persistedTransaction = store.add(savedTransaction) else {
+            insightText = currentCopy.typeAmountFirstMessage
+            return nil
+        }
         learnAliasIfNeeded(for: persistedTransaction)
         pushRecentCategory(persistedTransaction.category)
         selectedCategoryID = persistedTransaction.category.id
@@ -369,6 +372,7 @@ final class HomeViewModel: ObservableObject {
             selectCategory(existingCategory)
             return
         }
+        guard allCategories.count < Category.maxCategories else { return }
 
         let category = Category(name: trimmedName, icon: icon, colorHex: colorHex)
         store.addCategory(category)
@@ -377,8 +381,10 @@ final class HomeViewModel: ObservableObject {
         isRecentCategoriesExpanded = false
 
         let alias = CategoryAlias(phrase: trimmedName, categoryID: category.id)
-        categoryAliasRepository.save(alias)
-        learnedAliases.append(alias)
+        if learnedAliases.count < CategoryAlias.maxAliases {
+            categoryAliasRepository.save(alias)
+            learnedAliases.append(alias)
+        }
         schedulePreviewRefresh(source: .stateReload)
     }
 
@@ -603,6 +609,7 @@ final class HomeViewModel: ObservableObject {
                 phrase: aliasCandidate,
                 categoryID: transaction.category.id
             )
+            guard learnedAliases.count < CategoryAlias.maxAliases else { return }
             categoryAliasRepository.save(alias)
             learnedAliases.append(alias)
         }

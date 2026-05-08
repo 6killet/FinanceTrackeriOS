@@ -544,6 +544,7 @@ final class AppEnvironment: ObservableObject {
         }) == false else {
             return
         }
+        guard existingAliases.count < CategoryAlias.maxAliases else { return }
 
         container.categoryAliasRepository.save(
             CategoryAlias(phrase: phrase, categoryID: categoryID)

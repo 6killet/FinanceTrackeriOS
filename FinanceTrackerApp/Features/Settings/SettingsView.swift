@@ -1005,7 +1005,7 @@ private struct CategoryEditorSheet: View {
         NavigationStack {
             List {
                 Section(copy.categoryName) {
-                    TextField(copy.categoryName, text: $draft.name)
+                    TextField(copy.categoryName, text: categoryNameBinding)
                         .textInputAutocapitalization(.words)
 
                     if hasDuplicateName {
@@ -1107,6 +1107,13 @@ private struct CategoryEditorSheet: View {
                 }
             }
         }
+    }
+
+    private var categoryNameBinding: Binding<String> {
+        Binding(
+            get: { draft.name },
+            set: { draft.name = String($0.prefix(Category.maxNameLength)) }
+        )
     }
 
     private var hasDuplicateName: Bool {

@@ -22,6 +22,7 @@ final class InMemoryCategoryAliasRepository: CategoryAliasRepository {
         if let index = aliases.firstIndex(where: { $0.phrase.normalizedAliasPhrase() == normalizedPhrase }) {
             aliases[index] = safeAlias
         } else {
+            guard aliases.count < CategoryAlias.maxAliases else { return }
             aliases.append(safeAlias)
         }
     }

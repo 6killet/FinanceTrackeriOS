@@ -43,8 +43,11 @@ final class SQLiteCategoryAliasRepository: CategoryAliasRepository {
             phrase: alias.phrase,
             categoryID: alias.categoryID
         )
+        let normalizedPhrase = safeAlias.phrase.normalizedAliasPhrase()
 
         do {
+            guard try canSaveAlias(normalizedPhrase: normalizedPhrase) else { return }
+
             try database.withStatement(
                 """
                 INSERT OR REPLACE INTO category_aliases (id, phrase, normalized_phrase, category_id)
@@ -53,7 +56,7 @@ final class SQLiteCategoryAliasRepository: CategoryAliasRepository {
             ) { statement in
                 try database.bind(text: safeAlias.id.uuidString, at: 1, in: statement)
                 try database.bind(text: safeAlias.phrase, at: 2, in: statement)
-                try database.bind(text: safeAlias.phrase.normalizedAliasPhrase(), at: 3, in: statement)
+                try database.bind(text: normalizedPhrase, at: 3, in: statement)
                 try database.bind(text: safeAlias.categoryID.uuidString, at: 4, in: statement)
 
                 guard sqlite3_step(statement) == SQLITE_DONE else {
@@ -62,6 +65,24 @@ final class SQLiteCategoryAliasRepository: CategoryAliasRepository {
             }
         } catch {
             assertionFailure("Failed to save category alias: \(error)")
+        }
+    }
+
+    private func canSaveAlias(normalizedPhrase: String) throws -> Bool {
+        try database.withStatement(
+            """
+            SELECT
+                EXISTS(SELECT 1 FROM category_aliases WHERE normalized_phrase = ?),
+                COUNT(*)
+            FROM category_aliases;
+            """
+        ) { statement in
+            try database.bind(text: normalizedPhrase, at: 1, in: statement)
+
+            guard sqlite3_step(statement) == SQLITE_ROW else { return false }
+            let alreadyExists = sqlite3_column_int(statement, 0) == 1
+            let aliasCount = Int(sqlite3_column_int(statement, 1))
+            return alreadyExists || aliasCount < CategoryAlias.maxAliases
         }
     }
 
