@@ -2274,6 +2274,7 @@ private extension Array where Element == ProAnalysisSnapshot.BarPoint {
 
 struct AnalyzeTopHeader: View {
     @EnvironmentObject private var environment: AppEnvironment
+    @Environment(\.colorScheme) private var colorScheme
 
     let currentScreen: AppScreen
 
@@ -2322,6 +2323,29 @@ struct AnalyzeTopHeader: View {
             .padding(.horizontal, 2)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
+        .background(alignment: .top) {
+            LinearGradient(
+                stops: [
+                    .init(color: analyzeHeaderBackgroundColor, location: 0),
+                    .init(color: analyzeHeaderBackgroundColor, location: 0.52),
+                    .init(color: analyzeHeaderBackgroundColor.opacity(0.92), location: 0.66),
+                    .init(color: analyzeHeaderBackgroundColor.opacity(0.56), location: 0.82),
+                    .init(color: analyzeHeaderBackgroundColor.opacity(0.16), location: 0.94),
+                    .init(color: analyzeHeaderBackgroundColor.opacity(0), location: 1)
+                ],
+                startPoint: .top,
+                endPoint: .bottom
+            )
+            .frame(height: 172)
+            .padding(.horizontal, -AnalyzeScreenLayout.horizontalPadding)
+            .padding(.top, -AnalyzeScreenLayout.headerBackdropTopExtension)
+            .ignoresSafeArea(edges: .top)
+            .allowsHitTesting(false)
+        }
+    }
+
+    private var analyzeHeaderBackgroundColor: Color {
+        colorScheme == .dark ? Color(red: 0.12, green: 0.13, blue: 0.16) : Color.white
     }
 
     private func title(for screen: AppScreen) -> String {
@@ -2364,6 +2388,7 @@ struct AnalyzeTopHeader: View {
 enum AnalyzeScreenLayout {
     static let horizontalPadding: CGFloat = 16
     static let menuBottomSpacing: CGFloat = 12
+    static let headerBackdropTopExtension: CGFloat = 132
 
     static func topPadding(for safeAreaTop: CGFloat) -> CGFloat {
         max(safeAreaTop + 14, 74)
