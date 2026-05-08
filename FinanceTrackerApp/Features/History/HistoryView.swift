@@ -172,16 +172,12 @@ struct HistoryView: View {
                 Image(systemName: "chevron.up.chevron.down")
                     .font(.system(size: 10, weight: .black))
             }
-            .foregroundStyle(historyPrimaryTextColor)
+            .foregroundStyle(historyFilterTextColor)
             .padding(.horizontal, 14)
             .frame(height: 38)
             .background(
                 Capsule(style: .continuous)
-                    .fill(
-                        colorScheme == .dark
-                            ? Color.white.opacity(0.12)
-                            : Color.white.opacity(0.88)
-                    )
+                    .fill(historyFilterBackgroundColor)
             )
             .overlay(
                 Capsule(style: .continuous)
@@ -229,12 +225,12 @@ struct HistoryView: View {
                 Image(systemName: "chevron.up.chevron.down")
                     .font(.system(size: 10, weight: .black))
             }
-            .foregroundStyle(historyPrimaryTextColor)
+            .foregroundStyle(historyFilterTextColor)
             .padding(.horizontal, 14)
             .frame(height: 38)
             .background(
                 Capsule(style: .continuous)
-                    .fill(colorScheme == .dark ? Color.white.opacity(0.12) : Color.white.opacity(0.88))
+                    .fill(historyFilterBackgroundColor)
             )
             .overlay(
                 Capsule(style: .continuous)
@@ -560,6 +556,14 @@ struct HistoryView: View {
 
     private var historyPrimaryTextColor: Color {
         colorScheme == .dark ? Color.black.opacity(0.84) : Color.primary.opacity(0.96)
+    }
+
+    private var historyFilterTextColor: Color {
+        colorScheme == .dark ? Color.white : Color.primary.opacity(0.96)
+    }
+
+    private var historyFilterBackgroundColor: Color {
+        colorScheme == .dark ? Color(red: 0.12, green: 0.13, blue: 0.16) : Color.white
     }
 
     private var historySecondaryTextColor: Color {
