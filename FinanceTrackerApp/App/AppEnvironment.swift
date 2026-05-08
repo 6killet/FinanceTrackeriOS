@@ -203,6 +203,8 @@ final class AppEnvironment: ObservableObject {
 
         guard launchFailure == nil else { return }
 
+        trackInstallIfNeeded()
+
         if initialOnboardingStep == .welcome {
             analyticsStore.track("onboarding_started")
         }
@@ -800,7 +802,49 @@ final class AppEnvironment: ObservableObject {
 
         lastAppOpenTrackedAt = now
         analyticsStore.track("app_open")
+        trackRetentionIfNeeded(now: now)
     }
+
+    private func trackInstallIfNeeded(now: Date = Date()) {
+        let installDateKey = AnalyticsStorageKeys.installDate
+        let installTrackedKey = AnalyticsStorageKeys.installTracked
+
+        if container.appSettingsRepository.getValue(for: installDateKey) == nil {
+            container.appSettingsRepository.saveValue(Self.analyticsDateFormatter.string(from: now), for: installDateKey)
+        }
+
+        if container.appSettingsRepository.getValue(for: installTrackedKey) != "true" {
+            analyticsStore.track("install")
+            container.appSettingsRepository.saveValue("true", for: installTrackedKey)
+        }
+    }
+
+    private func trackRetentionIfNeeded(now: Date = Date()) {
+        guard
+            let installDateRawValue = container.appSettingsRepository.getValue(for: AnalyticsStorageKeys.installDate),
+            let installDate = Self.analyticsDateFormatter.date(from: installDateRawValue)
+        else {
+            return
+        }
+
+        let calendar = Calendar.current
+        let installDay = calendar.startOfDay(for: installDate)
+        let currentDay = calendar.startOfDay(for: now)
+        guard let dayNumber = calendar.dateComponents([.day], from: installDay, to: currentDay).day.map({ $0 + 1 }) else { return }
+        guard (2...7).contains(dayNumber) else { return }
+
+        let retentionTrackedKey = AnalyticsStorageKeys.retentionTracked(day: dayNumber)
+        guard container.appSettingsRepository.getValue(for: retentionTrackedKey) != "true" else { return }
+
+        analyticsStore.track("day\(dayNumber)_retained")
+        container.appSettingsRepository.saveValue("true", for: retentionTrackedKey)
+    }
+
+    private static let analyticsDateFormatter: ISO8601DateFormatter = {
+        let formatter = ISO8601DateFormatter()
+        formatter.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+        return formatter
+    }()
 }
 
 struct ExchangeRateSnapshot: Codable, Equatable {
@@ -846,6 +890,15 @@ enum ExchangeRateStorageKeys {
 
 enum CoachStorageKeys {
     static let initialHomeOnboardingCompleted = "coach.initialHomeOnboardingCompleted"
+}
+
+enum AnalyticsStorageKeys {
+    static let installDate = "analytics.installDate"
+    static let installTracked = "analytics.installTracked"
+
+    static func retentionTracked(day: Int) -> String {
+        "analytics.retention.day\(day).tracked"
+    }
 }
 
 struct OpenExchangeRateResponse: Decodable {

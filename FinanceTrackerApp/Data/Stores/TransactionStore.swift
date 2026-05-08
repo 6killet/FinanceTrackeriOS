@@ -15,6 +15,7 @@ final class TransactionStore: ObservableObject {
     private let streakCalculator: StreakCalculator
     private let mockTransactions: [Transaction]
     private var transactionAddDates: [Date] = []
+    private var previousStreakCount: Int = 0
 
     init(
         repository: TransactionRepository,
@@ -47,7 +48,14 @@ final class TransactionStore: ObservableObject {
     func load() {
         categories = categoryRepository.getAll()
         transactions = repository.getAll()
-        streakRepository.save(makeStreak(from: activeTransactions, previousStreak: streakRepository.get()))
+        let existingStreak = streakRepository.get()
+        let updatedStreak = makeStreak(from: activeTransactions, previousStreak: existingStreak)
+        previousStreakCount = existingStreak.currentCount
+        streakRepository.save(updatedStreak)
+
+        if existingStreak.currentCount > 0, updatedStreak.currentCount == 0 {
+            analyticsStore.track("streak_lost")
+        }
     }
 
     @discardableResult
@@ -73,14 +81,16 @@ final class TransactionStore: ObservableObject {
         let persistedTransaction = repository.add(transactionToSave)
         recordTransactionAdd(now: now)
         analyticsStore.track(
-            "transaction_created",
+            "transaction_added",
             metadata: [
                 "transaction_id": persistedTransaction.id.uuidString,
                 "type": persistedTransaction.type.rawValue,
                 "category": persistedTransaction.category.name
             ]
         )
+        analyticsStore.trackOnce("first_transaction")
         load()
+        trackStreakEventsIfNeeded()
         return persistedTransaction
     }
 
@@ -235,6 +245,17 @@ final class TransactionStore: ObservableObject {
     private func recordTransactionAdd(now: Date) {
         transactionAddDates.append(now)
         transactionAddDates = transactionAddDates.filter { $0 >= now.addingTimeInterval(-86_400) }
+    }
+
+    private func trackStreakEventsIfNeeded() {
+        let currentStreak = streakRepository.get().currentCount
+        if previousStreakCount == 0, currentStreak > 0 {
+            analyticsStore.track("streak_started")
+        } else if previousStreakCount > 0, currentStreak == 0 {
+            analyticsStore.track("streak_lost")
+        }
+
+        previousStreakCount = currentStreak
     }
 
     private func transactionPreservingExistingClientKey(_ transaction: Transaction) -> Transaction {

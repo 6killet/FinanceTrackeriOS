@@ -1,7 +1,10 @@
 import SwiftUI
+import FirebaseAnalytics
+import FirebaseCore
 
 @main
 struct FinanceTrackerApp: App {
+    @UIApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
     @StateObject private var environment = AppEnvironment.bootstrap()
     @Environment(\.scenePhase) private var scenePhase
 
@@ -29,6 +32,34 @@ struct FinanceTrackerApp: App {
             }
             .preferredColorScheme(environment.preferredColorScheme)
         }
+    }
+}
+
+final class AppDelegate: NSObject, UIApplicationDelegate {
+    func application(
+        _ application: UIApplication,
+        didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]? = nil
+    ) -> Bool {
+        FirebaseBootstrap.configureIfNeeded()
+        return true
+    }
+}
+
+enum FirebaseBootstrap {
+    private static let lock = NSLock()
+
+    static func configureIfNeeded() {
+        lock.lock()
+        defer { lock.unlock() }
+
+        guard FirebaseApp.app() == nil else { return }
+        guard Bundle.main.path(forResource: "GoogleService-Info", ofType: "plist") != nil else { return }
+
+#if DEBUG
+        FirebaseConfiguration.shared.setLoggerLevel(.debug)
+#endif
+        FirebaseApp.configure()
+        Analytics.setAnalyticsCollectionEnabled(true)
     }
 }
 

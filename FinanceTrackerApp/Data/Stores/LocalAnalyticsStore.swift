@@ -1,4 +1,5 @@
 import Foundation
+import FirebaseAnalytics
 
 final class LocalAnalyticsStore {
     private enum Keys {
@@ -25,10 +26,27 @@ final class LocalAnalyticsStore {
 
     func track(_ name: String, metadata: [String: String] = [:]) {
         let event = AnalyticsEvent(name: name, metadata: metadata)
+        logToFirebase(name: name, metadata: metadata)
 
         accessQueue.sync {
             var events = loadEvents()
             events.append(event)
+
+            if events.count > maxStoredEvents {
+                events = Array(events.suffix(maxStoredEvents))
+            }
+
+            save(events)
+        }
+    }
+
+    func trackOnce(_ name: String, metadata: [String: String] = [:]) {
+        accessQueue.sync {
+            var events = loadEvents()
+            guard events.contains(where: { $0.name == name }) == false else { return }
+
+            events.append(AnalyticsEvent(name: name, metadata: metadata))
+            logToFirebase(name: name, metadata: metadata)
 
             if events.count > maxStoredEvents {
                 events = Array(events.suffix(maxStoredEvents))
@@ -69,5 +87,10 @@ final class LocalAnalyticsStore {
         }
 
         repository.saveValue(rawValue, for: Keys.events)
+    }
+
+    private func logToFirebase(name: String, metadata: [String: String]) {
+        FirebaseBootstrap.configureIfNeeded()
+        Analytics.logEvent(name, parameters: metadata)
     }
 }

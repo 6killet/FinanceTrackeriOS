@@ -79,6 +79,9 @@
 		070 /* AccountRepository.swift in Sources */ = {isa = PBXBuildFile; fileRef = 181 /* AccountRepository.swift */; };
 		071 /* InMemoryAccountRepository.swift in Sources */ = {isa = PBXBuildFile; fileRef = 182 /* InMemoryAccountRepository.swift */; };
 		072 /* SQLiteAccountRepository.swift in Sources */ = {isa = PBXBuildFile; fileRef = 183 /* SQLiteAccountRepository.swift */; };
+		30E696E92FAE4D140008AB78 /* GoogleService-Info.plist in Resources */ = {isa = PBXBuildFile; fileRef = 30E696E82FAE4D140008AB78 /* GoogleService-Info.plist */; };
+		30E696E52FAE48160008AB78 /* FirebaseAnalytics in Frameworks */ = {isa = PBXBuildFile; productRef = 30E696E42FAE48160008AB78 /* FirebaseAnalytics */; };
+		30E696E72FAE48160008AB78 /* FirebaseAnalyticsCore in Frameworks */ = {isa = PBXBuildFile; productRef = 30E696E62FAE48160008AB78 /* FirebaseAnalyticsCore */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -190,6 +193,7 @@
 		201 /* FinanceTrackerApp.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = FinanceTrackerApp.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		202 /* libsqlite3.tbd */ = {isa = PBXFileReference; lastKnownFileType = "sourcecode.text-based-dylib-definition"; name = libsqlite3.tbd; path = usr/lib/libsqlite3.tbd; sourceTree = SDKROOT; };
 		203 /* FinanceTrackerLiveActivityExtension.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = FinanceTrackerLiveActivityExtension.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		30E696E82FAE4D140008AB78 /* GoogleService-Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = "GoogleService-Info.plist"; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -197,6 +201,8 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				30E696E52FAE48160008AB78 /* FirebaseAnalytics in Frameworks */,
+				30E696E72FAE48160008AB78 /* FirebaseAnalyticsCore in Frameworks */,
 				047 /* libsqlite3.tbd in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -214,6 +220,7 @@
 		401 = {
 			isa = PBXGroup;
 			children = (
+				30E696E82FAE4D140008AB78 /* GoogleService-Info.plist */,
 				402 /* FinanceTrackerApp */,
 				460 /* FinanceTrackerLiveActivityExtension */,
 				499 /* Products */,
@@ -533,6 +540,9 @@
 				Base,
 			);
 			mainGroup = 401;
+			packageReferences = (
+				30E696E32FAE48160008AB78 /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */,
+			);
 			productRefGroup = 499 /* Products */;
 			projectDirPath = "";
 			projectRoot = "";
@@ -549,6 +559,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				057 /* Assets.xcassets in Resources */,
+				30E696E92FAE4D140008AB78 /* GoogleService-Info.plist in Resources */,
 				056 /* InfoPlist.strings in Resources */,
 				062 /* Localizable.strings in Resources */,
 			);
@@ -911,6 +922,30 @@
 			defaultConfigurationName = Release;
 		};
 /* End XCConfigurationList section */
+
+/* Begin XCRemoteSwiftPackageReference section */
+		30E696E32FAE48160008AB78 /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/firebase/firebase-ios-sdk";
+			requirement = {
+				kind = upToNextMajorVersion;
+				minimumVersion = 12.13.0;
+			};
+		};
+/* End XCRemoteSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		30E696E42FAE48160008AB78 /* FirebaseAnalytics */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 30E696E32FAE48160008AB78 /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */;
+			productName = FirebaseAnalytics;
+		};
+		30E696E62FAE48160008AB78 /* FirebaseAnalyticsCore */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 30E696E32FAE48160008AB78 /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */;
+			productName = FirebaseAnalyticsCore;
+		};
+/* End XCSwiftPackageProductDependency section */
 	};
 	rootObject = 900 /* Project object */;
 }

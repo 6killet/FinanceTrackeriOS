@@ -127,7 +127,7 @@ private struct DebugStatsReport {
     }
 
     private var createdEvents: [AnalyticsEvent] {
-        events(named: "transaction_created")
+        events(named: "transaction_added")
     }
 
     var firstOpenDate: Date? {
