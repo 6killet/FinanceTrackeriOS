@@ -69,7 +69,7 @@ struct Transaction: Identifiable, Equatable, Hashable {
 
     private static func normalizedAccountID(_ value: String) -> String {
         let trimmedValue = value.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard Account.systemIDs.contains(trimmedValue) else { return Account.mainID }
+        guard trimmedValue.isEmpty == false else { return Account.mainID }
         return trimmedValue
     }
 

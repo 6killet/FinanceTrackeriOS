@@ -284,6 +284,35 @@ final class AppEnvironment: ObservableObject {
         accounts.filter(\.isActive).sorted { $0.sortOrder < $1.sortOrder }
     }
 
+    var canAddAccount: Bool {
+        accounts.count < Account.maxAccounts
+    }
+
+    func addAccount() {
+        guard canAddAccount else { return }
+
+        let now = Date()
+        let id = UUID().uuidString
+        let sortOrder = (accounts.map(\.sortOrder).max() ?? -1) + 1
+        let accountNumber = accounts.count + 1
+        let account = Account(
+            id: id,
+            code: "custom-\(id)",
+            name: "\(copy.account) \(accountNumber)",
+            sortOrder: sortOrder,
+            isSystem: false,
+            isActive: true,
+            createdAt: now,
+            updatedAt: now,
+            deletedAt: nil
+        )
+
+        container.accountRepository.insert(account)
+        accounts = container.accountRepository.getAll()
+        accountsEnabled = accounts.contains { $0.isActive }
+        persistSettings()
+    }
+
     func setAccountEnabled(id: String, isEnabled: Bool) {
         guard let account = accounts.first(where: { $0.id == id }) else { return }
         saveAccount(
@@ -303,7 +332,7 @@ final class AppEnvironment: ObservableObject {
 
     func renameAccount(id: String, name: String) {
         guard let account = accounts.first(where: { $0.id == id }) else { return }
-        let trimmedName = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        let trimmedName = Account.normalizedName(name)
         guard trimmedName.isEmpty == false else { return }
 
         saveAccount(
@@ -319,6 +348,25 @@ final class AppEnvironment: ObservableObject {
                 deletedAt: account.deletedAt
             )
         )
+    }
+
+    func canDeleteAccount(_ account: Account) -> Bool {
+        account.id != Account.mainID
+    }
+
+    func deleteAccount(id: String) {
+        guard
+            let account = accounts.first(where: { $0.id == id }),
+            canDeleteAccount(account)
+        else {
+            return
+        }
+
+        container.transactionStore.moveTransactions(fromAccountID: id, toAccountID: Account.mainID)
+        container.accountRepository.delete(id: id)
+        accounts = container.accountRepository.getAll()
+        accountsEnabled = accounts.contains { $0.isActive }
+        persistSettings()
     }
 
     func applyBaseCurrency(_ currencyCode: String) {

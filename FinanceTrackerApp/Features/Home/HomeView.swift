@@ -55,6 +55,7 @@ struct HomeView: View {
     @State private var savedTransactionToastTrigger = 0
     @State private var closesComposerAfterSavedToast = false
     @State private var composerConfirmTitleIndex = 0
+    @State private var accountBalancePage = 0
     @FocusState private var isQuickInputFocused: Bool
     @FocusState private var isNewCategoryNameFocused: Bool
 
@@ -919,9 +920,51 @@ struct HomeView: View {
     }
 
     private var accountBalanceCards: some View {
+        let pages = accountBalancePages
+
+        return Group {
+            if pages.count <= 1 {
+                accountBalanceCardsRow(accounts: pages.first ?? [])
+            } else {
+                VStack(spacing: 7) {
+                    TabView(selection: $accountBalancePage) {
+                        ForEach(pages.indices, id: \.self) { pageIndex in
+                            accountBalanceCardsRow(accounts: pages[pageIndex])
+                                .tag(pageIndex)
+                        }
+                    }
+                    .tabViewStyle(.page(indexDisplayMode: .never))
+                    .frame(height: 58)
+
+                    HStack(spacing: 6) {
+                        ForEach(pages.indices, id: \.self) { pageIndex in
+                            Circle()
+                                .fill(pageIndex == accountBalancePage ? AppPalette.teal : Color.primary.opacity(0.18))
+                                .frame(width: 6, height: 6)
+                        }
+                    }
+                }
+                .onChange(of: pages.count) { _, pageCount in
+                    guard accountBalancePage >= pageCount else { return }
+                    accountBalancePage = max(pageCount - 1, 0)
+                }
+            }
+        }
+    }
+
+    private var accountBalancePages: [[Account]] {
+        let accounts = environment.activeAccounts
+        guard accounts.count > 3 else { return [accounts] }
+        return [
+            Array(accounts.prefix(3)),
+            Array(accounts.dropFirst(3))
+        ].filter { $0.isEmpty == false }
+    }
+
+    private func accountBalanceCardsRow(accounts: [Account]) -> some View {
         HStack(spacing: 8) {
-            ForEach(environment.activeAccounts) { account in
-                accountBalanceCard(account, isCentered: environment.activeAccounts.count < 3)
+            ForEach(accounts) { account in
+                accountBalanceCard(account, isCentered: accounts.count < 3)
             }
         }
     }

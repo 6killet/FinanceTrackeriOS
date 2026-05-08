@@ -17,7 +17,9 @@ struct SettingsView: View {
     @State private var isTimezoneExpanded = false
     @State private var editingAccountID: String?
     @State private var editingAccountName = ""
+    @State private var isCommittingAccountEdit = false
     @State private var settingsRoute: SettingsRoute?
+    @FocusState private var focusedAccountID: String?
 
     init(viewModel: SettingsViewModel) {
         _viewModel = StateObject(wrappedValue: viewModel)
@@ -158,6 +160,10 @@ struct SettingsView: View {
                     dismissKeyboard()
                 }
             )
+            .onChange(of: focusedAccountID) { oldValue, newValue in
+                guard oldValue != nil, newValue == nil, isCommittingAccountEdit == false else { return }
+                cancelAccountEditing()
+            }
             .navigationDestination(isPresented: $isDebugStatsPresented) {
                 DebugStatsView()
                     .environmentObject(environment)
@@ -383,6 +389,20 @@ struct SettingsView: View {
                     Divider()
                 }
             }
+
+            if environment.canAddAccount {
+                Divider()
+
+                Button {
+                    environment.addAccount()
+                } label: {
+                    Label(environment.copy.addAccount, systemImage: "plus.circle.fill")
+                        .font(.body.weight(.semibold))
+                        .foregroundStyle(AppPalette.teal)
+                        .padding(.vertical, 8)
+                }
+                .buttonStyle(.plain)
+            }
         }
     }
 
@@ -394,10 +414,15 @@ struct SettingsView: View {
 
             VStack(alignment: .leading, spacing: 4) {
                 if editingAccountID == account.id {
-                    TextField(environment.copy.account, text: $editingAccountName)
+                    TextField(environment.copy.account, text: accountNameBinding)
                         .font(.body.weight(.semibold))
+                        .focused($focusedAccountID, equals: account.id)
+                        .submitLabel(.done)
                         .textInputAutocapitalization(.sentences)
                         .autocorrectionDisabled()
+                        .onSubmit {
+                            saveAccountEditing(account)
+                        }
                 } else {
                     Text(environment.copy.localizedAccountName(account))
                         .font(.body.weight(.semibold))
@@ -411,15 +436,46 @@ struct SettingsView: View {
 
             Spacer(minLength: 0)
 
-            Button {
-                dismissKeyboard()
-                toggleAccountEditing(account)
-            } label: {
-                Text(editingAccountID == account.id ? environment.copy.save : environment.copy.editAction)
-                    .font(.subheadline.weight(.bold))
-                    .foregroundStyle(AppPalette.orange)
+            if editingAccountID == account.id {
+                Button {
+                    saveAccountEditing(account)
+                } label: {
+                    Text(environment.copy.save)
+                        .font(.subheadline.weight(.bold))
+                        .foregroundStyle(AppPalette.orange)
+                }
+                .buttonStyle(.plain)
+            } else {
+                Menu {
+                    Button {
+                        dismissKeyboard()
+                        toggleAccountEditing(account)
+                    } label: {
+                        Label(environment.copy.editAction, systemImage: "pencil")
+                    }
+
+                    if environment.canDeleteAccount(account) {
+                        Button(role: .destructive) {
+                            dismissKeyboard()
+                            editingAccountID = nil
+                            editingAccountName = ""
+                            focusedAccountID = nil
+                            environment.deleteAccount(id: account.id)
+                        } label: {
+                            Label(environment.copy.deleteAction, systemImage: "trash")
+                        }
+                    }
+                } label: {
+                    Image(systemName: "ellipsis")
+                        .font(.system(size: 14, weight: .black))
+                        .foregroundStyle(Color.primary)
+                        .frame(width: 32, height: 32)
+                        .background(
+                            Circle()
+                                .fill(Color.white.opacity(0.62))
+                        )
+                }
             }
-            .buttonStyle(.plain)
         }
         .padding(.vertical, 9)
     }
@@ -435,15 +491,43 @@ struct SettingsView: View {
         )
     }
 
+    private var accountNameBinding: Binding<String> {
+        Binding(
+            get: {
+                editingAccountName
+            },
+            set: { name in
+                editingAccountName = String(name.prefix(Account.maxNameLength))
+            }
+        )
+    }
+
     private func toggleAccountEditing(_ account: Account) {
         if editingAccountID == account.id {
-            environment.renameAccount(id: account.id, name: editingAccountName)
-            editingAccountID = nil
-            editingAccountName = ""
+            saveAccountEditing(account)
         } else {
             editingAccountID = account.id
             editingAccountName = environment.copy.localizedAccountName(account)
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) {
+                focusedAccountID = account.id
+            }
         }
+    }
+
+    private func saveAccountEditing(_ account: Account) {
+        isCommittingAccountEdit = true
+        environment.renameAccount(id: account.id, name: editingAccountName)
+        cancelAccountEditing()
+        dismissKeyboard()
+        DispatchQueue.main.async {
+            isCommittingAccountEdit = false
+        }
+    }
+
+    private func cancelAccountEditing() {
+        editingAccountID = nil
+        editingAccountName = ""
+        focusedAccountID = nil
     }
 
     private var languageSettingsContent: some View {

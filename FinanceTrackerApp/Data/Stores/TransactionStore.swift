@@ -163,6 +163,31 @@ final class TransactionStore: ObservableObject {
         load()
     }
 
+    func moveTransactions(fromAccountID accountID: String, toAccountID destinationAccountID: String) {
+        let updatedTransactions = repository.getAll().map { transaction in
+            guard transaction.accountID == accountID else { return transaction }
+
+            return Transaction(
+                id: transaction.id,
+                type: transaction.type,
+                amount: transaction.amount,
+                currencyCode: transaction.currencyCode,
+                accountID: destinationAccountID,
+                category: transaction.category,
+                note: transaction.note,
+                createdAt: transaction.createdAt,
+                clientIdempotencyKey: transaction.clientIdempotencyKey,
+                syncStatus: transaction.syncStatus,
+                retryCount: transaction.retryCount,
+                nextRetryAt: transaction.nextRetryAt,
+                deletedAt: transaction.deletedAt
+            )
+        }
+
+        repository.replaceAll(with: updatedTransactions)
+        load()
+    }
+
     func setMockDataEnabled(_ isEnabled: Bool) {
         guard isMockDataEnabled != isEnabled else { return }
         isMockDataEnabled = isEnabled
@@ -258,7 +283,7 @@ final class TransactionStore: ObservableObject {
 
     private func normalizedAccountID(_ accountID: String) -> String {
         let trimmedAccountID = accountID.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard Account.systemIDs.contains(trimmedAccountID) else { return Account.mainID }
+        guard trimmedAccountID.isEmpty == false else { return Account.mainID }
         return trimmedAccountID
     }
 
