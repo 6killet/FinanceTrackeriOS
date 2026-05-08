@@ -294,13 +294,15 @@ struct SettingsView: View {
                 categorySettingsRow(category)
             }
 
-            Button {
-                categoryDraft = CategoryDraft()
-            } label: {
-                Label(environment.copy.addCategory, systemImage: "plus.circle.fill")
-                    .font(.body.weight(.semibold))
-                    .foregroundStyle(AppPalette.teal)
-                    .padding(.vertical, 8)
+            if environment.canAddCategory {
+                Button {
+                    categoryDraft = CategoryDraft()
+                } label: {
+                    Label(environment.copy.addCategory, systemImage: "plus.circle.fill")
+                        .font(.body.weight(.semibold))
+                        .foregroundStyle(AppPalette.teal)
+                        .padding(.vertical, 8)
+                }
             }
         }
     }

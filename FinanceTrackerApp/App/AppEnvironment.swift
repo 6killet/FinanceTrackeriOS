@@ -466,7 +466,13 @@ final class AppEnvironment: ObservableObject {
         scheduleNotificationRefresh()
     }
 
+    var canAddCategory: Bool {
+        container.transactionStore.categories.count < Category.maxCategories
+    }
+
     func addCategory(name: String, icon: String, colorHex: String) {
+        guard canAddCategory else { return }
+
         let category = Category(name: name, icon: icon, colorHex: colorHex)
         container.transactionStore.addCategory(category)
         saveCategoryAliasIfNeeded(phrase: name, categoryID: category.id)

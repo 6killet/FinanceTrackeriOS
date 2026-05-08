@@ -1,6 +1,8 @@
 import Foundation
 
 struct Category: Identifiable, Equatable, Hashable {
+    static let maxCategories = 20
+
     let id: UUID
     let name: String
     let icon: String
