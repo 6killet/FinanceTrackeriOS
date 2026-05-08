@@ -58,32 +58,45 @@ struct DependencyContainer {
 
     static func makeLiveOrThrow() throws -> DependencyContainer {
         let localStore = MockLocalStore.preview
+        let liveDefaultUserProfile = makeLiveDefaultUserProfile()
 
         let database = try SQLiteDatabase(url: try SQLiteDatabase.liveURL())
         let transactionRepository = SQLiteTransactionRepository(database: database)
         let accountRepository = SQLiteAccountRepository(database: database)
         let categoryRepository = SQLiteCategoryRepository(database: database, seedCategories: localStore.categories)
-        let streakRepository = SQLiteStreakRepository(database: database, fallbackStreak: localStore.streak)
+        let streakRepository = SQLiteStreakRepository(database: database, fallbackStreak: Streak())
         let categoryAliasRepository = SQLiteCategoryAliasRepository(database: database)
         let userProfileRepository = SQLiteUserProfileRepository(
             database: database,
-            defaultUserProfile: localStore.user
+            defaultUserProfile: liveDefaultUserProfile
         )
         let appSettingsRepository = SQLiteAppSettingsRepository(
             database: database,
             defaultSettings: PersistedAppSettings(
-                appLanguageRawValue: localStore.user.language,
+                appLanguageRawValue: liveDefaultUserProfile.language,
                 appThemeModeRawValue: AppThemeMode.system.rawValue,
                 homeStreakStyleRawValue: HomeStreakStyle.original.rawValue,
                 adminModeEnabled: false,
                 mockDataEnabled: false,
-                activeCurrencies: SettingsViewModel.defaultActiveCurrencies,
+                activeCurrencies: [liveDefaultUserProfile.baseCurrency],
                 keepsCategoryPickerExpanded: false,
                 accountsEnabled: false
             )
         )
         let analyticsStore = LocalAnalyticsStore(repository: appSettingsRepository)
-        let persistedSettings = appSettingsRepository.get()
+        repairPreviewBootstrapIfNeeded(
+            previewUserID: localStore.user.id,
+            transactionRepository: transactionRepository,
+            streakRepository: streakRepository,
+            userProfileRepository: userProfileRepository,
+            appSettingsRepository: appSettingsRepository
+        )
+
+        let persistedUserProfile = userProfileRepository.get()
+        let persistedSettings = normalizedSettings(
+            appSettingsRepository.get(),
+            baseCurrency: persistedUserProfile.baseCurrency
+        )
         let persistedAccounts = accountRepository.getAll()
         let initialSettings = PersistedAppSettings(
             appLanguageRawValue: persistedSettings.appLanguageRawValue,
@@ -120,5 +133,89 @@ struct DependencyContainer {
             transactionStore: store,
             mockTransactionsSeed: localStore.transactions
         )
+    }
+
+    private static func makeLiveDefaultUserProfile() -> UserProfile {
+        let now = Date()
+        return UserProfile(
+            id: UUID(),
+            createdAt: now,
+            updatedAt: now,
+            language: AppLanguage.english.rawValue,
+            timezoneIdentifier: TimeZone.current.identifier,
+            baseCurrency: "USD",
+            onboardingCompleted: false,
+            remindersEnabled: false
+        )
+    }
+
+    private static func normalizedSettings(
+        _ settings: PersistedAppSettings,
+        baseCurrency: String
+    ) -> PersistedAppSettings {
+        let supportedCurrencies = SettingsViewModel.supportedCurrencies
+        let validActiveCurrencies = settings.activeCurrencies.filter { supportedCurrencies.contains($0) }
+        let activeCurrencies: [String]
+
+        if validActiveCurrencies.isEmpty || validActiveCurrencies.count > SettingsViewModel.maxActiveCurrencies {
+            activeCurrencies = supportedCurrencies.contains(baseCurrency) ? [baseCurrency] : ["USD"]
+        } else {
+            activeCurrencies = supportedCurrencies.filter { validActiveCurrencies.contains($0) }
+        }
+
+        return PersistedAppSettings(
+            appLanguageRawValue: settings.appLanguageRawValue,
+            appThemeModeRawValue: settings.appThemeModeRawValue,
+            homeStreakStyleRawValue: settings.homeStreakStyleRawValue,
+            adminModeEnabled: settings.adminModeEnabled,
+            mockDataEnabled: false,
+            activeCurrencies: activeCurrencies,
+            keepsCategoryPickerExpanded: settings.keepsCategoryPickerExpanded,
+            accountsEnabled: settings.accountsEnabled
+        )
+    }
+
+    private static func repairPreviewBootstrapIfNeeded(
+        previewUserID: UUID,
+        transactionRepository: TransactionRepository,
+        streakRepository: StreakRepository,
+        userProfileRepository: UserProfileRepository,
+        appSettingsRepository: AppSettingsRepository
+    ) {
+        let repairKey = "system.preview_bootstrap_repaired.v1"
+        guard appSettingsRepository.getValue(for: repairKey) != "1" else { return }
+
+        let profile = userProfileRepository.get()
+        let settings = appSettingsRepository.get()
+        let wasBootstrappedFromPreview = profile.id == previewUserID && profile.onboardingCompleted
+        let hasInvalidCurrencyDefaults = settings.activeCurrencies.count > SettingsViewModel.maxActiveCurrencies
+
+        guard wasBootstrappedFromPreview || hasInvalidCurrencyDefaults else {
+            appSettingsRepository.saveValue("1", for: repairKey)
+            return
+        }
+
+        userProfileRepository.save(
+            UserProfile(
+                id: profile.id,
+                createdAt: profile.createdAt,
+                updatedAt: Date(),
+                language: AppLanguage(rawValue: profile.language)?.rawValue ?? AppLanguage.english.rawValue,
+                timezoneIdentifier: profile.timezoneIdentifier,
+                baseCurrency: SettingsViewModel.supportedCurrencies.contains(profile.baseCurrency) ? profile.baseCurrency : "USD",
+                onboardingCompleted: wasBootstrappedFromPreview ? false : profile.onboardingCompleted,
+                remindersEnabled: profile.remindersEnabled
+            )
+        )
+
+        let baseCurrency = SettingsViewModel.supportedCurrencies.contains(profile.baseCurrency) ? profile.baseCurrency : "USD"
+        appSettingsRepository.save(normalizedSettings(settings, baseCurrency: baseCurrency))
+        appSettingsRepository.saveValue(nil, for: CoachStorageKeys.initialHomeOnboardingCompleted)
+        appSettingsRepository.saveValue("1", for: repairKey)
+
+        let activeTransactions = transactionRepository.getAll().filter { $0.deletedAt == nil }
+        if wasBootstrappedFromPreview || activeTransactions.isEmpty {
+            streakRepository.save(Streak())
+        }
     }
 }

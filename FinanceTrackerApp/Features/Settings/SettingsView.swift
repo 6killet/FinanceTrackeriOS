@@ -291,36 +291,7 @@ struct SettingsView: View {
     private var categoriesSettingsContent: some View {
         VStack(spacing: 0) {
             ForEach(environment.container.transactionStore.categories) { category in
-                Button {
-                    categoryDraft = CategoryDraft(category: category)
-                } label: {
-                    HStack(spacing: 14) {
-                        Image(systemName: category.icon)
-                            .font(.system(size: 15, weight: .bold))
-                            .foregroundStyle(Color(hex: category.colorHex))
-                            .frame(width: 30, height: 30)
-                            .background(
-                                RoundedRectangle(cornerRadius: 10, style: .continuous)
-                                    .fill(Color.white.opacity(0.62))
-                            )
-
-                        Text(environment.copy.localizedCategoryName(category.name))
-                            .font(.body.weight(.semibold))
-                            .foregroundStyle(Color.primary)
-
-                        Spacer()
-                    }
-                    .padding(.vertical, 8)
-                    .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-                .swipeActions(edge: .trailing, allowsFullSwipe: true) {
-                    Button(role: .destructive) {
-                        environment.deleteCategory(id: category.id)
-                    } label: {
-                        Label(environment.copy.deleteAction, systemImage: "trash")
-                    }
-                }
+                categorySettingsRow(category)
             }
 
             Button {
@@ -332,6 +303,49 @@ struct SettingsView: View {
                     .padding(.vertical, 8)
             }
         }
+    }
+
+    private func categorySettingsRow(_ category: Category) -> some View {
+        HStack(spacing: 14) {
+            Image(systemName: category.icon)
+                .font(.system(size: 15, weight: .bold))
+                .foregroundStyle(Color(hex: category.colorHex))
+                .frame(width: 30, height: 30)
+                .background(
+                    RoundedRectangle(cornerRadius: 10, style: .continuous)
+                        .fill(Color.white.opacity(0.62))
+                )
+
+            Text(environment.copy.localizedCategoryName(category.name))
+                .font(.body.weight(.semibold))
+                .foregroundStyle(Color.primary)
+
+            Spacer()
+
+            Menu {
+                Button {
+                    categoryDraft = CategoryDraft(category: category)
+                } label: {
+                    Label(environment.copy.editAction, systemImage: "pencil")
+                }
+
+                Button(role: .destructive) {
+                    environment.deleteCategory(id: category.id)
+                } label: {
+                    Label(environment.copy.deleteAction, systemImage: "trash")
+                }
+            } label: {
+                Image(systemName: "ellipsis")
+                    .font(.system(size: 14, weight: .black))
+                    .foregroundStyle(Color.primary)
+                    .frame(width: 32, height: 32)
+                    .background(
+                        Circle()
+                            .fill(Color.white.opacity(0.62))
+                    )
+            }
+        }
+        .padding(.vertical, 8)
     }
 
     private var currenciesSettingsContent: some View {

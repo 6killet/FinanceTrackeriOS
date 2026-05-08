@@ -1646,7 +1646,7 @@ final class SettingsViewModel: ObservableObject {
         "PLN", "CZK", "HUF", "RON", "BGN", "RSD", "HRK", "DKK", "NOK", "SEK",
         "ZAR", "EGP", "MAD", "MXN", "BRL", "ARS", "CLP", "COP", "PEN", "NGN"
     ]
-    static let defaultActiveCurrencies = ["USD", "THB", "RUB", "VND", "USDT", "EUR"]
+    static let defaultActiveCurrencies = ["USD"]
 
     let availableLanguages = AppLanguage.allCases
     let supportedCurrencies = SettingsViewModel.supportedCurrencies

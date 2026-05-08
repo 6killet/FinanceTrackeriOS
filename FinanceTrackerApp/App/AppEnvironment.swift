@@ -565,7 +565,7 @@ final class AppEnvironment: ObservableObject {
 
     func completeInitialOnboardingCurrency(_ currencyCode: String) {
         guard initialOnboardingStep == .currency else { return }
-        applyBaseCurrency(currencyCode)
+        applyInitialOnboardingBaseCurrency(currencyCode)
         initialOnboardingStep = .notifications
     }
 
@@ -638,6 +638,27 @@ final class AppEnvironment: ObservableObject {
         router.open(.home)
         initialOnboardingStep = nil
         analyticsStore.track("onboarding_completed")
+    }
+
+    private func applyInitialOnboardingBaseCurrency(_ currencyCode: String) {
+        let selectedCurrency = SettingsViewModel.supportedCurrencies.contains(currencyCode) ? currencyCode : "USD"
+        activeCurrencies = [selectedCurrency]
+
+        let profile = userProfile
+        saveUserProfile(
+            UserProfile(
+                id: profile.id,
+                createdAt: profile.createdAt,
+                updatedAt: Date(),
+                language: profile.language,
+                timezoneIdentifier: profile.timezoneIdentifier,
+                baseCurrency: selectedCurrency,
+                onboardingCompleted: profile.onboardingCompleted,
+                remindersEnabled: profile.remindersEnabled
+            )
+        )
+
+        persistSettings()
     }
 
     private func advanceInitialOnboardingToInterfaceIntro() {

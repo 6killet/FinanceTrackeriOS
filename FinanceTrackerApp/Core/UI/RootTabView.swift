@@ -455,7 +455,7 @@ struct RootTabView: View {
                 .textInputAutocapitalization(.characters)
                 .autocorrectionDisabled()
                 .font(.system(size: 16, weight: .bold, design: .rounded))
-                .foregroundStyle(onboardingPrimaryTextColor)
+                .foregroundStyle(Color.black)
                 .focused($isOnboardingCurrencySearchFocused)
                 .submitLabel(.done)
                 .onSubmit {

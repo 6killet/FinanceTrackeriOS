@@ -973,7 +973,7 @@ struct HomeView: View {
         VStack(alignment: isCentered ? .center : .leading, spacing: 3) {
             Text(environment.copy.localizedAccountName(account))
                 .font(.system(size: 10, weight: .black, design: .rounded))
-                .foregroundStyle(Color.primary.opacity(0.54))
+                .foregroundStyle(Color.black.opacity(0.54))
                 .lineLimit(1)
                 .minimumScaleFactor(0.72)
                 .multilineTextAlignment(isCentered ? .center : .leading)
