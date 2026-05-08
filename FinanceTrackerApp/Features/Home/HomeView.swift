@@ -54,6 +54,7 @@ struct HomeView: View {
     @State private var savedTransactionToastText: String?
     @State private var savedTransactionToastTrigger = 0
     @State private var closesComposerAfterSavedToast = false
+    @State private var closeComposerAfterToastWorkItem: DispatchWorkItem?
     @State private var composerConfirmTitleIndex = 0
     @State private var accountBalancePage = 0
     @FocusState private var isQuickInputFocused: Bool
@@ -266,6 +267,7 @@ struct HomeView: View {
         }
         .onChange(of: viewModel.rawInput) { _, _ in
             dismissCategoryDropdown()
+            keepComposerOpenIfUserContinuedTyping()
             guard isParserDemoRunning, isApplyingParserDemoInput == false else { return }
             guard viewModel.rawInput != parserDemoExpectedInput else { return }
             cancelParserDemo(transferFocusToUser: true, clearsInput: false)
@@ -1927,6 +1929,8 @@ struct HomeView: View {
         let categoryTitle = environment.copy.localizedCategoryName(transaction.category.name)
         let amountText = savedTransactionToastAmountText(for: transaction)
         closesComposerAfterSavedToast = closesComposerOnDismiss
+        closeComposerAfterToastWorkItem?.cancel()
+        closeComposerAfterToastWorkItem = nil
         savedTransactionToastText = environment.copy.igguSavedTransactionToast(
             amount: amountText,
             category: categoryTitle
@@ -1942,10 +1946,22 @@ struct HomeView: View {
         }
 
         if shouldCloseComposer {
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.14) {
+            let workItem = DispatchWorkItem {
+                guard viewModel.rawInput.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return }
                 closeComposer()
             }
+            closeComposerAfterToastWorkItem = workItem
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.14, execute: workItem)
         }
+    }
+
+    private func keepComposerOpenIfUserContinuedTyping() {
+        guard savedTransactionToastText != nil || closeComposerAfterToastWorkItem != nil else { return }
+        guard viewModel.rawInput.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty == false else { return }
+
+        closesComposerAfterSavedToast = false
+        closeComposerAfterToastWorkItem?.cancel()
+        closeComposerAfterToastWorkItem = nil
     }
 
     private func savedTransactionToastAmountText(for transaction: Transaction) -> String {
@@ -2034,8 +2050,10 @@ struct HomeView: View {
         composerOnboardingTask?.cancel()
         focusComposerWorkItem?.cancel()
         revealComposerWorkItem?.cancel()
+        closeComposerAfterToastWorkItem?.cancel()
         focusComposerWorkItem = nil
         revealComposerWorkItem = nil
+        closeComposerAfterToastWorkItem = nil
         viewModel.dismissComposer()
         isQuickInputFocused = false
         isNewCategoryNameFocused = false
