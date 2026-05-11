@@ -12,4 +12,8 @@ protocol TransactionRepository: AnyObject {
     func getActiveHistoryTransactions(monthContaining date: Date) -> [Transaction]
     func getActiveHistoryMonths() -> [Date]
     func replaceAll(with transactions: [Transaction])
+    func getTransactionsNeedingSync() -> [Transaction]
+    func syncStatusCount(_ status: TransactionSyncStatus) -> Int
+    func markSynced(id: UUID)
+    func markFailed(id: UUID, nextRetryAt: Date?)
 }

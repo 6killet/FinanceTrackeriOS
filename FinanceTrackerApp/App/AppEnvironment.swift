@@ -74,6 +74,7 @@ enum AppPalette {
     }
 }
 
+@MainActor
 final class AppEnvironment: ObservableObject {
     struct LaunchFailure: Equatable {
         let title: String
@@ -207,6 +208,18 @@ final class AppEnvironment: ObservableObject {
             }
             .store(in: &cancellables)
 
+        container.authService?.objectWillChange
+            .sink { [weak self] _ in
+                self?.objectWillChange.send()
+            }
+            .store(in: &cancellables)
+
+        container.transactionSyncService?.objectWillChange
+            .sink { [weak self] _ in
+                self?.objectWillChange.send()
+            }
+            .store(in: &cancellables)
+
         guard launchFailure == nil else { return }
 
         trackInstallIfNeeded()
@@ -217,6 +230,7 @@ final class AppEnvironment: ObservableObject {
 
         refreshExchangeRatesIfNeeded()
         scheduleNotificationRefresh()
+        bootstrapSupabaseAuthAndSyncIfAvailable()
     }
 
     static func bootstrap() -> AppEnvironment {
@@ -236,6 +250,21 @@ final class AppEnvironment: ObservableObject {
                 )
             )
         }
+    }
+
+    private func bootstrapSupabaseAuthAndSyncIfAvailable() {
+#if DEBUG
+        guard let authService = container.authService else {
+            print("Supabase auth skipped: missing config")
+            return
+        }
+
+        Task {
+            guard await authService.signInOrSignUpForDebugIfAvailable() != nil else { return }
+            await authService.upsertProfile(from: container.userProfileRepository.get())
+            await container.transactionSyncService?.syncTransactions()
+        }
+#endif
     }
 
     func applyLanguage(_ language: AppLanguage) {
@@ -503,6 +532,13 @@ final class AppEnvironment: ObservableObject {
 
     func updateScenePhase(_ phase: ScenePhase) {
         scenePhase = phase
+
+        if phase == .background {
+            Task {
+                await container.transactionSyncService?.syncTransactions()
+            }
+            return
+        }
 
         guard phase == .active else { return }
         trackAppOpenIfNeeded()

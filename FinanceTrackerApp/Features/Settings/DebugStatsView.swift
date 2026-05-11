@@ -32,6 +32,24 @@ struct DebugStatsView: View {
                 keyValueRow("Enabled notifications", value: yesNo(report.enabledNotifications))
             }
 
+#if DEBUG
+            Section("Supabase Sync") {
+                keyValueRow("is_logged_in", value: yesNo(environment.container.authService?.getCurrentSession() != nil))
+                keyValueRow("user_id", value: environment.container.authService?.getCurrentUserId()?.uuidString ?? "-")
+                keyValueRow("pending transactions", value: "\(environment.container.transactionRepository.syncStatusCount(.pending))")
+                keyValueRow("failed transactions", value: "\(environment.container.transactionRepository.syncStatusCount(.failed))")
+                keyValueRow("last sync time", value: formattedSyncDate(environment.container.transactionSyncService?.lastSyncTime))
+                keyValueRow("last sync error", value: environment.container.transactionSyncService?.lastSyncError ?? "-")
+
+                Button(environment.container.transactionSyncService?.isSyncing == true ? "Syncing..." : "Sync Now") {
+                    Task {
+                        await environment.container.transactionSyncService?.syncTransactions()
+                    }
+                }
+                .disabled(environment.container.transactionSyncService?.isSyncing == true)
+            }
+#endif
+
             Section("Last events") {
                 if report.lastEvents.isEmpty {
                     Text("No events")
@@ -90,6 +108,11 @@ struct DebugStatsView: View {
 
     private func yesNo(_ value: Bool) -> String {
         value ? "Yes" : "No"
+    }
+
+    private func formattedSyncDate(_ date: Date?) -> String {
+        guard let date else { return "-" }
+        return DebugStatsReport.empty.eventTimeFormatter.string(from: date)
     }
 }
 

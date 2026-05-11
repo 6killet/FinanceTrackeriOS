@@ -313,7 +313,7 @@ final class TransactionStore: ObservableObject {
             note: transaction.note,
             createdAt: transaction.createdAt,
             clientIdempotencyKey: transaction.clientIdempotencyKey,
-            syncStatus: transaction.syncStatus,
+            syncStatus: .pending,
             retryCount: transaction.retryCount,
             nextRetryAt: transaction.nextRetryAt,
             deletedAt: transaction.deletedAt

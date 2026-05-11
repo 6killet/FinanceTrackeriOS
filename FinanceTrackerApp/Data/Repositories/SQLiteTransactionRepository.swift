@@ -252,6 +252,82 @@ final class SQLiteTransactionRepository: TransactionRepository {
         }
     }
 
+    func getTransactionsNeedingSync() -> [Transaction] {
+        do {
+            return try database.withStatement(
+                """
+                SELECT id, type, amount, currency_code, account_id, category_id, category_name, category_icon, category_color_hex, note, created_at,
+                       client_idempotency_key, sync_status, retry_count, next_retry_at, deleted_at
+                FROM transactions
+                WHERE sync_status != ?
+                ORDER BY created_at ASC;
+                """
+            ) { statement in
+                try database.bind(text: TransactionSyncStatus.synced.rawValue, at: 1, in: statement)
+                return makeTransactions(from: statement)
+            }
+        } catch {
+            assertionFailure("Failed to load sync transactions: \(error)")
+            return []
+        }
+    }
+
+    func syncStatusCount(_ status: TransactionSyncStatus) -> Int {
+        do {
+            return try database.withStatement(
+                """
+                SELECT COUNT(*)
+                FROM transactions
+                WHERE sync_status = ?;
+                """
+            ) { statement in
+                try database.bind(text: status.rawValue, at: 1, in: statement)
+                guard sqlite3_step(statement) == SQLITE_ROW else { return 0 }
+                return Int(sqlite3_column_int(statement, 0))
+            }
+        } catch {
+            assertionFailure("Failed to count sync transactions: \(error)")
+            return 0
+        }
+    }
+
+    func markSynced(id: UUID) {
+        do {
+            try database.withStatement(
+                """
+                UPDATE transactions
+                SET sync_status = ?, retry_count = 0, next_retry_at = NULL
+                WHERE id = ?;
+                """
+            ) { statement in
+                try database.bind(text: TransactionSyncStatus.synced.rawValue, at: 1, in: statement)
+                try database.bind(text: id.uuidString, at: 2, in: statement)
+                try database.stepDone(statement, message: "Failed to mark transaction synced")
+            }
+        } catch {
+            assertionFailure("Failed to mark transaction synced: \(error)")
+        }
+    }
+
+    func markFailed(id: UUID, nextRetryAt: Date?) {
+        do {
+            try database.withStatement(
+                """
+                UPDATE transactions
+                SET sync_status = ?, retry_count = retry_count + 1, next_retry_at = ?
+                WHERE id = ?;
+                """
+            ) { statement in
+                try database.bind(text: TransactionSyncStatus.failed.rawValue, at: 1, in: statement)
+                try database.bind(optionalDouble: nextRetryAt?.timeIntervalSince1970, at: 2, in: statement)
+                try database.bind(text: id.uuidString, at: 3, in: statement)
+                try database.stepDone(statement, message: "Failed to mark transaction failed")
+            }
+        } catch {
+            assertionFailure("Failed to mark transaction failed: \(error)")
+        }
+    }
+
     private func insert(_ transaction: Transaction) throws {
         try database.withStatement(
             """

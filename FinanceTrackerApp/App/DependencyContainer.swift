@@ -11,8 +11,11 @@ struct DependencyContainer {
     let appSettingsRepository: AppSettingsRepository
     let analyticsStore: LocalAnalyticsStore
     let transactionStore: TransactionStore
+    let authService: AuthService?
+    let transactionSyncService: TransactionSyncService?
     let mockTransactionsSeed: [Transaction]
 
+    @MainActor
     static func makePreview() -> DependencyContainer {
         let localStore = MockLocalStore.preview
         let repository = InMemoryTransactionRepository(transactions: localStore.transactions)
@@ -35,6 +38,15 @@ struct DependencyContainer {
             )
         )
         let analyticsStore = LocalAnalyticsStore(repository: appSettingsRepository)
+        let supabaseConfig = SupabaseConfig.load()
+        let authService = supabaseConfig.map { AuthService(config: $0) }
+        let transactionSyncService = zipOptional(supabaseConfig, authService).map { config, authService in
+            TransactionSyncService(
+                config: config,
+                authService: authService,
+                transactionRepository: repository
+            )
+        }
         let store = TransactionStore(
             repository: repository,
             categoryRepository: categoryRepository,
@@ -53,10 +65,13 @@ struct DependencyContainer {
             appSettingsRepository: appSettingsRepository,
             analyticsStore: analyticsStore,
             transactionStore: store,
+            authService: authService,
+            transactionSyncService: transactionSyncService,
             mockTransactionsSeed: localStore.transactions
         )
     }
 
+    @MainActor
     static func makeLiveOrThrow() throws -> DependencyContainer {
         let localStore = MockLocalStore.preview
         let liveDefaultUserProfile = makeLiveDefaultUserProfile()
@@ -86,6 +101,15 @@ struct DependencyContainer {
             )
         )
         let analyticsStore = LocalAnalyticsStore(repository: appSettingsRepository)
+        let supabaseConfig = SupabaseConfig.load()
+        let authService = supabaseConfig.map { AuthService(config: $0) }
+        let transactionSyncService = zipOptional(supabaseConfig, authService).map { config, authService in
+            TransactionSyncService(
+                config: config,
+                authService: authService,
+                transactionRepository: transactionRepository
+            )
+        }
         repairPreviewBootstrapIfNeeded(
             previewUserID: localStore.user.id,
             transactionRepository: transactionRepository,
@@ -134,6 +158,8 @@ struct DependencyContainer {
             appSettingsRepository: appSettingsRepository,
             analyticsStore: analyticsStore,
             transactionStore: store,
+            authService: authService,
+            transactionSyncService: transactionSyncService,
             mockTransactionsSeed: localStore.transactions
         )
     }
@@ -222,4 +248,9 @@ struct DependencyContainer {
             streakRepository.save(Streak())
         }
     }
+}
+
+private func zipOptional<A, B>(_ a: A?, _ b: B?) -> (A, B)? {
+    guard let a, let b else { return nil }
+    return (a, b)
 }

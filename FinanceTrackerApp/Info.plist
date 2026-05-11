@@ -33,6 +33,10 @@
 	<string>$(CURRENT_PROJECT_VERSION)</string>
 	<key>NSSupportsLiveActivities</key>
 	<true/>
+	<key>SupabaseProjectURL</key>
+	<string>https://ejgxbuwfxzyrxsvzgxey.supabase.co</string>
+	<key>SupabasePublishableKey</key>
+	<string>sb_publishable_9c4AygTuR3boKM39V0bwGA_DDfc6DLC</string>
 	<key>UIApplicationSupportsIndirectInputEvents</key>
 	<true/>
 	<key>UILaunchScreen</key>

@@ -79,6 +79,10 @@
 		070 /* AccountRepository.swift in Sources */ = {isa = PBXBuildFile; fileRef = 181 /* AccountRepository.swift */; };
 		071 /* InMemoryAccountRepository.swift in Sources */ = {isa = PBXBuildFile; fileRef = 182 /* InMemoryAccountRepository.swift */; };
 		072 /* SQLiteAccountRepository.swift in Sources */ = {isa = PBXBuildFile; fileRef = 183 /* SQLiteAccountRepository.swift */; };
+		073 /* SupabaseConfig.swift in Sources */ = {isa = PBXBuildFile; fileRef = 184 /* SupabaseConfig.swift */; };
+		074 /* SupabaseHTTPClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = 185 /* SupabaseHTTPClient.swift */; };
+		075 /* AuthService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 186 /* AuthService.swift */; };
+		076 /* TransactionSyncService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 187 /* TransactionSyncService.swift */; };
 		30E696E92FAE4D140008AB78 /* GoogleService-Info.plist in Resources */ = {isa = PBXBuildFile; fileRef = 30E696E82FAE4D140008AB78 /* GoogleService-Info.plist */; };
 		30E696E52FAE48160008AB78 /* FirebaseAnalytics in Frameworks */ = {isa = PBXBuildFile; productRef = 30E696E42FAE48160008AB78 /* FirebaseAnalytics */; };
 		30E696E72FAE48160008AB78 /* FirebaseAnalyticsCore in Frameworks */ = {isa = PBXBuildFile; productRef = 30E696E62FAE48160008AB78 /* FirebaseAnalyticsCore */; };
@@ -190,6 +194,10 @@
 		181 /* AccountRepository.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AccountRepository.swift; sourceTree = "<group>"; };
 		182 /* InMemoryAccountRepository.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InMemoryAccountRepository.swift; sourceTree = "<group>"; };
 		183 /* SQLiteAccountRepository.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SQLiteAccountRepository.swift; sourceTree = "<group>"; };
+		184 /* SupabaseConfig.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SupabaseConfig.swift; sourceTree = "<group>"; };
+		185 /* SupabaseHTTPClient.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SupabaseHTTPClient.swift; sourceTree = "<group>"; };
+		186 /* AuthService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AuthService.swift; sourceTree = "<group>"; };
+		187 /* TransactionSyncService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TransactionSyncService.swift; sourceTree = "<group>"; };
 		201 /* FinanceTrackerApp.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = FinanceTrackerApp.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		202 /* libsqlite3.tbd */ = {isa = PBXFileReference; lastKnownFileType = "sourcecode.text-based-dylib-definition"; name = libsqlite3.tbd; path = usr/lib/libsqlite3.tbd; sourceTree = SDKROOT; };
 		203 /* FinanceTrackerLiveActivityExtension.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = FinanceTrackerLiveActivityExtension.appex; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -282,6 +290,7 @@
 				153 /* ColorHex.swift */,
 				154 /* AliasNormalization.swift */,
 				163 /* AppLocalizer.swift */,
+				184 /* SupabaseConfig.swift */,
 			);
 			path = Utils;
 			sourceTree = "<group>";
@@ -345,6 +354,7 @@
 				431 /* Local */,
 				432 /* Repositories */,
 				433 /* Stores */,
+				434 /* Remote */,
 			);
 			path = Data;
 			sourceTree = "<group>";
@@ -386,6 +396,16 @@
 				161 /* LocalAnalyticsStore.swift */,
 			);
 			path = Stores;
+			sourceTree = "<group>";
+		};
+		434 /* Remote */ = {
+			isa = PBXGroup;
+			children = (
+				185 /* SupabaseHTTPClient.swift */,
+				186 /* AuthService.swift */,
+				187 /* TransactionSyncService.swift */,
+			);
+			path = Remote;
 			sourceTree = "<group>";
 		};
 		440 /* Features */ = {
@@ -644,6 +664,10 @@
 				070 /* AccountRepository.swift in Sources */,
 				071 /* InMemoryAccountRepository.swift in Sources */,
 				072 /* SQLiteAccountRepository.swift in Sources */,
+				073 /* SupabaseConfig.swift in Sources */,
+				074 /* SupabaseHTTPClient.swift in Sources */,
+				075 /* AuthService.swift in Sources */,
+				076 /* TransactionSyncService.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

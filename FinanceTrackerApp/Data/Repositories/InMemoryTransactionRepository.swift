@@ -120,4 +120,47 @@ final class InMemoryTransactionRepository: TransactionRepository {
     func replaceAll(with transactions: [Transaction]) {
         self.transactions = transactions
     }
+
+    func getTransactionsNeedingSync() -> [Transaction] {
+        transactions
+            .filter { $0.syncStatus != .synced }
+            .sorted { $0.createdAt < $1.createdAt }
+    }
+
+    func syncStatusCount(_ status: TransactionSyncStatus) -> Int {
+        transactions.filter { $0.syncStatus == status }.count
+    }
+
+    func markSynced(id: UUID) {
+        updateSyncFields(id: id, syncStatus: .synced, retryCountDelta: -Int.max, nextRetryAt: nil)
+    }
+
+    func markFailed(id: UUID, nextRetryAt: Date?) {
+        updateSyncFields(id: id, syncStatus: .failed, retryCountDelta: 1, nextRetryAt: nextRetryAt)
+    }
+
+    private func updateSyncFields(
+        id: UUID,
+        syncStatus: TransactionSyncStatus,
+        retryCountDelta: Int,
+        nextRetryAt: Date?
+    ) {
+        guard let index = transactions.firstIndex(where: { $0.id == id }) else { return }
+        let transaction = transactions[index]
+        transactions[index] = Transaction(
+            id: transaction.id,
+            type: transaction.type,
+            amount: transaction.amount,
+            currencyCode: transaction.currencyCode,
+            accountID: transaction.accountID,
+            category: transaction.category,
+            note: transaction.note,
+            createdAt: transaction.createdAt,
+            clientIdempotencyKey: transaction.clientIdempotencyKey,
+            syncStatus: syncStatus,
+            retryCount: syncStatus == .synced ? 0 : max(transaction.retryCount + retryCountDelta, 0),
+            nextRetryAt: nextRetryAt,
+            deletedAt: transaction.deletedAt
+        )
+    }
 }

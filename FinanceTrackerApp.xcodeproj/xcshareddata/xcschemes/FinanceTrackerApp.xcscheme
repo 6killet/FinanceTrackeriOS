@@ -54,9 +54,21 @@
       <CommandLineArguments>
          <CommandLineArgument
             argument = "-FIRDebugEnabled "
-            isEnabled = "YES">
+            isEnabled = "NO">
          </CommandLineArgument>
       </CommandLineArguments>
+      <EnvironmentVariables>
+         <EnvironmentVariable
+            key = "SUPABASE_TEST_EMAIL"
+            value = "r.zarya@yandex.ru"
+            isEnabled = "YES">
+         </EnvironmentVariable>
+         <EnvironmentVariable
+            key = "SUPABASE_TEST_PASSWORD"
+            value = "test_password123"
+            isEnabled = "YES">
+         </EnvironmentVariable>
+      </EnvironmentVariables>
    </LaunchAction>
    <ProfileAction
       buildConfiguration = "Release"
