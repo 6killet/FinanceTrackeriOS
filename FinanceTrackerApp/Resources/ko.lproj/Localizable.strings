@@ -150,6 +150,8 @@
 "settings.admin.open_all_cards_hint" = "Big Picture의 모든 카드를 임시로 해제합니다";
 "settings.mock_data" = "샘플 데이터";
 "settings.mock_data_hint" = "켜짐: 데모 데이터. 꺼짐: 첫 실행처럼 빈 앱";
+"settings.quick_entry_auto_open" = "빠른 입력";
+"settings.quick_entry_auto_open_hint" = "켜면 앱을 열 때 빠른 입력 양식이 열립니다.";
 "settings.apple_account" = "Apple 계정";
 "settings.sign_in_soon" = "로그인은 곧 지원됩니다";
 "overview.placeholder" = "여기에 돈 요약이 표시됩니다.";

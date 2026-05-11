@@ -26,7 +26,12 @@ final class SQLiteAppSettingsRepository: AppSettingsRepository {
                 values: values,
                 defaultValue: defaultSettings.keepsCategoryPickerExpanded
             ),
-            accountsEnabled: boolValue(for: Keys.accountsEnabled, values: values, defaultValue: defaultSettings.accountsEnabled)
+            accountsEnabled: boolValue(for: Keys.accountsEnabled, values: values, defaultValue: defaultSettings.accountsEnabled),
+            quickEntryAutoOpenEnabled: boolValue(
+                for: Keys.quickEntryAutoOpenEnabled,
+                values: values,
+                defaultValue: defaultSettings.quickEntryAutoOpenEnabled
+            )
         )
     }
 
@@ -41,6 +46,7 @@ final class SQLiteAppSettingsRepository: AppSettingsRepository {
                 try upsertValue(settings.activeCurrencies.joined(separator: ","), for: Keys.activeCurrencies)
                 try upsertValue(settings.keepsCategoryPickerExpanded ? "1" : "0", for: Keys.keepsCategoryPickerExpanded)
                 try upsertValue(settings.accountsEnabled ? "1" : "0", for: Keys.accountsEnabled)
+                try upsertValue(settings.quickEntryAutoOpenEnabled ? "1" : "0", for: Keys.quickEntryAutoOpenEnabled)
                 try deleteValue(for: Keys.temporaryStreakDays)
             }
         } catch {
@@ -146,4 +152,5 @@ private enum Keys {
     static let activeCurrencies = "app.activeCurrencies"
     static let keepsCategoryPickerExpanded = "home.keepsCategoryPickerExpanded"
     static let accountsEnabled = "accounts.enabled"
+    static let quickEntryAutoOpenEnabled = "home.quickEntryAutoOpenEnabled"
 }

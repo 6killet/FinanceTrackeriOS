@@ -1,7 +1,7 @@
 import Foundation
 
 struct Account: Identifiable, Equatable, Hashable {
-    static let maxAccounts = 5
+    static let maxAccounts = 6
     static let maxNameLength = 20
     static let mainID = "main"
     static let extraID = "extra"

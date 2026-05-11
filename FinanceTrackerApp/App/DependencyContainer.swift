@@ -30,7 +30,8 @@ struct DependencyContainer {
                 mockDataEnabled: true,
                 activeCurrencies: SettingsViewModel.defaultActiveCurrencies,
                 keepsCategoryPickerExpanded: false,
-                accountsEnabled: false
+                accountsEnabled: false,
+                quickEntryAutoOpenEnabled: true
             )
         )
         let analyticsStore = LocalAnalyticsStore(repository: appSettingsRepository)
@@ -80,7 +81,8 @@ struct DependencyContainer {
                 mockDataEnabled: false,
                 activeCurrencies: [liveDefaultUserProfile.baseCurrency],
                 keepsCategoryPickerExpanded: false,
-                accountsEnabled: false
+                accountsEnabled: false,
+                quickEntryAutoOpenEnabled: true
             )
         )
         let analyticsStore = LocalAnalyticsStore(repository: appSettingsRepository)
@@ -106,7 +108,8 @@ struct DependencyContainer {
             mockDataEnabled: false,
             activeCurrencies: persistedSettings.activeCurrencies,
             keepsCategoryPickerExpanded: persistedSettings.keepsCategoryPickerExpanded,
-            accountsEnabled: persistedAccounts.contains { $0.isActive }
+            accountsEnabled: persistedAccounts.contains { $0.isActive },
+            quickEntryAutoOpenEnabled: persistedSettings.quickEntryAutoOpenEnabled
         )
         appSettingsRepository.save(initialSettings)
 
@@ -171,7 +174,8 @@ struct DependencyContainer {
             mockDataEnabled: false,
             activeCurrencies: activeCurrencies,
             keepsCategoryPickerExpanded: settings.keepsCategoryPickerExpanded,
-            accountsEnabled: settings.accountsEnabled
+            accountsEnabled: settings.accountsEnabled,
+            quickEntryAutoOpenEnabled: settings.quickEntryAutoOpenEnabled
         )
     }
 

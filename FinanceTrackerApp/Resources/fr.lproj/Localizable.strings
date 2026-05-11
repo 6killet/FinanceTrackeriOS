@@ -150,6 +150,8 @@
 "settings.admin.open_all_cards_hint" = "Déverrouille temporairement toutes les cartes dans Big Picture";
 "settings.mock_data" = "Données de démo";
 "settings.mock_data_hint" = "Activé : données de démo. Désactivé : app vide comme au premier lancement";
+"settings.quick_entry_auto_open" = "Saisie rapide";
+"settings.quick_entry_auto_open_hint" = "Si ce réglage est activé, le formulaire de saisie rapide s’ouvrira au lancement de l’app.";
 "settings.apple_account" = "Compte Apple";
 "settings.sign_in_soon" = "Connexion bientôt disponible";
 "overview.placeholder" = "Un résumé rapide de ton argent apparaîtra ici.";

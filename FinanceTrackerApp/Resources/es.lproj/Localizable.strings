@@ -181,6 +181,8 @@ Lo comprobé.";
 "settings.admin.open_all_cards_hint" = "Desbloquea temporalmente todas las tarjetas del panorama";
 "settings.mock_data" = "Datos de muestra";
 "settings.mock_data_hint" = "Activado: datos demo. Desactivado: app vacía como en el primer inicio";
+"settings.quick_entry_auto_open" = "Entrada rápida";
+"settings.quick_entry_auto_open_hint" = "Si está activada, el formulario de entrada rápida se abrirá al iniciar la app.";
 "settings.apple_account" = "Cuenta Apple";
 "settings.sign_in_soon" = "Inicio de sesión pronto";
 "overview.placeholder" = "Aquí aparecerá un resumen rápido de tu dinero.";

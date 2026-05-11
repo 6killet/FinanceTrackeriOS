@@ -150,6 +150,8 @@
 "settings.admin.open_all_cards_hint" = "Schaltet vorübergehend jede Karte in Big Picture frei";
 "settings.mock_data" = "Beispieldaten";
 "settings.mock_data_hint" = "An: Demo-Daten. Aus: leere App wie beim ersten Start";
+"settings.quick_entry_auto_open" = "Schnelleingabe";
+"settings.quick_entry_auto_open_hint" = "Wenn aktiviert, öffnet sich beim Start der App das Schnelleingabeformular.";
 "settings.apple_account" = "Apple Account";
 "settings.sign_in_soon" = "Anmeldung bald verfügbar";
 "overview.placeholder" = "Hier erscheint bald eine schnelle Geldübersicht.";

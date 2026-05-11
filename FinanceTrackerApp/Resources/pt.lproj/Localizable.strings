@@ -150,6 +150,8 @@
 "settings.admin.open_all_cards_hint" = "Desbloqueia temporariamente todos os cartões no Big Picture";
 "settings.mock_data" = "Dados de demonstração";
 "settings.mock_data_hint" = "Ligado: dados demo. Desligado: app vazia como no primeiro arranque";
+"settings.quick_entry_auto_open" = "Entrada rápida";
+"settings.quick_entry_auto_open_hint" = "Se estiver ativada, o formulário de entrada rápida abre ao iniciar a app.";
 "settings.apple_account" = "Conta Apple";
 "settings.sign_in_soon" = "Início de sessão em breve";
 "overview.placeholder" = "Vai aparecer aqui um resumo rápido do teu dinheiro.";

@@ -150,6 +150,8 @@
 "settings.admin.open_all_cards_hint" = "Big Picture のすべてのカードを一時的に開放します";
 "settings.mock_data" = "モックデータ";
 "settings.mock_data_hint" = "オン: デモデータ。オフ: 初回起動のように空のアプリ";
+"settings.quick_entry_auto_open" = "クイック入力";
+"settings.quick_entry_auto_open_hint" = "オンにすると、アプリ起動時にクイック入力フォームが開きます。";
 "settings.apple_account" = "Appleアカウント";
 "settings.sign_in_soon" = "サインインは近日対応";
 "overview.placeholder" = "ここにお金の概要が表示されます。";

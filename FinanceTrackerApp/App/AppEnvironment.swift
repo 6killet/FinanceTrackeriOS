@@ -102,6 +102,7 @@ final class AppEnvironment: ObservableObject {
     @Published private(set) var activeCurrencies: [String]
     @Published private(set) var keepsCategoryPickerExpanded: Bool
     @Published private(set) var accountsEnabled: Bool
+    @Published private(set) var quickEntryAutoOpenEnabled: Bool
     @Published private(set) var accounts: [Account]
     @Published private(set) var exchangeRateSnapshot: ExchangeRateSnapshot?
     @Published private(set) var scenePhase: ScenePhase = .active
@@ -127,6 +128,10 @@ final class AppEnvironment: ObservableObject {
 
     var preferredColorScheme: ColorScheme? {
         appThemeMode.preferredColorScheme
+    }
+
+    var isQuickEntryAutoOpenAvailable: Bool {
+        container.transactionStore.streak().pictureLevel >= 3
     }
 
     func setHomeMainMenuPresented(_ isPresented: Bool) {
@@ -162,6 +167,7 @@ final class AppEnvironment: ObservableObject {
         self.mockDataEnabled = persistedSettings.mockDataEnabled
         self.activeCurrencies = persistedSettings.activeCurrencies
         self.keepsCategoryPickerExpanded = persistedSettings.keepsCategoryPickerExpanded
+        self.quickEntryAutoOpenEnabled = persistedSettings.quickEntryAutoOpenEnabled
         let persistedAccounts = container.accountRepository.getAll()
         self.accounts = persistedAccounts
         self.accountsEnabled = persistedAccounts.contains { $0.isActive }
@@ -274,6 +280,11 @@ final class AppEnvironment: ObservableObject {
 
     func applyKeepsCategoryPickerExpanded(_ isEnabled: Bool) {
         keepsCategoryPickerExpanded = isEnabled
+        persistSettings()
+    }
+
+    func applyQuickEntryAutoOpenEnabled(_ isEnabled: Bool) {
+        quickEntryAutoOpenEnabled = isEnabled
         persistSettings()
     }
 
@@ -721,7 +732,8 @@ final class AppEnvironment: ObservableObject {
                 mockDataEnabled: mockDataEnabled,
                 activeCurrencies: activeCurrencies,
                 keepsCategoryPickerExpanded: keepsCategoryPickerExpanded,
-                accountsEnabled: accountsEnabled
+                accountsEnabled: accountsEnabled,
+                quickEntryAutoOpenEnabled: quickEntryAutoOpenEnabled
             )
         )
     }

@@ -178,6 +178,8 @@
 "settings.admin.open_all_cards_hint" = "Временно открывает все карточки в Картине";
 "settings.mock_data" = "Mock-up data";
 "settings.mock_data_hint" = "Вкл: демо-данные. Выкл: пустое приложение как при первом запуске";
+"settings.quick_entry_auto_open" = "Быстрая запись";
+"settings.quick_entry_auto_open_hint" = "Если настройка включена, то при открытии приложения будет открываться форма быстрого ввода.";
 "settings.apple_account" = "Apple Account";
 "notification.daily_save.title" = "Сохрани серию";
 "notification.late_pressure.title" = "Сегодня ещё есть время";

@@ -149,6 +149,8 @@
 "settings.admin.open_all_cards_hint" = "ปลดล็อกการ์ดทั้งหมดใน Big Picture ชั่วคราว";
 "settings.mock_data" = "Mock-up data";
 "settings.mock_data_hint" = "เปิด: ข้อมูลเดโม ปิด: แอปว่างเหมือนเปิดครั้งแรก";
+"settings.quick_entry_auto_open" = "บันทึกด่วน";
+"settings.quick_entry_auto_open_hint" = "หากเปิดไว้ แบบฟอร์มบันทึกด่วนจะเปิดเมื่อเริ่มแอป";
 "settings.apple_account" = "Apple Account";
 "settings.sign_in_soon" = "เร็ว ๆ นี้";
 "overview.placeholder" = "สรุปเงินแบบสั้นจะแสดงที่นี่";

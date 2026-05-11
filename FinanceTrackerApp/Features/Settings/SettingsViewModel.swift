@@ -969,6 +969,14 @@ struct AppCopy {
         localized("settings.mock_data_hint", fallback: "On: demo data. Off: empty app like a first launch")
     }
 
+    var quickEntryAutoOpen: String {
+        localized("settings.quick_entry_auto_open", fallback: "Quick entry")
+    }
+
+    var quickEntryAutoOpenHint: String {
+        localized("settings.quick_entry_auto_open_hint", fallback: "If enabled, the quick entry form will open when the app starts.")
+    }
+
     var appleAccount: String {
         localized("settings.apple_account", fallback: "Apple Account")
     }

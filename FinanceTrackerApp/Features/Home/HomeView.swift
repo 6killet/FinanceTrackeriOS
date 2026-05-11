@@ -14,6 +14,8 @@ struct HomeView: View {
     @State private var composerEntranceOffset: CGFloat = -18
     @State private var isMainMenuPresented = true
     @State private var hasOpenedInitialComposer = false
+    @State private var quickEntryBackgroundedAt: Date?
+    @State private var quickEntryAutoOpenWorkItem: DispatchWorkItem?
     @State private var usesSelectionMode = false
     @State private var promptShimmerOffset: CGFloat = -220
     @State private var onboardingCTAAccentOpacity: CGFloat = 0.2
@@ -211,14 +213,17 @@ struct HomeView: View {
             }
         }
         .onReceive(NotificationCenter.default.publisher(for: UIApplication.willResignActiveNotification)) { _ in
+            recordQuickEntryBackgroundTransition()
             prepareForSceneTransitionAwayFromActive()
         }
         .onChange(of: environment.scenePhase) { _, newPhase in
             guard newPhase != .active else {
                 restoreComposerAfterActivationIfNeeded()
+                scheduleQuickEntryAutoOpenAfterActivationIfNeeded()
                 return
             }
 
+            recordQuickEntryBackgroundTransition()
             prepareForSceneTransitionAwayFromActive()
         }
         .onAppear {
@@ -233,7 +238,7 @@ struct HomeView: View {
                 triggerIgguMessageAnimation()
             }
             startOnboardingCTAGlowIfNeeded()
-            openInitialComposerIfNeeded()
+            openQuickEntryComposerOnLaunchIfNeeded()
         }
         .onChange(of: environment.activeCurrencies) { _, newCurrencies in
             viewModel.syncAvailableCurrencies(
@@ -286,7 +291,7 @@ struct HomeView: View {
             }
             if newValue == nil {
                 triggerIgguMessageAnimation()
-                openInitialComposerIfNeeded()
+                openQuickEntryComposerOnLaunchIfNeeded()
             }
         }
         .onChange(of: environment.router.selectedScreen) { _, _ in
@@ -2241,11 +2246,50 @@ struct HomeView: View {
         scheduleInitialComposerDemoIfNeeded()
     }
 
-    private func openInitialComposerIfNeeded() {
+    private func openQuickEntryComposerOnLaunchIfNeeded() {
         guard hasOpenedInitialComposer == false else { return }
-        guard isInitialOnboardingActive == false else { return }
+        guard canAutoOpenQuickEntryComposer else {
+            showMainMenuIfNeeded()
+            return
+        }
         hasOpenedInitialComposer = true
         openComposer(selectionMode: false)
+    }
+
+    private func scheduleQuickEntryAutoOpenAfterActivationIfNeeded() {
+        quickEntryAutoOpenWorkItem?.cancel()
+        quickEntryAutoOpenWorkItem = nil
+
+        guard canAutoOpenQuickEntryComposer else {
+            showMainMenuIfNeeded()
+            quickEntryBackgroundedAt = nil
+            return
+        }
+        guard let quickEntryBackgroundedAt else {
+            showMainMenuIfNeeded()
+            return
+        }
+
+        let elapsed = Date().timeIntervalSince(quickEntryBackgroundedAt)
+        let delay = max(0, 10 - elapsed)
+        let workItem = DispatchWorkItem {
+            guard canAutoOpenQuickEntryComposer else {
+                showMainMenuIfNeeded()
+                return
+            }
+            openComposer(selectionMode: false)
+        }
+
+        quickEntryAutoOpenWorkItem = workItem
+        DispatchQueue.main.asyncAfter(deadline: .now() + delay, execute: workItem)
+        self.quickEntryBackgroundedAt = nil
+    }
+
+    private func recordQuickEntryBackgroundTransition() {
+        guard quickEntryBackgroundedAt == nil else { return }
+        quickEntryBackgroundedAt = Date()
+        quickEntryAutoOpenWorkItem?.cancel()
+        quickEntryAutoOpenWorkItem = nil
     }
 
     private func showMainMenuIfNeeded() {
@@ -2521,6 +2565,15 @@ struct HomeView: View {
 
     private var isInitialOnboardingActive: Bool {
         environment.initialOnboardingStep != nil
+    }
+
+    private var canAutoOpenQuickEntryComposer: Bool {
+        environment.quickEntryAutoOpenEnabled
+            && viewModel.streak.pictureLevel >= 3
+            && isInitialOnboardingActive == false
+            && isComposerPresented == false
+            && environment.router.selectedScreen == .home
+            && environment.scenePhase == .active
     }
 
     private var isInterfaceIntroActive: Bool {

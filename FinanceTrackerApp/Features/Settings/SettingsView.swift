@@ -69,6 +69,23 @@ struct SettingsView: View {
                     }
                 }
 
+                if environment.isQuickEntryAutoOpenAvailable {
+                    Section {
+                        Toggle(isOn: quickEntryAutoOpenBinding) {
+                            VStack(alignment: .leading, spacing: 4) {
+                                Text(environment.copy.quickEntryAutoOpen)
+                                    .font(.body.weight(.semibold))
+
+                                Text(environment.copy.quickEntryAutoOpenHint)
+                                    .font(.footnote)
+                                    .foregroundStyle(.secondary)
+                            }
+                        }
+                        .tint(AppPalette.teal)
+                        .padding(.vertical, 6)
+                    }
+                }
+
                 Section {
                     settingsExpandableBlock(
                         title: environment.copy.timezone,
@@ -868,6 +885,13 @@ struct SettingsView: View {
         Binding(
             get: { environment.keepsCategoryPickerExpanded },
             set: { environment.applyKeepsCategoryPickerExpanded($0) }
+        )
+    }
+
+    private var quickEntryAutoOpenBinding: Binding<Bool> {
+        Binding(
+            get: { environment.quickEntryAutoOpenEnabled },
+            set: { environment.applyQuickEntryAutoOpenEnabled($0) }
         )
     }
 

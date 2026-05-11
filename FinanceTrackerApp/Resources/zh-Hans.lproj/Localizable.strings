@@ -150,6 +150,8 @@
 "settings.admin.open_all_cards_hint" = "临时解锁 Big Picture 里的所有卡片";
 "settings.mock_data" = "演示数据";
 "settings.mock_data_hint" = "开：演示数据。关：像首次启动一样的空应用";
+"settings.quick_entry_auto_open" = "快速记录";
+"settings.quick_entry_auto_open_hint" = "开启后，打开应用时会显示快速记录表单。";
 "settings.apple_account" = "Apple 账户";
 "settings.sign_in_soon" = "登录功能即将上线";
 "overview.placeholder" = "这里会出现一份快速资金概览。";
