@@ -184,7 +184,7 @@ final class HomeViewModel: ObservableObject {
 
     var canSave: Bool {
         previewTransaction != nil
-            && suggestedCategoryDraft == nil
+            && (suggestedCategoryDraft == nil || hasManualCategoryOverride)
     }
 
     var streakCount: Int {
@@ -342,6 +342,7 @@ final class HomeViewModel: ObservableObject {
     func selectCategory(_ category: Category) {
         selectedCategoryID = category.id
         hasManualCategoryOverride = true
+        suggestedCategoryDraft = nil
         isRecentCategoriesExpanded = false
         schedulePreviewRefresh(source: .stateReload)
     }
@@ -535,18 +536,22 @@ final class HomeViewModel: ObservableObject {
             effectiveCurrencyCode = selectedCurrency
         }
 
-        parserMatchedCategoryID = parsingResult.matchedCategory?.id
-        currentAliasCandidates = parsingResult.learnedAliasCandidates
-        suggestedCategoryDraft = parsingResult.suggestedCategory.map {
-            SuggestedCategoryDraft(name: $0.name, icon: $0.icon, colorHex: $0.colorHex)
-        }
-
         let resolvedCategory: Category?
         if hasManualCategoryOverride, let selectedCategory {
             resolvedCategory = selectedCategory
         } else {
             resolvedCategory = parsingResult.matchedCategory
             selectedCategoryID = parsingResult.matchedCategory?.id
+        }
+
+        parserMatchedCategoryID = parsingResult.matchedCategory?.id
+        currentAliasCandidates = parsingResult.learnedAliasCandidates
+        if hasManualCategoryOverride, resolvedCategory != nil {
+            suggestedCategoryDraft = nil
+        } else {
+            suggestedCategoryDraft = parsingResult.suggestedCategory.map {
+                SuggestedCategoryDraft(name: $0.name, icon: $0.icon, colorHex: $0.colorHex)
+            }
         }
 
         guard let previewCategory = resolvedCategory ?? parsingResult.suggestedCategory else {

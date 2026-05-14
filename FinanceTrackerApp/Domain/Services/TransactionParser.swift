@@ -70,7 +70,7 @@ struct TransactionParser {
         }
 
         if let exactCategoryMatch = matchExistingCategoryName(
-            candidates: learnedAliasCandidates,
+            normalizedNote: normalizedNote,
             categories: categories
         ) {
             return TransactionParsingResult(
@@ -132,16 +132,10 @@ struct TransactionParser {
     }
 
     private func matchExistingCategoryName(
-        candidates: [String],
+        normalizedNote: String,
         categories: [Category]
     ) -> Category? {
-        for candidate in candidates {
-            if let category = categories.first(where: { $0.name.normalizedAliasPhrase() == candidate }) {
-                return category
-            }
-        }
-
-        return nil
+        categories.first { $0.name.normalizedAliasPhrase() == normalizedNote }
     }
 
     private func categoryType(for category: Category) -> TransactionType {
