@@ -2,11 +2,16 @@ import Foundation
 
 extension String {
     func normalizedAliasPhrase() -> String {
-        let folded = folding(options: [.diacriticInsensitive, .caseInsensitive], locale: .current)
+        let apostropheNormalized = replacingOccurrences(of: "’", with: "'")
+            .replacingOccurrences(of: "`", with: "'")
+            .replacingOccurrences(of: "ё", with: "е")
+            .replacingOccurrences(of: "Ё", with: "е")
+        let folded = apostropheNormalized.folding(options: [.diacriticInsensitive, .caseInsensitive], locale: .current)
             .lowercased()
         let allowedScalars = CharacterSet.letters
             .union(.decimalDigits)
             .union(.whitespacesAndNewlines)
+            .union(CharacterSet(charactersIn: "/&+"))
         let replacementScalar = UnicodeScalar(32)!
         var sanitizedScalars = String.UnicodeScalarView()
 

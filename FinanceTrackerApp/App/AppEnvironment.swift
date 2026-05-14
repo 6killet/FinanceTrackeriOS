@@ -90,6 +90,7 @@ final class AppEnvironment: ObservableObject {
 
     enum InitialOnboardingStep: Equatable {
         case welcome
+        case manifest
         case currency
         case notifications
         case interfaceIntro
@@ -715,6 +716,11 @@ final class AppEnvironment: ObservableObject {
 
     func advanceInitialOnboardingFromWelcome() {
         guard initialOnboardingStep == .welcome else { return }
+        initialOnboardingStep = .currency
+    }
+
+    func completeInitialOnboardingManifest() {
+        guard initialOnboardingStep == .manifest else { return }
         initialOnboardingStep = .currency
     }
 

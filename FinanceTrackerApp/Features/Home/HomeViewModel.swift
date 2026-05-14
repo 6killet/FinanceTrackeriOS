@@ -173,7 +173,8 @@ final class HomeViewModel: ObservableObject {
         currentCopy.igguDailyMessage(
             dayNumber: appDayNumber(),
             totalTransactions: transactions.count,
-            todayEntriesCount: todayEntriesCount
+            todayEntriesCount: todayEntriesCount,
+            isRecoveringAfterSkippedDay: isRecoveringAfterSkippedDay
         )
     }
 
@@ -652,6 +653,36 @@ final class HomeViewModel: ObservableObject {
         default:
             return .many
         }
+    }
+
+    private var isRecoveringAfterSkippedDay: Bool {
+        let calendar = Calendar.current
+        let today = calendar.startOfDay(for: Date())
+        let activeDaysBeforeToday = Set(
+            transactions
+                .map { calendar.startOfDay(for: $0.createdAt) }
+                .filter { $0 < today }
+        )
+
+        guard let lastActiveDayBeforeToday = activeDaysBeforeToday.max() else {
+            return false
+        }
+
+        let daysSinceLastActiveDay = calendar.dateComponents(
+            [.day],
+            from: lastActiveDayBeforeToday,
+            to: today
+        ).day ?? 0
+
+        guard daysSinceLastActiveDay >= 2 else {
+            return false
+        }
+
+        if todayEntriesCount == 0 {
+            return streak.currentCount == 0
+        }
+
+        return todayEntriesCount == 1 && streak.currentCount == 1
     }
 
     private func appDayNumber(today: Date = Date()) -> Int {

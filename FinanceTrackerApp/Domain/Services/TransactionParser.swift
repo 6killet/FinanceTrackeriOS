@@ -163,48 +163,182 @@ struct TransactionParser {
         preferredType: TransactionType,
         categories: [Category]
     ) -> (type: TransactionType, existingCategory: Category?, suggestedCategory: Category?)? {
-        let tokens = Set(normalizedNote.split(separator: " ").map(String.init))
-        var bestMatch: (spec: ParserCategorySpec, score: Int)?
+        guard normalizedNote.isEmpty == false else { return nil }
 
-        for spec in parserCategorySpecs {
-            let score = spec.keywords.reduce(0) { partialResult, keyword in
-                partialResult + (tokens.contains(keyword) || normalizedNote.contains(keyword) ? 1 : 0)
-            }
-
-            guard score > 0 else { continue }
-
-            if let bestMatch {
-                if bestMatch.score > score {
-                    continue
-                }
-
-                if bestMatch.score == score, bestMatch.spec.type == preferredType {
-                    continue
-                }
-            }
-
-            bestMatch = (spec, score)
+        let matchedSpec: ParserCategorySpec?
+        if let bestAlias = bestAliasMatch(for: normalizedNote) {
+            matchedSpec = parserCategorySpecs.first(where: { $0.categoryKey == bestAlias.categoryId })
+        } else {
+            matchedSpec = legacyCategorySpecMatch(for: normalizedNote)
         }
 
-        guard let bestMatch else { return nil }
+        guard let bestMatch = matchedSpec else {
+            return nil
+        }
 
         if let existingCategory = categories.first(where: { category in
             let normalizedName = category.name.normalizedAliasPhrase()
-            return bestMatch.spec.canonicalNames.contains(normalizedName)
-                || bestMatch.spec.keywords.contains(normalizedName)
+            return bestMatch.canonicalNames.contains(normalizedName)
+                || bestMatch.keywords.contains(normalizedName)
         }) {
-            return (bestMatch.spec.type, existingCategory, nil)
+            return (bestMatch.type, existingCategory, nil)
         }
 
         return (
-            bestMatch.spec.type,
+            bestMatch.type,
             nil,
             Category(
-                name: bestMatch.spec.displayName,
-                icon: bestMatch.spec.icon,
-                colorHex: bestMatch.spec.colorHex
+                name: bestMatch.displayName,
+                icon: bestMatch.icon,
+                colorHex: bestMatch.colorHex
             )
         )
+    }
+
+    private func bestAliasMatch(for normalizedNote: String) -> AliasEntry? {
+        let tokens = normalizedNote.split(separator: " ").map(String.init)
+        let tokenSet = Set(tokens)
+        let entries = parserAliasEntries
+
+        let exactMatches = entries.enumerated().compactMap { index, entry -> AliasCandidate? in
+            guard normalizedNote.containsNormalizedPhrase(entry.normalizedText) else { return nil }
+            return AliasCandidate(entry: entry, index: index, distance: 0)
+        }
+
+        if let bestExact = bestAliasCandidate(exactMatches, typo: false) {
+            return bestExact.entry
+        }
+
+        let keywordMatches = entries.enumerated().compactMap { index, entry -> AliasCandidate? in
+            guard entry.normalizedTokens.count == 1 else { return nil }
+            guard shouldAllowKeywordAlias(entry.normalizedText) else { return nil }
+            guard tokenSet.contains(entry.normalizedText) else { return nil }
+            return AliasCandidate(entry: entry, index: index, distance: 0)
+        }
+
+        if let bestKeyword = bestAliasCandidate(keywordMatches, typo: false) {
+            return bestKeyword.entry
+        }
+
+        let typoMatches = entries.enumerated().compactMap { index, entry -> AliasCandidate? in
+            guard entry.normalizedTokens.count == 1 else { return nil }
+            let alias = entry.normalizedText
+            guard shouldAllowTypoAlias(alias) else { return nil }
+
+            var bestDistance: Int?
+            for token in tokens {
+                guard shouldAllowTypoToken(token) else { continue }
+                let maxDistance = maxTypoDistance(for: alias)
+                let distance = levenshteinDistance(token, alias, maximum: maxDistance)
+                guard distance <= maxDistance else { continue }
+                if bestDistance == nil || distance < bestDistance! {
+                    bestDistance = distance
+                }
+            }
+
+            guard let bestDistance else { return nil }
+            return AliasCandidate(entry: entry, index: index, distance: bestDistance)
+        }
+
+        return bestAliasCandidate(typoMatches, typo: true)?.entry
+    }
+
+    private func legacyCategorySpecMatch(for normalizedNote: String) -> ParserCategorySpec? {
+        let candidates = parserCategorySpecs.enumerated().compactMap { specIndex, spec -> (spec: ParserCategorySpec, length: Int, index: Int)? in
+            let phrases = spec.canonicalNames.union(spec.keywords)
+            guard let bestPhrase = phrases
+                .filter({ normalizedNote.containsNormalizedPhrase($0) })
+                .max(by: { $0.count < $1.count })
+            else {
+                return nil
+            }
+
+            return (spec, bestPhrase.count, specIndex)
+        }
+
+        return candidates.sorted { lhs, rhs in
+            if lhs.length != rhs.length {
+                return lhs.length > rhs.length
+            }
+
+            return lhs.index < rhs.index
+        }
+        .first?
+        .spec
+    }
+
+    private func bestAliasCandidate(_ candidates: [AliasCandidate], typo: Bool) -> AliasCandidate? {
+        candidates.sorted { lhs, rhs in
+            if typo, lhs.distance != rhs.distance {
+                return lhs.distance < rhs.distance
+            }
+
+            if lhs.entry.priority != rhs.entry.priority {
+                return lhs.entry.priority > rhs.entry.priority
+            }
+
+            if lhs.entry.normalizedText.count != rhs.entry.normalizedText.count {
+                return lhs.entry.normalizedText.count > rhs.entry.normalizedText.count
+            }
+
+            return lhs.index < rhs.index
+        }
+        .first
+    }
+
+    private func shouldAllowKeywordAlias(_ alias: String) -> Bool {
+        alias.count >= 3 || parserShortKeywordWhitelist.contains(alias)
+    }
+
+    private func shouldAllowTypoAlias(_ alias: String) -> Bool {
+        alias.count >= 5
+            && alias.containsOnlyLetters
+            && parserCurrencyCodeTokens.contains(alias) == false
+    }
+
+    private func shouldAllowTypoToken(_ token: String) -> Bool {
+        token.count >= 5
+            && token.containsOnlyLetters
+            && parserCurrencyCodeTokens.contains(token) == false
+    }
+
+    private func maxTypoDistance(for token: String) -> Int {
+        token.count >= 8 ? 2 : 1
+    }
+
+    private func levenshteinDistance(_ lhs: String, _ rhs: String, maximum: Int) -> Int {
+        let lhs = Array(lhs)
+        let rhs = Array(rhs)
+
+        if abs(lhs.count - rhs.count) > maximum {
+            return maximum + 1
+        }
+
+        var previous = Array(0...rhs.count)
+        var current = Array(repeating: 0, count: rhs.count + 1)
+
+        for lhsIndex in 1...lhs.count {
+            current[0] = lhsIndex
+            var rowMinimum = current[0]
+
+            for rhsIndex in 1...rhs.count {
+                let substitutionCost = lhs[lhsIndex - 1] == rhs[rhsIndex - 1] ? 0 : 1
+                current[rhsIndex] = min(
+                    previous[rhsIndex] + 1,
+                    current[rhsIndex - 1] + 1,
+                    previous[rhsIndex - 1] + substitutionCost
+                )
+                rowMinimum = min(rowMinimum, current[rhsIndex])
+            }
+
+            if rowMinimum > maximum {
+                return maximum + 1
+            }
+
+            swap(&previous, &current)
+        }
+
+        return previous[rhs.count]
     }
 
     private func aliasCandidates(from note: String) -> [String] {
@@ -315,6 +449,36 @@ struct TransactionParser {
     }
 }
 
+private enum AliasMatchType {
+    case exactPhrase
+    case keyword
+    case brand
+    case slang
+    case typoVariant
+}
+
+private struct AliasEntry {
+    let text: String
+    let categoryId: String
+    let language: String
+    let priority: Int
+    let matchType: AliasMatchType
+
+    var normalizedText: String {
+        text.normalizedAliasPhrase()
+    }
+
+    var normalizedTokens: [String] {
+        normalizedText.split(separator: " ").map(String.init)
+    }
+}
+
+private struct AliasCandidate {
+    let entry: AliasEntry
+    let index: Int
+    let distance: Int
+}
+
 private struct ParserCategorySpec {
     let type: TransactionType
     let displayName: String
@@ -322,6 +486,10 @@ private struct ParserCategorySpec {
     let colorHex: String
     let canonicalNames: Set<String>
     let keywords: Set<String>
+
+    var categoryKey: String {
+        displayName.normalizedAliasPhrase()
+    }
 }
 
 private let parserCategorySpecs: [ParserCategorySpec] = [
@@ -345,6 +513,22 @@ private let parserCategorySpecs: [ParserCategorySpec] = [
     ),
     ParserCategorySpec(
         type: .expense,
+        displayName: "Groceries",
+        icon: "cart.fill",
+        colorHex: "#2A9D8F",
+        canonicalNames: ["groceries", "grocery", "supermarket"],
+        keywords: ["groceries", "grocery", "supermarket", "market", "mart", "продукты", "супермаркет", "магазин"]
+    ),
+    ParserCategorySpec(
+        type: .expense,
+        displayName: "Delivery",
+        icon: "takeoutbag.and.cup.and.straw.fill",
+        colorHex: "#F77F00",
+        canonicalNames: ["delivery", "food delivery"],
+        keywords: ["delivery", "доставка", "доставка еды", "grabfood", "foodpanda", "яндекс еда"]
+    ),
+    ParserCategorySpec(
+        type: .expense,
         displayName: "Transport",
         icon: "car.fill",
         colorHex: "#457B9D",
@@ -360,6 +544,14 @@ private let parserCategorySpecs: [ParserCategorySpec] = [
             "교통", "택시", "지하철", "버스", "기차", "주유", "주차",
             "交通", "打车", "出租车", "地铁", "公交", "火车", "高铁", "加油", "停车"
         ]
+    ),
+    ParserCategorySpec(
+        type: .expense,
+        displayName: "Travel",
+        icon: "airplane",
+        colorHex: "#118AB2",
+        canonicalNames: ["travel", "trip", "hotel"],
+        keywords: ["travel", "trip", "hotel", "booking", "airbnb", "поездка", "путешествие", "отель"]
     ),
     ParserCategorySpec(
         type: .expense,
@@ -380,10 +572,18 @@ private let parserCategorySpecs: [ParserCategorySpec] = [
     ),
     ParserCategorySpec(
         type: .expense,
-        displayName: "Housing",
+        displayName: "Subscriptions",
+        icon: "repeat.circle.fill",
+        colorHex: "#8338EC",
+        canonicalNames: ["subscriptions", "subscription", "sub"],
+        keywords: ["subscription", "subscriptions", "netflix", "spotify", "подписка", "подписки", "спотифай"]
+    ),
+    ParserCategorySpec(
+        type: .expense,
+        displayName: "Home",
         icon: "house.fill",
         colorHex: "#6D597A",
-        canonicalNames: ["housing", "rent", "mortgage"],
+        canonicalNames: ["home", "housing", "rent", "mortgage", "utilities"],
         keywords: [
             "rent", "mortgage", "apartment", "condo", "housing",
             "alquiler", "hipoteca", "apartamento", "vivienda",
@@ -431,6 +631,22 @@ private let parserCategorySpecs: [ParserCategorySpec] = [
     ),
     ParserCategorySpec(
         type: .expense,
+        displayName: "Fitness",
+        icon: "figure.strengthtraining.traditional",
+        colorHex: "#06D6A0",
+        canonicalNames: ["fitness", "gym", "sport"],
+        keywords: ["fitness", "gym", "workout", "training", "зал", "спортзал", "качалка", "тренировка"]
+    ),
+    ParserCategorySpec(
+        type: .expense,
+        displayName: "Beauty",
+        icon: "scissors",
+        colorHex: "#F72585",
+        canonicalNames: ["beauty", "haircut", "salon"],
+        keywords: ["beauty", "haircut", "barber", "salon", "стрижка", "барбер", "салон", "маникюр"]
+    ),
+    ParserCategorySpec(
+        type: .expense,
         displayName: "Entertainment",
         icon: "gamecontroller.fill",
         colorHex: "#3A86FF",
@@ -445,6 +661,14 @@ private let parserCategorySpecs: [ParserCategorySpec] = [
             "영화", "콘서트", "게임", "술", "맥주", "오락",
             "电影", "演唱会", "游戏", "酒吧", "啤酒", "娱乐"
         ]
+    ),
+    ParserCategorySpec(
+        type: .expense,
+        displayName: "Gifts",
+        icon: "gift.fill",
+        colorHex: "#F4A261",
+        canonicalNames: ["gifts", "gift", "present", "donation"],
+        keywords: ["gift", "gifts", "present", "donation", "подарок", "подарки", "донат"]
     ),
     ParserCategorySpec(
         type: .expense,
@@ -465,7 +689,7 @@ private let parserCategorySpecs: [ParserCategorySpec] = [
     ),
     ParserCategorySpec(
         type: .income,
-        displayName: "Salary",
+        displayName: "Income",
         icon: "banknote.fill",
         colorHex: "#2A9D8F",
         canonicalNames: ["salary", "paycheck", "income"],
@@ -498,23 +722,88 @@ private let parserCategorySpecs: [ParserCategorySpec] = [
         ]
     ),
     ParserCategorySpec(
-        type: .income,
-        displayName: "Gift",
-        icon: "gift.fill",
-        colorHex: "#F4A261",
-        canonicalNames: ["gift", "present"],
-        keywords: [
-            "gift", "present", "refund", "cashback", "rebate",
-            "regalo", "reembolso", "devolucion", "cashback",
-            "cadeau", "remboursement", "cashback",
-            "geschenk", "erstattung", "ruckerstattung", "cashback",
-            "presente", "reembolso", "cashback",
-            "プレゼント", "返金", "キャッシュバック", "ギフト",
-            "선물", "환불", "캐시백",
-            "礼物", "退款", "返现"
-        ]
+        type: .expense,
+        displayName: "Other",
+        icon: "tag",
+        colorHex: "#6D597A",
+        canonicalNames: ["other", "misc", "unknown"],
+        keywords: ["other", "misc", "unknown", "другое", "прочее", "разное"]
     )
 ]
+
+private let parserShortKeywordWhitelist: Set<String> = ["ps", "wb", "kfc", "711", "7/11", "кб", "зп"]
+private let parserCurrencyCodeTokens = Set(parserSupportedCurrencyCodes.map { $0.lowercased().normalizedAliasPhrase() })
+
+private let parserAliasEntries: [AliasEntry] = makeParserAliasEntries()
+
+private func makeParserAliasEntries() -> [AliasEntry] {
+    var entries: [AliasEntry] = []
+
+    func add(
+        _ texts: [String],
+        categoryId: String,
+        language: String,
+        priority: Int,
+        matchType: AliasMatchType
+    ) {
+        for text in texts {
+            entries.append(
+                AliasEntry(
+                    text: text,
+                    categoryId: categoryId,
+                    language: language,
+                    priority: priority,
+                    matchType: matchType
+                )
+            )
+        }
+    }
+
+    add(["яндекс еда", "grab food", "grabfood", "foodpanda", "line man", "lineman"], categoryId: "delivery", language: "any", priority: 100, matchType: .brand)
+    add(["grab bike", "grab car", "bolt bike", "bolt car", "яндекс такси"], categoryId: "transport", language: "any", priority: 95, matchType: .brand)
+    add(["7/11", "711", "7 eleven", "big c", "lotus", "makro", "пятерочка", "магнит", "лента", "ашан", "перекресток"], categoryId: "groceries", language: "any", priority: 90, matchType: .brand)
+    add(["grab", "bolt"], categoryId: "transport", language: "any", priority: 60, matchType: .brand)
+    add(["самокат"], categoryId: "delivery", language: "ru", priority: 60, matchType: .brand)
+    add(["market"], categoryId: "groceries", language: "en", priority: 50, matchType: .keyword)
+    add(["самокат доставка"], categoryId: "delivery", language: "ru", priority: 100, matchType: .exactPhrase)
+    add(["самокат поездка"], categoryId: "transport", language: "ru", priority: 95, matchType: .exactPhrase)
+
+    add(["кофе", "коф", "капуч", "капучино", "латте", "латэ", "американо", "раф", "чай", "поесть", "еда", "обед", "ужин", "завтрак", "перекус", "кафе", "ресторан", "рестик", "столовая", "фудкорт", "фуд корт", "бургер", "шавуха", "шаурма", "суши", "роллы", "пицца", "мак", "вкусно и точка", "кфс", "ростикс", "додо", "теремок"], categoryId: "food", language: "ru", priority: 70, matchType: .keyword)
+    add(["продукты", "продуктовый", "магаз", "магазин", "супермаркет", "рынок", "пятерка", "пятерочка", "магнит", "лента", "ашан", "перек", "перекресток", "вб", "wb", "wildberries", "озон", "ozon", "fixprice", "фикс", "кб", "красное белое", "лавка", "яндекс лавка"], categoryId: "groceries", language: "ru", priority: 75, matchType: .keyword)
+    add(["такси", "яндекс такси", "uber", "убер", "bolt", "болт", "grab", "метро", "автобус", "маршрутка", "элка", "электричка", "поезд", "билет", "аэропорт", "самолет", "бенз", "бензин", "топливо", "заправка", "каршер", "каршеринг", "самокат поездка"], categoryId: "transport", language: "ru", priority: 75, matchType: .keyword)
+    add(["доставка", "доставка еды", "яндекс еда", "yandex food", "деливери", "delivery club", "самокат доставка", "еда доставка"], categoryId: "delivery", language: "ru", priority: 80, matchType: .keyword)
+    add(["одежда", "обувь", "шопинг", "покупки", "купил", "купила", "вещи", "кроссы", "кроссовки", "футболка", "джинсы", "куртка", "zara", "h&m", "hm", "uniqlo", "nike", "adidas", "puma", "asos"], categoryId: "shopping", language: "ru", priority: 70, matchType: .keyword)
+    add(["подписка", "подписки", "спотифай", "spotify", "нетфликс", "netflix", "ютуб", "youtube", "youtube premium", "icloud", "chatgpt", "openai", "tg premium", "телега прем", "telegram premium", "notion", "figma", "canva", "adobe"], categoryId: "subscriptions", language: "ru", priority: 80, matchType: .brand)
+    add(["бар", "клуб", "кино", "фильм", "игры", "игра", "steam", "стим", "playstation", "ps", "xbox", "туса", "тусовка", "вечеринка", "кальян", "концерт", "караоке"], categoryId: "entertainment", language: "ru", priority: 70, matchType: .keyword)
+    add(["аптека", "таблетки", "лекарства", "врач", "доктор", "больница", "клиника", "стоматолог", "зубы", "анализы", "медицина"], categoryId: "health", language: "ru", priority: 70, matchType: .keyword)
+    add(["зал", "спортзал", "качалка", "треня", "тренировка", "спорт", "йога", "бокс", "муай тай", "абонемент", "протеин"], categoryId: "fitness", language: "ru", priority: 70, matchType: .keyword)
+    add(["аренда", "квартира", "дом", "коммуналка", "инет", "интернет", "вайфай", "wifi", "свет", "электричество", "вода", "уборка", "стирка", "прачка"], categoryId: "home", language: "ru", priority: 70, matchType: .keyword)
+    add(["курс", "курсы", "книга", "книги", "обучение", "урок", "занятие", "школа", "универ", "университет", "английский"], categoryId: "education", language: "ru", priority: 70, matchType: .keyword)
+    add(["поездка", "путешествие", "отель", "хостел", "виза", "тур", "отпуск", "билеты", "airbnb", "booking", "agoda"], categoryId: "travel", language: "ru", priority: 70, matchType: .keyword)
+    add(["стрижка", "барбер", "салон", "ногти", "маникюр", "массаж", "спа", "spa", "косметика", "уход", "крем", "шампунь"], categoryId: "beauty", language: "ru", priority: 70, matchType: .keyword)
+    add(["подарок", "подарки", "донат", "пожертвование", "благотворительность", "день рождения", "др"], categoryId: "gifts", language: "ru", priority: 70, matchType: .keyword)
+    add(["доход", "зарплата", "зп", "аванс", "премия", "бонус", "кэшбек", "кешбек", "возврат", "фриланс", "оплата", "получил", "пришло", "перевод", "гонорар"], categoryId: "income", language: "ru", priority: 80, matchType: .keyword)
+    add(["другое", "прочее", "разное", "хз", "не знаю", "что-то"], categoryId: "other", language: "ru", priority: 40, matchType: .keyword)
+
+    add(["coffee", "latte", "cappuccino", "americano", "tea", "food", "meal", "lunch", "dinner", "breakfast", "snack", "cafe", "restaurant", "pizza", "burger", "sushi", "ramen", "kebab", "starbucks", "mcdonalds", "mcdonald's", "mcd", "kfc", "subway"], categoryId: "food", language: "en", priority: 70, matchType: .keyword)
+    add(["groceries", "grocery", "supermarket", "market", "mart", "711", "7/11", "7 eleven", "bigc", "big c", "lotus", "lotus's", "makro", "tops", "villa market", "family mart", "lawson"], categoryId: "groceries", language: "en", priority: 75, matchType: .keyword)
+    add(["transport", "taxi", "cab", "ride", "bike", "motorbike", "bus", "train", "metro", "bts", "mrt", "airport", "flight", "plane", "grab", "grab bike", "grab car", "bolt", "bolt bike", "bolt car", "uber", "fuel", "gas", "petrol", "shell", "ptt", "bangchak", "caltex"], categoryId: "transport", language: "en", priority: 75, matchType: .keyword)
+    add(["delivery", "food delivery", "grabfood", "grab food", "foodpanda", "line man", "lineman", "robinhood"], categoryId: "delivery", language: "en", priority: 80, matchType: .keyword)
+    add(["shopping", "shop", "buy", "purchase", "mall", "clothes", "clothing", "shoes", "sneakers", "uniqlo", "zara", "h&m", "hm", "nike", "adidas", "puma", "lazada", "shopee", "amazon"], categoryId: "shopping", language: "en", priority: 70, matchType: .keyword)
+    add(["subscription", "subscriptions", "sub", "monthly", "plan", "spotify", "netflix", "youtube premium", "icloud", "chatgpt", "openai", "notion", "figma", "canva", "adobe", "telegram premium"], categoryId: "subscriptions", language: "en", priority: 80, matchType: .brand)
+    add(["entertainment", "fun", "cinema", "movie", "movies", "game", "games", "gaming", "club", "bar", "party", "concert", "karaoke", "steam", "playstation", "ps", "xbox", "app store"], categoryId: "entertainment", language: "en", priority: 70, matchType: .keyword)
+    add(["health", "doctor", "hospital", "clinic", "pharmacy", "medicine", "dentist", "therapy", "medical", "boots", "watsons"], categoryId: "health", language: "en", priority: 70, matchType: .keyword)
+    add(["fitness", "gym", "sport", "workout", "training", "yoga", "boxing", "muay thai", "protein"], categoryId: "fitness", language: "en", priority: 70, matchType: .keyword)
+    add(["home", "house", "rent", "apartment", "condo", "room", "utilities", "electricity", "water", "internet", "wifi", "cleaning", "laundry"], categoryId: "home", language: "en", priority: 70, matchType: .keyword)
+    add(["education", "course", "courses", "book", "books", "learning", "school", "university", "lesson", "class", "english"], categoryId: "education", language: "en", priority: 70, matchType: .keyword)
+    add(["travel", "trip", "hotel", "hostel", "booking", "airbnb", "visa", "tour", "vacation", "holiday", "agoda", "booking.com", "air asia", "airasia", "thai airways"], categoryId: "travel", language: "en", priority: 70, matchType: .keyword)
+    add(["beauty", "haircut", "barber", "salon", "nails", "massage", "spa", "skincare", "cosmetics", "cream", "shampoo"], categoryId: "beauty", language: "en", priority: 70, matchType: .keyword)
+    add(["gift", "gifts", "present", "donation", "charity", "birthday"], categoryId: "gifts", language: "en", priority: 70, matchType: .keyword)
+    add(["income", "salary", "paycheck", "payment", "freelance", "bonus", "cashback", "refund", "transfer received", "received", "paid"], categoryId: "income", language: "en", priority: 80, matchType: .keyword)
+    add(["other", "misc", "random", "unknown"], categoryId: "other", language: "en", priority: 40, matchType: .keyword)
+
+    return entries
+}
 
 private let parserStopwords: Set<String> = [
     "the", "and", "for", "with", "from", "this", "that",
@@ -644,6 +933,20 @@ private func makeCurrencyAliases(currencyCode: String, extras: [String]) -> Set<
     )
 }
 
+private extension String {
+    var containsOnlyLetters: Bool {
+        isEmpty == false && unicodeScalars.allSatisfy { CharacterSet.letters.contains($0) }
+    }
+
+    func containsNormalizedPhrase(_ phrase: String) -> Bool {
+        guard phrase.isEmpty == false else { return false }
+        if self == phrase { return true }
+        if hasPrefix("\(phrase) ") { return true }
+        if hasSuffix(" \(phrase)") { return true }
+        return contains(" \(phrase) ")
+    }
+}
+
 #if DEBUG
 enum TransactionParserDebugSmokeCheck {
     private struct Case {
@@ -665,19 +968,51 @@ enum TransactionParserDebugSmokeCheck {
             Case(input: "150 coffee usdt", expectedType: .expense, expectedCurrencyCode: "USDT", expectedCategoryName: "Food", expectedNote: "coffee"),
             Case(input: "20 comida usdt", expectedType: .expense, expectedCurrencyCode: "USDT", expectedCategoryName: "Food", expectedNote: "comida"),
             Case(input: "35 taxi eur", expectedType: .expense, expectedCurrencyCode: "EUR", expectedCategoryName: "Transport", expectedNote: "taxi"),
-            Case(input: "500 salaire euro", expectedType: .income, expectedCurrencyCode: "EUR", expectedCategoryName: "Salary", expectedNote: "salaire"),
+            Case(input: "500 salaire euro", expectedType: .income, expectedCurrencyCode: "EUR", expectedCategoryName: "Income", expectedNote: "salaire"),
             Case(input: "700 cliente fatura dolar", expectedType: .income, expectedCurrencyCode: "USD", expectedCategoryName: "Freelance", expectedNote: "cliente fatura"),
             Case(input: "1200 コーヒー 円", expectedType: .expense, expectedCurrencyCode: "JPY", expectedCategoryName: "Food", expectedNote: "コーヒー"),
             Case(input: "15000 택시 원", expectedType: .expense, expectedCurrencyCode: "KRW", expectedCategoryName: "Transport", expectedNote: "택시"),
-            Case(input: "200 礼物 元", expectedType: .income, expectedCurrencyCode: "CNY", expectedCategoryName: "Gift", expectedNote: "礼物"),
-            Case(input: "300 юсдт кофе", expectedType: .expense, expectedCurrencyCode: "USDT", expectedCategoryName: "Food", expectedNote: "кофе")
+            Case(input: "300 юсдт кофе", expectedType: .expense, expectedCurrencyCode: "USDT", expectedCategoryName: "Food", expectedNote: "кофе"),
+            Case(input: "300 кофе", expectedType: .expense, expectedCurrencyCode: nil, expectedCategoryName: "Food", expectedNote: "кофе"),
+            Case(input: "450 яндекс еда", expectedType: .expense, expectedCurrencyCode: nil, expectedCategoryName: "Delivery", expectedNote: "яндекс еда"),
+            Case(input: "1200 пятерочка", expectedType: .expense, expectedCurrencyCode: nil, expectedCategoryName: "Groceries", expectedNote: "пятерочка"),
+            Case(input: "700 кб", expectedType: .expense, expectedCurrencyCode: nil, expectedCategoryName: "Groceries", expectedNote: "кб"),
+            Case(input: "250 такси", expectedType: .expense, expectedCurrencyCode: nil, expectedCategoryName: "Transport", expectedNote: "такси"),
+            Case(input: "3000 зп", expectedType: .income, expectedCurrencyCode: nil, expectedCategoryName: "Income", expectedNote: "зп"),
+            Case(input: "499 спотифай", expectedType: .expense, expectedCurrencyCode: nil, expectedCategoryName: "Subscriptions", expectedNote: "спотифай"),
+            Case(input: "1200 аптека", expectedType: .expense, expectedCurrencyCode: nil, expectedCategoryName: "Health", expectedNote: "аптека"),
+            Case(input: "1500 зал", expectedType: .expense, expectedCurrencyCode: nil, expectedCategoryName: "Fitness", expectedNote: "зал"),
+            Case(input: "7000 аренда", expectedType: .expense, expectedCurrencyCode: nil, expectedCategoryName: "Home", expectedNote: "аренда"),
+            Case(input: "120 coffee", expectedType: .expense, expectedCurrencyCode: nil, expectedCategoryName: "Food", expectedNote: "coffee"),
+            Case(input: "450 grab food", expectedType: .expense, expectedCurrencyCode: nil, expectedCategoryName: "Delivery", expectedNote: "grab food"),
+            Case(input: "120 grab bike", expectedType: .expense, expectedCurrencyCode: nil, expectedCategoryName: "Transport", expectedNote: "grab bike"),
+            Case(input: "500 7/11", expectedType: .expense, expectedCurrencyCode: nil, expectedCategoryName: "Groceries", expectedNote: "7/11"),
+            Case(input: "299 netflix", expectedType: .expense, expectedCurrencyCode: nil, expectedCategoryName: "Subscriptions", expectedNote: "netflix"),
+            Case(input: "900 boots", expectedType: .expense, expectedCurrencyCode: nil, expectedCategoryName: "Health", expectedNote: "boots"),
+            Case(input: "1500 gym", expectedType: .expense, expectedCurrencyCode: nil, expectedCategoryName: "Fitness", expectedNote: "gym"),
+            Case(input: "2000 rent", expectedType: .expense, expectedCurrencyCode: nil, expectedCategoryName: "Home", expectedNote: "rent"),
+            Case(input: "1000 lazada", expectedType: .expense, expectedCurrencyCode: nil, expectedCategoryName: "Shopping", expectedNote: "lazada"),
+            Case(input: "grab food 300", expectedType: .expense, expectedCurrencyCode: nil, expectedCategoryName: "Delivery", expectedNote: "grab food"),
+            Case(input: "grab bike 120", expectedType: .expense, expectedCurrencyCode: nil, expectedCategoryName: "Transport", expectedNote: "grab bike"),
+            Case(input: "grab 120", expectedType: .expense, expectedCurrencyCode: nil, expectedCategoryName: "Transport", expectedNote: "grab"),
+            Case(input: "самокат доставка 500", expectedType: .expense, expectedCurrencyCode: nil, expectedCategoryName: "Delivery", expectedNote: "самокат доставка"),
+            Case(input: "самокат поездка 100", expectedType: .expense, expectedCurrencyCode: nil, expectedCategoryName: "Transport", expectedNote: "самокат поездка"),
+            Case(input: "200 starbuks", expectedType: .expense, expectedCurrencyCode: nil, expectedCategoryName: "Food", expectedNote: "starbuks"),
+            Case(input: "399 netflx", expectedType: .expense, expectedCurrencyCode: nil, expectedCategoryName: "Subscriptions", expectedNote: "netflx"),
+            Case(input: "800 рестран", expectedType: .expense, expectedCurrencyCode: nil, expectedCategoryName: "Food", expectedNote: "рестран"),
+            Case(input: "1000 аптекаа", expectedType: .expense, expectedCurrencyCode: nil, expectedCategoryName: "Health", expectedNote: "аптекаа"),
+            Case(input: "500 somethingrandomword", expectedType: .expense, expectedCurrencyCode: nil, expectedCategoryName: "Other", expectedNote: "somethingrandomword"),
+            Case(input: "100 abc", expectedType: .expense, expectedCurrencyCode: nil, expectedCategoryName: "Other", expectedNote: "abc")
         ]
+        let categories = parserCategorySpecs.map {
+            Category(name: $0.displayName, icon: $0.icon, colorHex: $0.colorHex)
+        }
 
         for caseItem in cases {
             guard let result = parser.parse(
                 input: caseItem.input,
                 type: .expense,
-                categories: [],
+                categories: categories,
                 learnedAliases: []
             ) else {
                 assertionFailure("TransactionParser smoke check failed to parse input: \(caseItem.input)")

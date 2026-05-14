@@ -262,11 +262,20 @@ struct AppCopy {
         localized("home.streak_card_title", fallback: "Days in a row")
     }
 
-    func igguDailyMessage(dayNumber: Int, totalTransactions: Int, todayEntriesCount: Int) -> String {
+    func igguDailyMessage(dayNumber: Int, totalTransactions: Int, todayEntriesCount: Int, isRecoveringAfterSkippedDay: Bool) -> String {
         let state = igguState(todayEntriesCount: todayEntriesCount)
 
         if dayNumber == 11, todayEntriesCount > 0 {
             return quickGestureTutorialIgguMessage
+        }
+
+        if isRecoveringAfterSkippedDay {
+            switch state {
+            case .none, .first:
+                return recoveryIgguMessage(state: state, dayNumber: dayNumber, todayEntriesCount: todayEntriesCount)
+            case .few, .many:
+                break
+            }
         }
 
         if dayNumber <= 1 {
@@ -327,6 +336,38 @@ struct AppCopy {
         case .many: offset = 53
         }
 
+        let index = abs(dayNumber * offset + todayEntriesCount) % phrases.count
+        return phrases[index]
+    }
+
+    private func recoveryIgguMessage(state: IgguCopyState, dayNumber: Int, todayEntriesCount: Int) -> String {
+        switch dayNumber {
+        case 2...5:
+            return localized(
+                "iggu.recovery.day\(dayNumber).\(igguStateKey(state))",
+                fallback: randomizedRecoveryIgguMessage(state: state, dayNumber: dayNumber, todayEntriesCount: todayEntriesCount)
+            )
+        default:
+            return randomizedRecoveryIgguMessage(state: state, dayNumber: dayNumber, todayEntriesCount: todayEntriesCount)
+        }
+    }
+
+    private func randomizedRecoveryIgguMessage(state: IgguCopyState, dayNumber: Int, todayEntriesCount: Int) -> String {
+        let phrases = localizedOptions(
+            "iggu.recovery.random.\(igguStateKey(state))",
+            count: 15,
+            fallback: [randomizedIgguMessage(state: state, dayNumber: dayNumber, todayEntriesCount: todayEntriesCount)]
+        )
+
+        let offset: Int
+        switch state {
+        case .none:
+            offset = 67
+        case .first:
+            offset = 79
+        case .few, .many:
+            offset = 83
+        }
         let index = abs(dayNumber * offset + todayEntriesCount) % phrases.count
         return phrases[index]
     }
@@ -504,6 +545,38 @@ struct AppCopy {
 
     var onboardingWelcomeButton: String {
         localized("onboarding.welcome.button", fallback: "Start")
+    }
+
+    var onboardingManifestSlide1: String {
+        localized("onboarding.manifest.slide1", fallback: "Modern apps became incredibly good at making you spend money.")
+    }
+
+    var onboardingManifestSlide2Line1: String {
+        localized("onboarding.manifest.slide2.line1", fallback: "Food delivery.")
+    }
+
+    var onboardingManifestSlide2Line2: String {
+        localized("onboarding.manifest.slide2.line2", fallback: "One-tap purchases.")
+    }
+
+    var onboardingManifestSlide2Line3: String {
+        localized("onboarding.manifest.slide2.line3", fallback: "Endless subscriptions.")
+    }
+
+    var onboardingManifestSlide2Line4: String {
+        localized("onboarding.manifest.slide2.line4", fallback: "Dopamine feeds.")
+    }
+
+    var onboardingManifestSlide3: String {
+        localized("onboarding.manifest.slide3", fallback: "Most people don't have a spending problem. They have an awareness problem.")
+    }
+
+    var onboardingManifestSlide4: String {
+        localized("onboarding.manifest.slide4", fallback: "Iggu helps you notice your money again. In ~5 seconds a day.")
+    }
+
+    var onboardingManifestButton: String {
+        localized("onboarding.manifest.button", fallback: "Let's go")
     }
 
     var onboardingCurrencyTitle: String {

@@ -19,6 +19,10 @@ struct RootTabView: View {
     @State private var isAddDragSelecting = false
     @State private var addMenuItemFrames: [QuickTransactionKind: CGRect] = [:]
     @State private var onboardingAnimationTrigger = 0
+    @State private var manifestSlideIndex = 0
+    @State private var manifestSlideProgress: CGFloat = 0
+    @State private var isManifestTextVisible = true
+    @State private var isManifestGoButtonVisible = false
     @State private var bigPictureScrollResetTrigger = 0
     @State private var onboardingCurrencySearchText = ""
     @State private var selectedOnboardingCurrencyCode = ""
@@ -176,6 +180,8 @@ struct RootTabView: View {
             switch environment.initialOnboardingStep {
             case .welcome:
                 onboardingWelcomeStep
+            case .manifest:
+                onboardingManifestStep
             case .currency:
                 onboardingCurrencyStep
             case .notifications:
@@ -281,6 +287,106 @@ struct RootTabView: View {
             Circle()
                 .stroke(Color.white.opacity(0.76), lineWidth: 1)
         )
+    }
+
+    private var onboardingManifestStep: some View {
+        onboardingStepContainer {
+            VStack(spacing: 28) {
+                Spacer(minLength: 0)
+
+                onboardingManifestText
+                    .frame(maxWidth: 360)
+                    .opacity(isManifestTextVisible ? 1 : 0)
+                    .contentShape(Rectangle())
+
+                Spacer(minLength: 0)
+
+                VStack(spacing: 24) {
+                    onboardingManifestProgressDots
+
+                    onboardingPrimaryButton(title: environment.copy.onboardingManifestButton) {
+                        environment.completeInitialOnboardingManifest()
+                    }
+                    .opacity(isManifestGoButtonVisible ? 1 : 0)
+                    .allowsHitTesting(isManifestGoButtonVisible)
+                }
+            }
+            .frame(maxWidth: 390)
+            .contentShape(Rectangle())
+            .onTapGesture {
+                advanceManifestSlideFromUserTap()
+            }
+            .task(id: "\(onboardingAnimationTrigger)-\(manifestSlideIndex)") {
+                await runManifestSlide()
+            }
+        }
+    }
+
+    @ViewBuilder
+    private var onboardingManifestText: some View {
+        switch manifestSlideIndex {
+        case 1:
+            OnboardingTimelineTypewriterText(
+                segments: onboardingManifestSlide2Segments,
+                animationTrigger: onboardingAnimationTrigger + manifestSlideIndex,
+                font: .system(size: 29, weight: .black, design: .rounded),
+                color: onboardingPrimaryTextColor,
+                textAlignment: .center,
+                lineSpacing: 8,
+                millisecondsPerCharacter: 0
+            )
+            .fixedSize(horizontal: false, vertical: true)
+        default:
+            OnboardingTypewriterText(
+                text: onboardingManifestSlideText,
+                animationTrigger: onboardingAnimationTrigger + manifestSlideIndex,
+                font: .system(size: 29, weight: .black, design: .rounded),
+                color: onboardingPrimaryTextColor,
+                textAlignment: .center,
+                lineSpacing: 8,
+                millisecondsPerCharacter: 46
+            )
+            .fixedSize(horizontal: false, vertical: true)
+        }
+    }
+
+    private var onboardingManifestProgressDots: some View {
+        HStack(spacing: 9) {
+            ForEach(0..<4, id: \.self) { index in
+                ZStack(alignment: .leading) {
+                    Capsule(style: .continuous)
+                        .fill(onboardingMutedTextColor.opacity(0.22))
+
+                    Capsule(style: .continuous)
+                        .fill(AppPalette.teal)
+                        .scaleEffect(x: manifestDotProgress(for: index), y: 1, anchor: .leading)
+                }
+                .frame(width: 34, height: 6)
+                .clipShape(Capsule(style: .continuous))
+            }
+        }
+    }
+
+    private var onboardingManifestSlideText: String {
+        switch manifestSlideIndex {
+        case 0:
+            return environment.copy.onboardingManifestSlide1
+        case 2:
+            return environment.copy.onboardingManifestSlide3
+        case 3:
+            return environment.copy.onboardingManifestSlide4
+        default:
+            return onboardingManifestSlide2Segments.map(\.text).joined()
+        }
+    }
+
+    private var onboardingManifestSlide2Segments: [OnboardingTypewriterSegment] {
+        [
+            .init(text: environment.copy.onboardingManifestSlide2Line1, pauseAfterMilliseconds: 400),
+            .init(text: "\n\(environment.copy.onboardingManifestSlide2Line2)", pauseAfterMilliseconds: 400),
+            .init(text: "\n\(environment.copy.onboardingManifestSlide2Line3)", pauseAfterMilliseconds: 400),
+            .init(text: "\n\(environment.copy.onboardingManifestSlide2Line4)", pauseAfterMilliseconds: 0)
+        ]
     }
 
     private var onboardingCurrencyStep: some View {
@@ -569,16 +675,100 @@ struct RootTabView: View {
 
     private func resetInitialOnboardingAnimationState(for step: AppEnvironment.InitialOnboardingStep?) {
         isWelcomeButtonVisible = false
+        isManifestTextVisible = true
+        isManifestGoButtonVisible = false
+        manifestSlideProgress = 0
         isCurrencyBodyVisible = false
         isCurrencyListVisible = false
         isCurrencyDoneButtonVisible = false
         isNotificationsPrimaryButtonVisible = false
         isNotificationsSkipButtonVisible = false
 
+        if step == .manifest {
+            manifestSlideIndex = 0
+        }
+
         if step == .currency {
             onboardingCurrencySearchText = ""
             dismissOnboardingKeyboard()
         }
+    }
+
+    private func manifestDotProgress(for index: Int) -> CGFloat {
+        if index < manifestSlideIndex {
+            return 1
+        }
+
+        if index == manifestSlideIndex {
+            return manifestSlideProgress
+        }
+
+        return 0
+    }
+
+    private func runManifestSlide() async {
+        await MainActor.run {
+            manifestSlideProgress = 0
+        }
+
+        await MainActor.run {
+            withAnimation(.linear(duration: manifestSlideDuration)) {
+                manifestSlideProgress = 1
+            }
+        }
+
+        try? await Task.sleep(for: .milliseconds(Int(manifestSlideDuration * 1_000)))
+        guard Task.isCancelled == false else { return }
+
+        await MainActor.run {
+            if manifestSlideIndex < 3 {
+                advanceManifestSlide()
+            } else {
+                withAnimation(.easeOut(duration: 0.28)) {
+                    isManifestGoButtonVisible = true
+                }
+            }
+        }
+    }
+
+    private func advanceManifestSlideFromUserTap() {
+        guard isManifestGoButtonVisible == false else { return }
+        guard isManifestTextVisible else { return }
+
+        if manifestSlideIndex == 3 {
+            withAnimation(.easeOut(duration: 0.22)) {
+                manifestSlideProgress = 1
+                isManifestGoButtonVisible = true
+            }
+            return
+        }
+
+        advanceManifestSlide()
+    }
+
+    private func advanceManifestSlide() {
+        guard manifestSlideIndex < 3 else { return }
+
+        withAnimation(.easeOut(duration: 0.20)) {
+            isManifestTextVisible = false
+        }
+
+        Task {
+            try? await Task.sleep(for: .milliseconds(200))
+            guard Task.isCancelled == false else { return }
+
+            await MainActor.run {
+                manifestSlideIndex += 1
+                manifestSlideProgress = 0
+                withAnimation(.easeOut(duration: 0.22)) {
+                    isManifestTextVisible = true
+                }
+            }
+        }
+    }
+
+    private var manifestSlideDuration: Double {
+        2.8
     }
 
     private var rootBackground: some View {
