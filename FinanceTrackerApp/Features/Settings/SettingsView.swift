@@ -18,6 +18,17 @@ struct SettingsView: View {
     @State private var editingAccountID: String?
     @State private var editingAccountName = ""
     @State private var isCommittingAccountEdit = false
+    @State private var backupEmail = ""
+    @State private var backupPassword = ""
+    @State private var backupAuthMessage: String?
+    @State private var isBackupAuthWorking = false
+    @State private var accountEmailDraft = ""
+    @State private var accountNewPassword = ""
+    @State private var accountConfirmPassword = ""
+    @State private var accountSettingsMessage: String?
+    @State private var isAccountSettingsWorking = false
+    @State private var accountAuthMode: AccountAuthMode = .create
+    @State private var isDeleteAccountConfirmationPresented = false
     @State private var settingsRoute: SettingsRoute?
     @FocusState private var focusedAccountID: String?
 
@@ -28,6 +39,10 @@ struct SettingsView: View {
     var body: some View {
         NavigationStack {
             List {
+                Section {
+                    accountCard
+                }
+
                 Section {
                     settingsStaticBlock(title: environment.copy.categories) {
                         categoriesSettingsContent
@@ -41,19 +56,13 @@ struct SettingsView: View {
                 }
 
                 Section {
-                    settingsExpandableBlock(
-                        title: environment.copy.currency,
-                        isExpanded: $isCurrenciesExpanded
-                    ) {
+                    settingsStaticBlock(title: environment.copy.currency) {
                         currenciesSettingsContent
                     }
                 }
 
                 Section {
-                    settingsExpandableBlock(
-                        title: environment.copy.languageSettingsTitle,
-                        isExpanded: $isLanguageExpanded
-                    ) {
+                    settingsStaticBlock(title: environment.copy.languageSettingsTitle) {
                         languageSettingsContent
                     }
                 }
@@ -130,6 +139,27 @@ struct SettingsView: View {
                 }
 
                 Section {
+                    Link(destination: Self.privacyPolicyURL) {
+                        HStack(spacing: 12) {
+                            Image(systemName: "lock.shield.fill")
+                                .font(.system(size: 20, weight: .bold))
+                                .foregroundStyle(AppPalette.teal)
+
+                            Text(environment.copy.privacyPolicy)
+                                .font(.body.weight(.semibold))
+                                .foregroundStyle(Color.primary)
+
+                            Spacer()
+
+                            Image(systemName: "arrow.up.right")
+                                .font(.system(size: 13, weight: .bold))
+                                .foregroundStyle(.secondary)
+                        }
+                        .padding(.vertical, 6)
+                    }
+                }
+
+                Section {
                     VStack(alignment: .leading, spacing: 10) {
                         Text(environment.copy.exchangeRateCreditsBody)
                             .font(.footnote)
@@ -187,6 +217,8 @@ struct SettingsView: View {
             }
             .navigationDestination(item: $settingsRoute) { route in
                 switch route {
+                case .account:
+                    accountSettingsView
                 case .mainCurrency:
                     mainCurrencyList
                 case .activeCurrencies:
@@ -563,6 +595,45 @@ struct SettingsView: View {
         focusedAccountID = nil
     }
 
+    private var accountCard: some View {
+        Button {
+            accountEmailDraft = environment.currentAuthEmail ?? ""
+            if environment.isAuthenticated == false {
+                accountAuthMode = .create
+            }
+            accountSettingsMessage = nil
+            settingsRoute = .account
+        } label: {
+            HStack(spacing: 12) {
+                Image(systemName: environment.isAuthenticated ? "person.crop.circle.fill" : "person.crop.circle.badge.plus")
+                    .font(.system(size: 24, weight: .bold))
+                    .foregroundStyle(AppPalette.teal)
+                    .frame(width: 34, height: 34)
+
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(environment.copy.accountSection)
+                        .font(.body.weight(.semibold))
+                        .foregroundStyle(Color.primary)
+
+                    Text(environment.isAuthenticated ? (environment.currentAuthEmail ?? environment.copy.accountSignedInFallback) : environment.copy.accountLogin)
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.8)
+                }
+
+                Spacer()
+
+                Image(systemName: "chevron.right")
+                    .font(.system(size: 13, weight: .bold))
+                    .foregroundStyle(.secondary)
+            }
+            .padding(.vertical, 8)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+    }
+
     private var languageSettingsContent: some View {
         Button {
             settingsRoute = .language
@@ -601,6 +672,244 @@ struct SettingsView: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+    }
+
+    private var accountSettingsView: some View {
+        List {
+            if environment.container.authService == nil {
+                Section(environment.copy.accountSection) {
+                    Text(environment.copy.accountSupabaseNotConfigured)
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                }
+            } else if environment.isAuthenticated {
+                Section(environment.copy.accountSection) {
+                    keyValueSettingsRow(title: environment.copy.accountEmailPlaceholder, value: environment.currentAuthEmail ?? "-")
+                    keyValueSettingsRow(title: environment.copy.accountCreatedLabel, value: formattedAccountCreatedAt)
+                    keyValueSettingsRow(title: environment.copy.accountBackupLabel, value: environment.isSyncEnabled ? environment.copy.accountEnabled : environment.copy.accountDisabled)
+                }
+
+                Section(environment.copy.accountChangeEmail) {
+                    TextField(environment.copy.accountEmailPlaceholder, text: $accountEmailDraft)
+                        .textContentType(.emailAddress)
+                        .keyboardType(.emailAddress)
+                        .textInputAutocapitalization(.never)
+                        .autocorrectionDisabled()
+
+                    Button(environment.copy.accountUpdateEmail) {
+                        updateAccountEmail()
+                    }
+                    .disabled(isEmailUpdateDisabled)
+                }
+
+                Section(environment.copy.accountChangePassword) {
+                    SecureField(environment.copy.accountNewPasswordPlaceholder, text: $accountNewPassword)
+                        .textContentType(.newPassword)
+
+                    SecureField(environment.copy.accountConfirmPasswordPlaceholder, text: $accountConfirmPassword)
+                        .textContentType(.newPassword)
+
+                    Button(environment.copy.accountUpdatePassword) {
+                        updateAccountPassword()
+                    }
+                    .disabled(isPasswordUpdateDisabled)
+                }
+
+                Section(environment.copy.accountSync) {
+                    Button(environment.container.transactionSyncService?.isSyncing == true ? environment.copy.accountSyncing : environment.copy.accountSyncNow) {
+                        Task {
+                            await environment.container.transactionSyncService?.syncTransactions()
+                        }
+                    }
+                    .disabled(environment.container.transactionSyncService?.isSyncing == true)
+                }
+
+                Section {
+                    Button(environment.copy.accountLogOut) {
+                        environment.signOutFromBackup()
+                        accountSettingsMessage = nil
+                    }
+
+                    Button(environment.copy.accountDeleteAccount, role: .destructive) {
+                        isDeleteAccountConfirmationPresented = true
+                    }
+                }
+            } else {
+                Section(environment.copy.accountSection) {
+                    Picker("Mode", selection: $accountAuthMode) {
+                        Text(environment.copy.accountCreate).tag(AccountAuthMode.create)
+                        Text(environment.copy.accountLogin).tag(AccountAuthMode.login)
+                    }
+                    .pickerStyle(.segmented)
+
+                    Text(accountAuthMode == .login ? environment.copy.accountLoginHint : environment.copy.accountCreateHint)
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(Color.primary)
+                        .padding(.vertical, 10)
+                        .padding(.horizontal, 12)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .background(
+                            RoundedRectangle(cornerRadius: 12, style: .continuous)
+                                .fill(AppPalette.teal.opacity(0.12))
+                        )
+
+                    TextField(environment.copy.accountEmailPlaceholder, text: $backupEmail)
+                        .textContentType(.emailAddress)
+                        .keyboardType(.emailAddress)
+                        .textInputAutocapitalization(.never)
+                        .autocorrectionDisabled()
+
+                    SecureField(environment.copy.accountPasswordPlaceholder, text: $backupPassword)
+                        .textContentType(accountAuthMode == .login ? .password : .newPassword)
+
+                    if accountAuthMode == .create {
+                        SecureField(environment.copy.accountConfirmPasswordPlaceholder, text: $accountConfirmPassword)
+                            .textContentType(.newPassword)
+
+                        if backupPassword.isEmpty == false, backupPassword.count < 6 {
+                            Text(environment.copy.accountPasswordMinLengthHint)
+                                .font(.footnote)
+                                .foregroundStyle(.secondary)
+                        }
+                    }
+
+                    Button(accountAuthMode == .login ? environment.copy.accountLogin : environment.copy.accountCreateAccount) {
+                        authenticateForAccount(isSignUp: accountAuthMode == .create)
+                    }
+                    .disabled(isAccountAuthActionDisabled)
+                }
+            }
+
+            if let message = accountSettingsMessage ?? backupAuthMessage {
+                Section {
+                    Text(message)
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                }
+            }
+        }
+        .navigationTitle(environment.copy.accountSection)
+        .safeAreaInset(edge: .bottom) {
+            Color.clear
+                .frame(height: 118)
+        }
+        .scrollDismissesKeyboard(.immediately)
+        .simultaneousGesture(
+            TapGesture().onEnded {
+                dismissKeyboard()
+            }
+        )
+        .onAppear {
+            accountEmailDraft = environment.currentAuthEmail ?? ""
+        }
+        .alert(environment.copy.accountDeletePromptTitle, isPresented: $isDeleteAccountConfirmationPresented) {
+            Button(environment.copy.cancel, role: .cancel) {}
+            Button(environment.copy.accountDeleteAccount, role: .destructive) {
+                deleteAccount()
+            }
+        } message: {
+            Text(environment.copy.accountDeletePromptMessage)
+        }
+    }
+
+    private var isAccountAuthActionDisabled: Bool {
+        isBackupAuthWorking
+            || backupEmail.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+            || backupPassword.isEmpty
+            || (accountAuthMode == .create && backupPassword.count < 6)
+            || (accountAuthMode == .create && backupPassword != accountConfirmPassword)
+    }
+
+    private var isEmailUpdateDisabled: Bool {
+        isAccountSettingsWorking
+            || accountEmailDraft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+            || accountEmailDraft.trimmingCharacters(in: .whitespacesAndNewlines) == environment.currentAuthEmail
+    }
+
+    private var isPasswordUpdateDisabled: Bool {
+        isAccountSettingsWorking
+            || accountNewPassword.count < 6
+            || accountNewPassword != accountConfirmPassword
+    }
+
+    private var formattedAccountCreatedAt: String {
+        guard let createdAt = environment.currentAuthCreatedAt else { return "-" }
+        return Self.accountDateFormatter.string(from: createdAt)
+    }
+
+    private func keyValueSettingsRow(title: String, value: String) -> some View {
+        HStack {
+            Text(title)
+                .foregroundStyle(.secondary)
+
+            Spacer()
+
+            Text(value)
+                .multilineTextAlignment(.trailing)
+                .textSelection(.enabled)
+        }
+    }
+
+    private func authenticateForAccount(isSignUp: Bool) {
+        let email = backupEmail.trimmingCharacters(in: .whitespacesAndNewlines)
+        let password = backupPassword
+        backupAuthMessage = nil
+        accountSettingsMessage = nil
+        isBackupAuthWorking = true
+
+        Task {
+            let didAuthenticate: Bool
+            if isSignUp {
+                didAuthenticate = await environment.signUpForBackup(email: email, password: password)
+            } else {
+                didAuthenticate = await environment.signInForBackup(email: email, password: password)
+            }
+
+            backupPassword = ""
+            accountConfirmPassword = ""
+            isBackupAuthWorking = false
+            accountEmailDraft = environment.currentAuthEmail ?? email
+            backupAuthMessage = didAuthenticate
+                ? environment.copy.accountReadyMessage
+                : environment.lastAuthErrorMessage ?? (isSignUp ? environment.copy.accountCreateFailedFallback : environment.copy.accountLoginFailedFallback)
+        }
+    }
+
+    private func updateAccountEmail() {
+        let email = accountEmailDraft.trimmingCharacters(in: .whitespacesAndNewlines)
+        accountSettingsMessage = nil
+        isAccountSettingsWorking = true
+
+        Task {
+            let didUpdate = await environment.updateBackupEmail(email)
+            isAccountSettingsWorking = false
+            accountSettingsMessage = didUpdate ? environment.copy.accountEmailUpdateRequested : environment.copy.accountEmailUpdateFailed
+        }
+    }
+
+    private func updateAccountPassword() {
+        let password = accountNewPassword
+        accountSettingsMessage = nil
+        isAccountSettingsWorking = true
+
+        Task {
+            let didUpdate = await environment.updateBackupPassword(password)
+            accountNewPassword = ""
+            accountConfirmPassword = ""
+            isAccountSettingsWorking = false
+            accountSettingsMessage = didUpdate ? environment.copy.accountPasswordUpdated : environment.copy.accountPasswordUpdateFailed
+        }
+    }
+
+    private func deleteAccount() {
+        accountSettingsMessage = nil
+        isAccountSettingsWorking = true
+
+        Task {
+            let didDelete = await environment.deleteBackupAccount()
+            isAccountSettingsWorking = false
+            accountSettingsMessage = didDelete ? nil : environment.copy.accountDeleteFailed
+        }
     }
 
     private var timezoneList: some View {
@@ -953,9 +1262,24 @@ struct SettingsView: View {
         .buttonStyle(.plain)
         .disabled(isEnabled == false && canEnableMore == false)
     }
+
+    private static let accountDateFormatter: DateFormatter = {
+        let formatter = DateFormatter()
+        formatter.dateStyle = .medium
+        formatter.timeStyle = .none
+        return formatter
+    }()
+
+    private static let privacyPolicyURL = URL(string: "https://hickory-verdict-072.notion.site/Privacy-Policy-Iggu-36080ae6d9f180608e64e86872aa97da")!
+}
+
+private enum AccountAuthMode: Hashable {
+    case login
+    case create
 }
 
 private enum SettingsRoute: Hashable, Identifiable {
+    case account
     case mainCurrency
     case activeCurrencies
     case language

@@ -21,6 +21,7 @@ final class InMemoryTransactionRepository: TransactionRepository {
         let transactionToSave: Transaction
         if transactions.contains(where: { $0.id == transaction.id || $0.clientIdempotencyKey == transaction.clientIdempotencyKey }) {
             transactionToSave = Transaction(
+                userId: transaction.userId,
                 type: transaction.type,
                 amount: transaction.amount,
                 currencyCode: transaction.currencyCode,
@@ -51,6 +52,7 @@ final class InMemoryTransactionRepository: TransactionRepository {
         let transaction = transactions[index]
         transactions[index] = Transaction(
             id: transaction.id,
+            userId: transaction.userId,
             type: transaction.type,
             amount: transaction.amount,
             currencyCode: transaction.currencyCode,
@@ -131,6 +133,29 @@ final class InMemoryTransactionRepository: TransactionRepository {
         transactions.filter { $0.syncStatus == status }.count
     }
 
+    func assignGuestTransactions(to userId: UUID) {
+        transactions = transactions.map { transaction in
+            guard transaction.userId == nil else { return transaction }
+
+            return Transaction(
+                id: transaction.id,
+                userId: userId,
+                type: transaction.type,
+                amount: transaction.amount,
+                currencyCode: transaction.currencyCode,
+                accountID: transaction.accountID,
+                category: transaction.category,
+                note: transaction.note,
+                createdAt: transaction.createdAt,
+                clientIdempotencyKey: transaction.clientIdempotencyKey,
+                syncStatus: transaction.syncStatus,
+                retryCount: transaction.retryCount,
+                nextRetryAt: transaction.nextRetryAt,
+                deletedAt: transaction.deletedAt
+            )
+        }
+    }
+
     func markSynced(id: UUID) {
         updateSyncFields(id: id, syncStatus: .synced, retryCountDelta: -Int.max, nextRetryAt: nil)
     }
@@ -149,6 +174,7 @@ final class InMemoryTransactionRepository: TransactionRepository {
         let transaction = transactions[index]
         transactions[index] = Transaction(
             id: transaction.id,
+            userId: transaction.userId,
             type: transaction.type,
             amount: transaction.amount,
             currencyCode: transaction.currencyCode,

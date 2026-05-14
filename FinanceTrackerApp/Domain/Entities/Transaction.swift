@@ -22,6 +22,7 @@ struct Transaction: Identifiable, Equatable, Hashable {
     static let maxAddsPerDay = 50
 
     let id: UUID
+    let userId: UUID?
     let type: TransactionType
     let amount: Decimal
     let currencyCode: String
@@ -37,6 +38,7 @@ struct Transaction: Identifiable, Equatable, Hashable {
 
     init(
         id: UUID = UUID(),
+        userId: UUID? = nil,
         type: TransactionType,
         amount: Decimal,
         currencyCode: String = "USD",
@@ -51,6 +53,7 @@ struct Transaction: Identifiable, Equatable, Hashable {
         deletedAt: Date? = nil
     ) {
         self.id = id
+        self.userId = userId
         self.type = type
         self.amount = Self.normalizedAmount(amount)
         self.currencyCode = currencyCode

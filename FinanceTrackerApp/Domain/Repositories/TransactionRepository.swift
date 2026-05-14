@@ -14,6 +14,7 @@ protocol TransactionRepository: AnyObject {
     func replaceAll(with transactions: [Transaction])
     func getTransactionsNeedingSync() -> [Transaction]
     func syncStatusCount(_ status: TransactionSyncStatus) -> Int
+    func assignGuestTransactions(to userId: UUID)
     func markSynced(id: UUID)
     func markFailed(id: UUID, nextRetryAt: Date?)
 }

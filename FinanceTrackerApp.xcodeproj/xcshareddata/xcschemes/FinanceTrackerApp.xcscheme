@@ -61,12 +61,12 @@
          <EnvironmentVariable
             key = "SUPABASE_TEST_EMAIL"
             value = "r.zarya@yandex.ru"
-            isEnabled = "YES">
+            isEnabled = "NO">
          </EnvironmentVariable>
          <EnvironmentVariable
             key = "SUPABASE_TEST_PASSWORD"
             value = "test_password123"
-            isEnabled = "YES">
+            isEnabled = "NO">
          </EnvironmentVariable>
       </EnvironmentVariables>
    </LaunchAction>

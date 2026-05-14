@@ -135,6 +135,31 @@ final class AppEnvironment: ObservableObject {
         container.transactionStore.streak().pictureLevel >= 3
     }
 
+    var isAuthenticated: Bool {
+        container.authService?.getCurrentSession() != nil
+    }
+
+    var currentAuthUserId: UUID? {
+        container.authService?.getCurrentUserId()
+    }
+
+    var currentAuthEmail: String? {
+        container.authService?.getCurrentUserEmail()
+    }
+
+    var currentAuthCreatedAt: Date? {
+        container.authService?.getCurrentUserCreatedAt()
+    }
+
+    var lastAuthErrorMessage: String? {
+        guard let error = container.authService?.getLastAuthError() else { return nil }
+        return copy.authErrorMessage(error)
+    }
+
+    var isSyncEnabled: Bool {
+        isAuthenticated && container.transactionSyncService != nil
+    }
+
     func setHomeMainMenuPresented(_ isPresented: Bool) {
         guard isHomeMainMenuPresented != isPresented else { return }
         isHomeMainMenuPresented = isPresented
@@ -230,7 +255,7 @@ final class AppEnvironment: ObservableObject {
 
         refreshExchangeRatesIfNeeded()
         scheduleNotificationRefresh()
-        bootstrapSupabaseAuthAndSyncIfAvailable()
+        restoreBackupSessionIfAvailable()
     }
 
     static func bootstrap() -> AppEnvironment {
@@ -252,19 +277,93 @@ final class AppEnvironment: ObservableObject {
         }
     }
 
-    private func bootstrapSupabaseAuthAndSyncIfAvailable() {
-#if DEBUG
+    @discardableResult
+    func signUpForBackup(email: String, password: String) async -> Bool {
         guard let authService = container.authService else {
             print("Supabase auth skipped: missing config")
-            return
+            return false
         }
 
-        Task {
-            guard await authService.signInOrSignUpForDebugIfAvailable() != nil else { return }
-            await authService.upsertProfile(from: container.userProfileRepository.get())
-            await container.transactionSyncService?.syncTransactions()
+        guard let session = await authService.signUp(email: email, password: password) else {
+            return false
         }
-#endif
+
+        await finishBackupAuth(session: session)
+        return true
+    }
+
+    @discardableResult
+    func signInForBackup(email: String, password: String) async -> Bool {
+        guard let authService = container.authService else {
+            print("Supabase auth skipped: missing config")
+            return false
+        }
+
+        guard let session = await authService.signIn(email: email, password: password) else {
+            return false
+        }
+
+        await finishBackupAuth(session: session)
+        return true
+    }
+
+    func signOutFromBackup() {
+        container.authService?.signOut()
+        objectWillChange.send()
+    }
+
+    @discardableResult
+    func updateBackupEmail(_ email: String) async -> Bool {
+        guard let authService = container.authService else {
+            print("Supabase email update skipped: missing config")
+            return false
+        }
+
+        let didUpdate = await authService.updateEmail(email)
+        if didUpdate {
+            objectWillChange.send()
+        }
+        return didUpdate
+    }
+
+    @discardableResult
+    func updateBackupPassword(_ password: String) async -> Bool {
+        guard let authService = container.authService else {
+            print("Supabase password update skipped: missing config")
+            return false
+        }
+
+        return await authService.updatePassword(password)
+    }
+
+    @discardableResult
+    func deleteBackupAccount() async -> Bool {
+        guard let authService = container.authService else {
+            print("Supabase account delete skipped: missing config")
+            return false
+        }
+
+        let didDelete = await authService.deleteAccount()
+        if didDelete {
+            objectWillChange.send()
+        }
+        return didDelete
+    }
+
+    private func restoreBackupSessionIfAvailable() {
+        guard let authService = container.authService else { return }
+
+        Task {
+            guard let session = await authService.restoreSessionIfAvailable() else { return }
+            await finishBackupAuth(session: session)
+        }
+    }
+
+    private func finishBackupAuth(session: AuthService.Session) async {
+        container.transactionRepository.assignGuestTransactions(to: session.userId)
+        container.transactionStore.load()
+        await container.authService?.upsertProfile(from: container.userProfileRepository.get())
+        await container.transactionSyncService?.syncTransactions()
     }
 
     func applyLanguage(_ language: AppLanguage) {

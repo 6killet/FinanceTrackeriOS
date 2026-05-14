@@ -66,6 +66,7 @@ final class TransactionStore: ObservableObject {
         let transactionToSave: Transaction
         if transactions.contains(where: { $0.id == transaction.id }) {
             transactionToSave = Transaction(
+                userId: transaction.userId,
                 type: transaction.type,
                 amount: transaction.amount,
                 currencyCode: transaction.currencyCode,
@@ -156,6 +157,7 @@ final class TransactionStore: ObservableObject {
 
             return Transaction(
                 id: transaction.id,
+                userId: transaction.userId,
                 type: transaction.type,
                 amount: transaction.amount,
                 currencyCode: transaction.currencyCode,
@@ -185,6 +187,7 @@ final class TransactionStore: ObservableObject {
 
             return Transaction(
                 id: transaction.id,
+                userId: transaction.userId,
                 type: transaction.type,
                 amount: transaction.amount,
                 currencyCode: transaction.currencyCode,
@@ -268,6 +271,7 @@ final class TransactionStore: ObservableObject {
 
         return Transaction(
             id: transaction.id,
+            userId: transaction.userId ?? existingTransaction.userId,
             type: transaction.type,
             amount: transaction.amount,
             currencyCode: transaction.currencyCode,
@@ -305,6 +309,7 @@ final class TransactionStore: ObservableObject {
     private func normalizedTransactionForAdd(_ transaction: Transaction) -> Transaction {
         Transaction(
             id: transaction.id,
+            userId: transaction.userId,
             type: transaction.type,
             amount: transaction.amount,
             currencyCode: transaction.currencyCode,
@@ -325,6 +330,7 @@ final class TransactionStore: ObservableObject {
 
         return Transaction(
             id: transaction.id,
+            userId: transaction.userId ?? existingTransaction?.userId,
             type: transaction.type,
             amount: transaction.amount,
             currencyCode: transaction.currencyCode,

@@ -945,6 +945,173 @@ struct AppCopy {
         localized("common.account", fallback: "Account")
     }
 
+    var accountLogin: String {
+        localized("account.login", fallback: "Log in")
+    }
+
+    var accountCreate: String {
+        localized("account.create", fallback: "Create")
+    }
+
+    var accountCreateAccount: String {
+        localized("account.create_account", fallback: "Create Account")
+    }
+
+    var accountLoginHint: String {
+        localized("account.login_hint", fallback: "Log in to enable backup and sync.")
+    }
+
+    var accountCreateHint: String {
+        localized("account.create_hint", fallback: "Create an account to enable backup and sync.")
+    }
+
+    var accountEmailPlaceholder: String {
+        localized("account.email", fallback: "Email")
+    }
+
+    var accountPasswordPlaceholder: String {
+        localized("account.password", fallback: "Password")
+    }
+
+    var accountConfirmPasswordPlaceholder: String {
+        localized("account.confirm_password", fallback: "Confirm Password")
+    }
+
+    var accountSupabaseNotConfigured: String {
+        localized("account.supabase_not_configured", fallback: "Supabase is not configured.")
+    }
+
+    var accountSignedInFallback: String {
+        localized("account.signed_in", fallback: "Signed in")
+    }
+
+    var accountCreatedLabel: String {
+        localized("account.created", fallback: "Created")
+    }
+
+    var accountBackupLabel: String {
+        localized("account.backup", fallback: "Backup")
+    }
+
+    var accountEnabled: String {
+        localized("account.enabled", fallback: "Enabled")
+    }
+
+    var accountDisabled: String {
+        localized("account.disabled", fallback: "Disabled")
+    }
+
+    var accountChangeEmail: String {
+        localized("account.change_email", fallback: "Change Email")
+    }
+
+    var accountUpdateEmail: String {
+        localized("account.update_email", fallback: "Update Email")
+    }
+
+    var accountChangePassword: String {
+        localized("account.change_password", fallback: "Change Password")
+    }
+
+    var accountNewPasswordPlaceholder: String {
+        localized("account.new_password", fallback: "New Password")
+    }
+
+    var accountUpdatePassword: String {
+        localized("account.update_password", fallback: "Update Password")
+    }
+
+    var accountSync: String {
+        localized("account.sync", fallback: "Sync")
+    }
+
+    var accountSyncNow: String {
+        localized("account.sync_now", fallback: "Sync Now")
+    }
+
+    var accountSyncing: String {
+        localized("account.syncing", fallback: "Syncing...")
+    }
+
+    var accountLogOut: String {
+        localized("account.log_out", fallback: "Log Out")
+    }
+
+    var accountDeleteAccount: String {
+        localized("account.delete_account", fallback: "Delete Account")
+    }
+
+    var accountDeletePromptTitle: String {
+        localized("account.delete_prompt_title", fallback: "Delete account?")
+    }
+
+    var accountDeletePromptMessage: String {
+        localized("account.delete_prompt_message", fallback: "Your Iggu account will be deleted. Local data on this device will stay here.")
+    }
+
+    var accountEmailUpdateRequested: String {
+        localized("account.email_update_requested", fallback: "Email update requested.")
+    }
+
+    var accountEmailUpdateFailed: String {
+        localized("account.email_update_failed", fallback: "Could not update email. Please try again.")
+    }
+
+    var accountPasswordUpdated: String {
+        localized("account.password_updated", fallback: "Password updated.")
+    }
+
+    var accountPasswordUpdateFailed: String {
+        localized("account.password_update_failed", fallback: "Could not update password. Please try again.")
+    }
+
+    var accountDeleteFailed: String {
+        localized("account.delete_failed", fallback: "Could not delete account. Please try again.")
+    }
+
+    var accountPasswordMinLengthHint: String {
+        localized("account.password_min_length", fallback: "Password must be at least 6 characters.")
+    }
+
+    var accountReadyMessage: String {
+        localized("account.ready", fallback: "Account is ready.")
+    }
+
+    var accountCreateFailedFallback: String {
+        localized("account.create_failed", fallback: "Could not create account. Please try again.")
+    }
+
+    var accountLoginFailedFallback: String {
+        localized("account.login_failed", fallback: "Could not log in. Please try again.")
+    }
+
+    func authErrorMessage(_ error: AuthService.AuthDisplayError) -> String {
+        switch error {
+        case .emailConfirmationRequired:
+            return localized("account.error.email_confirmation_required", fallback: "Account created. Check your email to confirm it. After confirmation, return here, switch to Log in, and enter the same email and password.")
+        case .incompleteResponse:
+            return localized("account.error.incomplete_response", fallback: "Authentication response was incomplete. Please try again.")
+        case .invalidCredentials:
+            return localized("account.error.invalid_credentials", fallback: "Email or password is incorrect. If you do not have an account yet, switch to Create.")
+        case .accountExists:
+            return localized("account.error.account_exists", fallback: "An account with this email already exists. Switch to Log in.")
+        case .weakPassword:
+            return localized("account.error.weak_password", fallback: "Password is too short. Use at least 6 characters.")
+        case .invalidEmail:
+            return localized("account.error.invalid_email", fallback: "Enter a valid email address.")
+        case .signupDisabled:
+            return localized("account.error.signup_disabled", fallback: "Account creation is disabled for this Supabase project.")
+        case .tooManyAttempts:
+            return localized("account.error.too_many_attempts", fallback: "Too many attempts. Please wait a moment and try again.")
+        case .network:
+            return localized("account.error.network", fallback: "Network error. Check your connection and try again.")
+        case .createFailed:
+            return accountCreateFailedFallback
+        case .loginFailed:
+            return accountLoginFailedFallback
+        }
+    }
+
     var streakStyleSection: String {
         localized("settings.streak_style", fallback: "Streak style")
     }
@@ -1043,6 +1210,10 @@ struct AppCopy {
 
     var replayOnboardingHint: String {
         AppLocalizer.localized("settings.onboarding.replay_hint", language: appLanguage, fallback: "Clears onboarding progress so tutorial hints can be shown again")
+    }
+
+    var privacyPolicy: String {
+        AppLocalizer.localized("settings.privacy_policy", language: appLanguage, fallback: "Privacy Policy")
     }
 
     var igguLabel: String {

@@ -39,19 +39,26 @@ final class TransactionSyncService: ObservableObject {
 
     func syncTransactions() async {
         guard isSyncing == false else { return }
-        guard
-            let userId = authService.getCurrentUserId(),
-            let accessToken = authService.getAccessToken()
-        else {
+        guard let session = await authService.getValidSession() else {
             lastSyncError = "User is not authenticated"
             print("Supabase sync skipped: user is not authenticated")
             return
         }
+        let userId = session.userId
+        let accessToken = session.accessToken
 
         isSyncing = true
         defer { isSyncing = false }
 
-        let transactions = transactionRepository.getTransactionsNeedingSync()
+        let allSyncableTransactions = transactionRepository.getTransactionsNeedingSync()
+        let transactions = allSyncableTransactions.filter { transaction in
+            transaction.userId == nil || transaction.userId == userId
+        }
+        let skippedTransactionsCount = allSyncableTransactions.count - transactions.count
+        if skippedTransactionsCount > 0 {
+            print("Supabase sync skipped \(skippedTransactionsCount) transactions owned by a different local user")
+        }
+
         guard transactions.isEmpty == false else {
             lastSyncTime = Date()
             lastSyncError = nil

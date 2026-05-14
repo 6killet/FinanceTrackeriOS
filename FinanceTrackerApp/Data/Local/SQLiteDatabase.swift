@@ -3,7 +3,7 @@ import SQLite3
 
 final class SQLiteDatabase {
     private enum SchemaVersion {
-        static let current = 13
+        static let current = 14
     }
 
     enum DatabaseError: Error {
@@ -200,6 +200,11 @@ final class SQLiteDatabase {
             if currentVersion < 13 {
                 try migrateToV13()
                 try setSchemaVersion(13)
+            }
+
+            if currentVersion < 14 {
+                try migrateToV14()
+                try setSchemaVersion(14)
             }
         }
     }
@@ -418,6 +423,17 @@ final class SQLiteDatabase {
             UPDATE accounts
             SET is_active = 0
             WHERE code IN ('main', 'extra', 'reserve');
+            """
+        )
+    }
+
+    private func migrateToV14() throws {
+        try addColumnIfNeeded(table: "transactions", column: "user_id", definition: "TEXT")
+
+        try execute(
+            """
+            CREATE INDEX IF NOT EXISTS idx_transactions_user_id
+            ON transactions(user_id);
             """
         )
     }

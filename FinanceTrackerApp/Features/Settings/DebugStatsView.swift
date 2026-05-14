@@ -34,8 +34,10 @@ struct DebugStatsView: View {
 
 #if DEBUG
             Section("Supabase Sync") {
-                keyValueRow("is_logged_in", value: yesNo(environment.container.authService?.getCurrentSession() != nil))
-                keyValueRow("user_id", value: environment.container.authService?.getCurrentUserId()?.uuidString ?? "-")
+                keyValueRow("auth mode", value: environment.isAuthenticated ? "authenticated" : "guest")
+                keyValueRow("sync enabled", value: yesNo(environment.isSyncEnabled))
+                keyValueRow("email", value: environment.currentAuthEmail ?? "-")
+                keyValueRow("user_id", value: environment.currentAuthUserId?.uuidString ?? "-")
                 keyValueRow("pending transactions", value: "\(environment.container.transactionRepository.syncStatusCount(.pending))")
                 keyValueRow("failed transactions", value: "\(environment.container.transactionRepository.syncStatusCount(.failed))")
                 keyValueRow("last sync time", value: formattedSyncDate(environment.container.transactionSyncService?.lastSyncTime))
@@ -46,7 +48,7 @@ struct DebugStatsView: View {
                         await environment.container.transactionSyncService?.syncTransactions()
                     }
                 }
-                .disabled(environment.container.transactionSyncService?.isSyncing == true)
+                .disabled(environment.isSyncEnabled == false || environment.container.transactionSyncService?.isSyncing == true)
             }
 #endif
 
